@@ -5,6 +5,6 @@
   "margin": 39.3,
   "games": 200
  },
- "threads": 1,
+ "threads": 4,
  "live_options": {}
 }
