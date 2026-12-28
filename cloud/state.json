@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 21,
- "next": "Our own network, round 1: playing training games",
- "seconds": 3965.3765366077423,
- "updated": 1798482138.7707827,
+ "left": 35,
+ "next": "Our own network, round 1: training",
+ "seconds": 5630.266392946243,
+ "updated": 1798483818.6174018,
  "setups": {},
  "now": null,
  "check": {
@@ -61,6 +61,9 @@
   },
   "K_king_centre": {
    "time": 1798482138.7707524
+  },
+  "nn_data_1": {
+   "time": 1798483818.6173797
   }
  },
  "problems": [
