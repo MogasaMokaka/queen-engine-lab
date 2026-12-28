@@ -94,6 +94,24 @@ def passed(
     return True
 
 
+def rebuilt(program: Path) -> None:
+    """The same source, built again: what goes live is this file from now on."""
+    state = read()
+    state["program"] = str(program)
+    write_text(FILE, json.dumps(state, indent=1))
+
+
+def own_copy(options: dict) -> dict:
+    """The live bot keeps its own copy of the network, so no later step can change it."""
+    network = options.get("Network File")
+    if not network:
+        return options
+    copy = LIVE / Path(network).name
+    if not copy.exists() or copy.read_bytes() != Path(network).read_bytes():
+        shutil.copy(network, copy)
+    return {**options, "Network File": copy.as_posix()}
+
+
 def threads_so_far() -> int:
     return int(read()["live_options"].get("Threads", 1))
 
@@ -200,7 +218,7 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
                 "gain": version["gain"] + round(row["elo"] if row else 0),
                 "title": f"version {number}",
                 "why": message(state["waiting"], row),
-                "options": state["live_options"],
+                "options": own_copy(state["live_options"]),
             },
         )
         store.set("restart_client", True)

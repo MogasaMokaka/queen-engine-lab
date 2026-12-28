@@ -11,7 +11,9 @@ import sys
 from pathlib import Path
 
 from bot.power import lowest_priority, use_cores
-from lab.match import ROOT, TOOLS
+from lab import promote
+from lab.jobs import BASE
+from lab.match import ROOT, TOOLS, frozen
 
 TARGET = TOOLS / "pgo"
 FLAGS = "-C target-cpu=native"
@@ -54,7 +56,13 @@ def main() -> None:
         print("before:", bench(plain), "| after:", bench(fast))
     if bench(plain).split()[0] != bench(fast).split()[0]:
         raise SystemExit("the two versions do not play the same moves")
-    shutil.copy(fast, TOOLS / "builds" / f"{sys.argv[1]}.exe")
+    target = TOOLS / "builds" / f"{sys.argv[1]}.exe"
+    if target.exists():
+        frozen(target)  # the old build stays, under a name of its own
+    shutil.copy(fast, target)
+    if target == (ROOT / BASE).resolve():
+        promote.rebuilt(frozen(target))
+    print("ready:", target)
 
 
 if __name__ == "__main__":

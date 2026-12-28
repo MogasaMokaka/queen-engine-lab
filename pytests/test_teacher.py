@@ -1,6 +1,7 @@
 """King attack study, promotion of proven changes, weekly test. No engine is started."""
 
 import json
+import subprocess
 from pathlib import Path
 
 import chess
@@ -8,7 +9,7 @@ import pytest
 
 from bot import config, supervisor
 from bot.store import Store
-from lab import jobs, king_defence, promote, weekly
+from lab import jobs, king_defence, promote, release, weekly
 
 ATTACK = "r4rk1/1b5p/p1pqp3/3nN2Q/Pp3p2/3B2P1/5P1P/3R2RK b - - 1 25"
 
@@ -84,6 +85,30 @@ def test_proven_changes_become_one_new_version(lab, monkeypatch):
     monkeypatch.setattr(promote, "check", lambda *_: {"elo": -3.0, "margin": 9.0, "games": 600})
     assert "Not live" in promote.release(40, 10) and not store.get("next_engine")
     store.close()
+
+
+def test_a_live_version_keeps_its_own_network_and_the_newest_build(lab):
+    network = lab / "somewhere" / "network-2.nn"
+    network.parent.mkdir()
+    network.write_bytes(b"numbers")
+    row = {"elo": 186.0, "margin": 20.0, "games": 1080}
+    promote.passed("n", "Our own network", lab / "old.exe", [f"Network File={network}"], row)
+    promote.rebuilt(lab / "new.exe")
+    promote.release(0, 1)
+    store = Store(lab / "x.db")
+    note = store.get("next_engine")
+    store.close()
+    network.write_bytes(b"changed later")
+    assert (lab / note["file"]).read_bytes() == b"new"
+    assert Path(note["options"]["Network File"]).read_bytes() == b"numbers"
+
+
+def test_an_engine_that_ignores_an_option_is_found(tmp_path, monkeypatch):
+    said = "uciok\ninfo string network not loaded: no such file\ninfo string unknown option P X\nreadyok\n"
+    answer = subprocess.CompletedProcess([], 0, stdout=said)
+    monkeypatch.setattr(release.subprocess, "run", lambda *_, **__: answer)
+    with pytest.raises(RuntimeError, match="unknown option P X"):
+        release.try_out("engine.exe", {"P X": 1})
 
 
 def test_weekly_levels_and_rating():

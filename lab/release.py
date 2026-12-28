@@ -36,8 +36,19 @@ def build() -> str:
     return str(ROOT / "target-native" / "release" / "queen-engine.exe")
 
 
+def complaints(path: str, options: dict) -> list[str]:
+    """What the engine says about options it does not know and files it cannot read. It would
+    play on without them, so without this look a new version could be weaker than its test."""
+    asked = ["uci", *[f"setoption name {k} value {v}" for k, v in options.items()], "isready", "quit"]
+    text = "\n".join(asked) + "\n"
+    run = subprocess.run([path], input=text, capture_output=True, text=True, timeout=60, check=True)
+    return [x for x in run.stdout.splitlines() if "not loaded" in x or "unknown option" in x]
+
+
 def try_out(path: str, options: dict | None = None) -> None:
     """A short game against itself with real clocks. Any illegal move or crash raises."""
+    if wrong := complaints(path, options or {}):
+        raise RuntimeError("; ".join(wrong))
     with chess.engine.SimpleEngine.popen_uci(path) as engine:
         engine.configure({"QueenStyle": 0, "OwnBook": False, "Move Overhead": 20, **(options or {})})
         board, clocks = chess.Board(), {True: 4.0, False: 4.0}
