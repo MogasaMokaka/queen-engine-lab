@@ -35,7 +35,7 @@
   }
  },
  "tries": {
-  "check_threads_2": 1
+  "check_threads_2": 2
  },
  "problems": [
   {
@@ -44,10 +44,17 @@
    "title": "GitHub check: 2 threads instead of 1",
    "why": "SystemExit: no games arrived",
    "skipped": false
+  },
+  {
+   "time": 1798476933.0317101,
+   "name": "check_threads_2",
+   "title": "GitHub check: 2 threads instead of 1",
+   "why": "SystemExit: no games arrived",
+   "skipped": false
   }
  ],
  "left": 33,
  "next": "GitHub check: 2 threads instead of 1",
- "seconds": 95.96030163764954,
- "updated": 1798476870.2720802
+ "seconds": 143.56837153434753,
+ "updated": 1798476933.031741
 }
