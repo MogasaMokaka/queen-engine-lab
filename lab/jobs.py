@@ -191,8 +191,8 @@ JOBS: list[Job] = [
     # follows is then tested together with it.
     *network_round(1),
     # 4. Search, with our own versions of known ideas.
-    *searching(),
     *network_round(2),
+    *searching(),
     *network_round(3),
     *network_round(4),
     *search_numbers(),
