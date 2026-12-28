@@ -41,3 +41,5 @@ N_network_2,699,211,170,186.2,20.2,1080,0,14.21,8.3,64.4,35.0,4.6,7.2,13.56,9.7,
 N_network_3,489,328,263,73.8,17.2,1080,0,14.66,7.3,68.6,31.3,5.7,7.9,13.52,9.1,64.5,32.4,13.6,3.8,PASSED,"Our own network, round 3",,1798491509
 P_power_match,9,33,18,-52.5,48.0,60,0,15.46,8.3,66.7,38.3,10.0,0.0,14.35,11.7,80.0,35.0,1.7,10.0,,"Laptop: 4 threads at 2400 MHz against today's setup, clock too short, does not count",speed difference simulated,
 N_network_4,414,374,292,39.4,16.4,1080,0,14.49,7.6,70.5,31.1,7.4,4.3,14.55,8.5,68.2,29.7,9.3,3.1,PASSED,"Our own network, round 4",,1798494724
+P_power_match_slow,45,68,17,76.0,34.2,130,0,13.88,6.9,69.2,32.3,4.6,2.3,14.46,7.7,70.0,29.2,6.9,3.8,PASSED,Laptop: 2400 MHz with 4 threads against 1 thread with boost,speed difference simulated,1798496825
+N_wide_4,303,376,401,-31.6,15.7,1080,0,14.33,7.1,64.8,31.5,8.6,2.3,14.48,8.2,69.4,33.5,7.7,4.3,FAILED,"Our own network, round 4, twice as wide",,1798497231

@@ -192,7 +192,9 @@ class Worker:
         if answer in {"stop", "rest", "restart"}:
             self.halt(f"{self.heat:.0f} degrees, {answer}")
         # Work with a fixed number of threads only grows by starting again: not for one more.
-        alone = self.current and self.current.module in {"lab.sprt", *MEASURES_HEAT}
+        alone = self.current and (
+            not self.current.parallel or self.current.module in {"lab.sprt", *MEASURES_HEAT}
+        )
         if self.process and not alone and self.at_once >= self.started_with + 3:
             self.halt("changing speed")
         return "resting" if self.thermostat.resting else ""

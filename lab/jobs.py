@@ -62,7 +62,7 @@ LAPTOP = ("T_threads_", "C_", "live_heat", "P_power", "P_build")
 MATCH, MATCH_GAMES = "P_power_match_slow", 1_000
 REPORT = RESULTS / "king_defence" / "report.json"
 TABLES = ";".join((TOOLS / "syzygy" / k).as_posix() for k in ("wdl", "dtz"))
-ROUNDS = 5
+ROUNDS = 6
 ENDINGS = ["--openings", "endings.epd", "--part", "endgames only"]
 
 
@@ -75,6 +75,17 @@ def sprt(name: str, title: str, new: list[str], *more: str, build: str = BASE) -
 
 def switch(name: str, title: str, *more: str) -> Job:
     return sprt(f"S_{name.lower()}", title, [f"P {name}=1"], *more)
+
+
+def real_trial() -> list[Job]:
+    """The next version as it was at 01:30 on 29 December against version 2.1, longer games, at the
+    live bot's processor setting. Shows crashes, lost time and heat; decides nothing."""
+    note = RESULTS / "real_trial.json"
+    if not note.exists():
+        return []
+    args = json.loads(note.read_text(encoding="utf-8"))
+    title = "Laptop: long games of the new version against 2.1"
+    return [Job("P_power_real", title, "lab.match", args, 240, False)]
 
 
 def on_laptop(name: str) -> bool:
@@ -115,6 +126,7 @@ def quick_gains() -> list[Job]:
             MATCH_GAMES,
             folder=MATCH,
         ),
+        *real_trial(),
         switch("BUCKETS", "Hash table: four places for each position"),
         sprt("H_hash_4x", "Four times the hash table", ["Hash=4"], "--b", "Hash=1", "--live", "Hash=512"),
         sprt("Y_tables", "Endgame tables with 3 to 5 pieces", [f"Syzygy Path={TABLES}"], *ENDINGS),
@@ -232,6 +244,7 @@ JOBS: list[Job] = [
     *network_round(4),
     *wide_network(4),
     *network_round(5),
+    *network_round(6),
     *searching(),
     *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
@@ -242,6 +255,6 @@ JOBS: list[Job] = [
     switch("NO_GOING_BACK", "Endgame: no repeating when ahead", *ENDINGS),
     switch("HASH_FIFTY", "Endgame: respect the 50-move limit", *ENDINGS),
     # 6. More of the network, and every week again how strong we are.
-    *[job for n in range(6, ROUNDS + 1) for job in network_round(n)],
+    *[job for n in range(7, ROUNDS + 1) for job in network_round(n)],
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
 ]

@@ -129,6 +129,12 @@ jobs:
           path: ~/scored-5
           key: scored-5
           fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 5
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-6
+          key: scored-6
+          fail-on-cache-miss: true
       - name: Play part ${{ matrix.part }}
         env:
           PLAN: ${{ needs.plan.outputs.plan }}
