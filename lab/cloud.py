@@ -381,7 +381,7 @@ def try_everything() -> None:
     sf, builds = tool("stockfish/**/stockfish*.exe"), TOOLS / "builds"
     for command in (
         [builds / "teacher.exe", "fens", tried / "some.txt", tried / "labels.txt", sf, 2, 1000],
-        [builds / "datagen.exe", tried / "games", 2, 6000, nn.starts(1)],
+        [builds / "datagen.exe", tried / "games", 4, 24_000, nn.starts(1)],
         [builds / "teacher.exe", "records", tried / "games", tried / "scored", sf, 4, 200],
         [builds / "trainer.exe", tried / "scored", tried / "net", 4, 1],
     ):
