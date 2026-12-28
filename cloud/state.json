@@ -4,8 +4,30 @@
   "games": 10
  },
  "failures": 0,
- "left": 33,
- "next": "GitHub check: 2 threads instead of 1",
- "seconds": 93.54154968261719,
- "updated": 1798477705.8680496
+ "left": 32,
+ "next": "Hash table: four places for each position",
+ "seconds": 272.5572040081024,
+ "updated": 1798477902.3088715,
+ "setups": {},
+ "now": null,
+ "check": {
+  "agrees": true,
+  "laptop": {
+   "verdict": "PASSED",
+   "elo": 107.5,
+   "margin": 39.3,
+   "games": 200
+  },
+  "github": {
+   "verdict": "PASSED",
+   "elo": 93.9,
+   "margin": 27.9,
+   "games": 360
+  }
+ },
+ "done": {
+  "check_threads_2": {
+   "time": 1798477902.3088422
+  }
+ }
 }
