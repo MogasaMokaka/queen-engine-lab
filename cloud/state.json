@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 22,
- "next": "King defence: castle in time",
- "seconds": 3792.117715358734,
- "updated": 1798481946.8902917,
+ "left": 21,
+ "next": "Our own network, round 1: playing training games",
+ "seconds": 3965.3765366077423,
+ "updated": 1798482138.7707827,
  "setups": {},
  "now": null,
  "check": {
@@ -58,6 +58,9 @@
   },
   "K_king_care": {
    "time": 1798481946.890267
+  },
+  "K_king_centre": {
+   "time": 1798482138.7707524
   }
  },
  "problems": [
