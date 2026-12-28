@@ -20,7 +20,7 @@ from lab.match import WORK as LARGE
 HOME = LARGE / "network"
 PROGRAMS = TOOLS / "builds"
 NODES = 5_000  # Stockfish's search for each position
-POSITIONS, EPOCHS = 2_000_000, 20  # for each round
+POSITIONS, EPOCHS = 8_000_000, 20  # for each round
 
 
 def freeze() -> None:

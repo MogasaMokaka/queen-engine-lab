@@ -35,10 +35,14 @@ def test_what_must_be_hotter_is_not_tried():
 
 
 @pytest.mark.parametrize(
-    ("verdict", "threads", "setting"), [("PASSED", 4, "2800 MHz"), ("UNDECIDED", 1, "boost on")]
+    ("verdict", "threads", "setting"), [("PASSED", 4, "2800 MHz"), ("UNDECIDED", 3, None)]
 )
 def test_only_a_clear_win_changes_the_live_bot(tmp_path, monkeypatch, verdict, threads, setting):
-    used, asked = [], []
+    used, asked, saved = [], [], []
+    monkeypatch.setattr(power_test, "save", saved.append)
+    s = Store(tmp_path / "s.db")
+    s.set("live_threads", 3)  # the safe setting of now
+    s.close()
     monkeypatch.setattr(power, "use", used.append)
     monkeypatch.setattr(power_test, "Store", lambda: Store(tmp_path / "s.db"))
     monkeypatch.setattr(promote, "Store", lambda: Store(tmp_path / "s.db"))
@@ -52,6 +56,9 @@ def test_only_a_clear_win_changes_the_live_bot(tmp_path, monkeypatch, verdict, t
     assert used == ["2800 MHz", power.OFF] and promote.live_threads() == threads
     s = Store(tmp_path / "s.db")
     assert s.get("live_power") == setting
+    said = s.open_alerts()[0]["text"]
+    assert "+50 ± 20 Elo in 100 games" in said and "SIMULATED" in said and "1.25 times" in said
+    assert power_test.SIMULATED in asked[0] and "2800 MHz with 4 threads" in saved[0]["title"]
     s.close()
 
 

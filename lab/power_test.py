@@ -6,7 +6,8 @@ python -m lab.power_test match       the best one against today's live setup
 Measures positions a second and the temperature. Whatever passes 90 degrees is stopped, and
 what would be hotter still is not tried. The fastest one that stays at 82 on average then
 plays today's setup: one thread with boost on. Both sides of a game always run at the same
-processor speed, so today's setup gets more time instead: as much as boost makes it faster.
+processor speed, so today's setup gets more time instead: as much as boost makes it faster. Boost is
+never on in the match: its advantage is simulated, and every result says so.
 """
 
 import argparse
@@ -22,7 +23,7 @@ from bot.store import Store
 from lab import power, sprt
 from lab.heat import STOP, Thermometer
 from lab.jobs import BASE
-from lab.match import PRACTICE, RESULTS, openings
+from lab.match import PRACTICE, RESULTS, openings, save
 from lab.safe import write_text
 
 NOTE = RESULTS / "power.json"
@@ -31,6 +32,7 @@ WARM_UP = SECONDS // 10  # not counted in the average temperature
 AVERAGE = 82
 START = 60  # degrees before each measurement, so that all begin alike
 MATCH = "P_power_match"
+SIMULATED = "speed difference simulated"
 ORDER = ("mild boost", "2400 MHz", "2800 MHz", "3200 MHz", "3600 MHz")  # limits: cooler ones first
 
 
@@ -165,26 +167,33 @@ def match() -> None:
     if not chosen:
         return
     setting, threads = chosen.rsplit(" / ", 1)
-    more_time = results[f"{power.ON} / 1"]["speed"] / results[f"{setting} / 1"]["speed"]
+    today, same = results[f"{power.ON} / 1"]["speed"], results[f"{setting} / 1"]["speed"]
+    more_time = today / same
     power.use(setting)
     try:
         args = [MATCH, BASE, BASE, "--tc", "3+0.03", "--b-time", f"{more_time:.3f}", "--max", "1000"]
+        args += ["--part", SIMULATED]
         row = sprt.main([*args, "--a", f"Threads={threads}", "Hash=64", "--b", "Threads=1", "Hash=64"])
     finally:
         power.use(power.OFF)
+    save(row | {"title": f"Laptop: {setting} with {threads} threads against 1 thread with boost"})
     won = row["verdict"] == "PASSED"
-    store.set("live_threads", int(threads) if won else 1)
-    store.set("live_power", setting if won else power.ON)
-    if won:
+    if won:  # if not, the safe setting of now stays: today's setup reached 90 degrees
+        store.set("live_threads", int(threads))
+        store.set("live_power", setting)
         store.set("tests_power", setting)
     store.alert(
         "power-match",
         f"⚡ {setting} with {threads} threads against today's setup (1 thread, boost on):"
         f" {row['elo']:+.0f} ± {row['margin']:.0f} Elo in {row['games']} games.\n"
+        "The speed difference was SIMULATED: boost was not on in this match. Both sides played at"
+        f" {setting}, and today's setup got {more_time:.2f} times the thinking time.\n"
+        f"Measured, million positions/s: today's setup {today / 1e6:.2f}, the new one"
+        f" {results[chosen]['speed'] / 1e6:.2f}.\n"
         + (
             "Clearly stronger: the live bot will use it."
             if won
-            else "Not clearly stronger: today's setup stays."
+            else "Not clearly stronger: the safe setting of now stays (boost off)."
         ),
     )
 

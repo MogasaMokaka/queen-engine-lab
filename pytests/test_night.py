@@ -61,7 +61,7 @@ def test_threads_share_the_cores(tmp_path, monkeypatch):
     (tmp_path / "speed").write_text("14")
     assert [sprt.at_once(10, t) for t in (1, 2, 4, 6)] == [14, 4, 2, 1]
     order = [j.name for j in jobs.JOBS]
-    wanted = ["T_threads_2", "KD_study", "K_king_tuned", "weekly_", "S_king_pawns", "S_singular", "nn_data_1"]
+    wanted = ["T_threads_2", "KD_study", "K_king_tuned", "nn_data_1", "S_singular", "S_king_pawns", "weekly_"]
     places = [next(i for i, n in enumerate(order) if n.startswith(w)) for w in wanted]
     assert places == sorted(places)
 

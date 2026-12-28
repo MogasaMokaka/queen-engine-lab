@@ -142,6 +142,16 @@ def network_round(n: int) -> list[Job]:
     ]
 
 
+def searching() -> list[Job]:
+    return [
+        switch("SINGULAR", "Search: look deeper at the only good move"),
+        switch("CORRECTION", "Search: learn from wrong static scores"),
+        switch("CAPTURE_HISTORY", "Search: better order of captures"),
+        switch("RESEARCH_DEPTH", "Search: smarter second looks"),
+        switch("HISTORY_PRUNING", "Search: skip moves that kept failing"),
+    ]
+
+
 def this_week() -> str:
     year, week, _ = datetime.now(TZ).isocalendar()
     return f"{year}-{week:02}"
@@ -155,21 +165,20 @@ JOBS: list[Job] = [
     Job("KD_labels", "King defence: Stockfish scores our positions", "lab.king_defence", ["labels"]),
     Job("KD_tune", "King defence: learning the numbers", "lab.king_defence", ["tune"]),
     *king_fixes(),
-    # 3. Every week again.
-    Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
-    # 4. Endgames, tested in games that start as endgames: that shows small gains much sooner.
+    # 3. Our own network, with Stockfish's scores as teacher: the largest gain to hope for. What
+    # follows is then tested together with it.
+    *network_round(1),
+    # 4. Search, with our own versions of known ideas.
+    *searching(),
+    *network_round(2),
+    # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
     switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
     switch("RUNNER", "Endgame: pawns nobody can catch", *ENDINGS),
     switch("TRADE_EXTENSION", "Endgame: check trades into pawn endings", *ENDINGS),
     switch("KPK", "Endgame: exact king and pawn table", *ENDINGS),
     switch("NO_GOING_BACK", "Endgame: no repeating when ahead", *ENDINGS),
     switch("HASH_FIFTY", "Endgame: respect the 50-move limit", *ENDINGS),
-    # 5. Search, with our own versions of known ideas.
-    switch("SINGULAR", "Search: look deeper at the only good move"),
-    switch("CORRECTION", "Search: learn from wrong static scores"),
-    switch("CAPTURE_HISTORY", "Search: better order of captures"),
-    switch("RESEARCH_DEPTH", "Search: smarter second looks"),
-    switch("HISTORY_PRUNING", "Search: skip moves that kept failing"),
-    # 6. Our own network, with Stockfish's scores as teacher.
-    *[job for n in range(1, ROUNDS + 1) for job in network_round(n)],
+    # 6. More of the network, and every week again how strong we are.
+    *[job for n in range(3, ROUNDS + 1) for job in network_round(n)],
+    Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
 ]

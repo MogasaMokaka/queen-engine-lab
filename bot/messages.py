@@ -238,3 +238,13 @@ COMMANDS = {
     "help": "List of all commands",
 }
 HELP = "\n".join(["🤖 Commands", *[f"/{name}: {text}" for name, text in COMMANDS.items()]])
+
+
+def split(text: str, most: int = 3900) -> list[str]:
+    """Telegram takes at most 4096 characters in one message. Cuts between lines."""
+    parts = [""]
+    for line in text.split("\n"):
+        if parts[-1] and len(parts[-1]) + len(line) + 1 > most:
+            parts.append("")
+        parts[-1] += ("\n" if parts[-1] else "") + line[:most]
+    return parts

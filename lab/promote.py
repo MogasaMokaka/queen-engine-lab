@@ -178,8 +178,11 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
         state["live_options"] = {**live, "Threads": min(live["Threads"], live_threads())}
     try_out(state["program"], {**state["live_options"], "Hash": 64})
     row = cloud_final(state) or (check(state, minutes, concurrency, games) if minutes else None)
-    if row and row["elo"] <= 0:
-        text = f"Not live: together {row['elo']:+.0f} ± {row['margin']:.0f} Elo against the live version."
+    if minutes and (row is None or row["elo"] <= row["margin"]):  # the owner: live only if it wins
+        text = "Not live: the final match could not be played."
+        if row:
+            result = f"{row['elo']:+.0f} ± {row['margin']:.0f} Elo in {row['games']} games"
+            text = f"Not live, no clear win: {result}."
         state["held"] = text
         write_text(FILE, json.dumps(state, indent=1))
         return text

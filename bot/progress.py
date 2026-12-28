@@ -127,4 +127,26 @@ def morning(store: Store, day: date, titles: dict[str, str]) -> str:
     if waiting:
         lines += ["", f"Not finished, goes on next: {waiting}"]
     lines += ["", "Still running:", *now_lines(store)]
+    lines += ["", *total(day)]
+    for title, fact in (("🧭 What I decided without you", "decisions"), ("➡️ What is next", "whats_next")):
+        if said := store.get(fact):
+            lines += ["", f"{title}:", *[f"• {x}" for x in said]]
     return "\n".join([*lines, "", *version_lines(store)])
+
+
+def total(day: date) -> list[str]:
+    """All changes of the night together, as measured in the final match. Gains do not simply add up."""
+    from bot import github
+    from lab import promote
+
+    final = github.read("final.json")
+    if final.get("day") != str(day) or "elo" not in final:
+        lines = ["📈 Total Elo gained: not known, there was no final match on GitHub"]
+    else:
+        lines = [
+            f"📈 Total Elo gained: {final['elo']:+.0f} ± {final['margin']:.0f} in the final match"
+            f" ({final['games']} games against the old version)"
+        ]
+    if held := promote.read().get("held"):
+        lines.append(held)
+    return lines

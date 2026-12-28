@@ -170,6 +170,14 @@ jobs:
         with:
           path: ~/scored-${{ needs.plan.outputs.network }}
           key: scored-${{ needs.plan.outputs.network }}
+      # The positions are in the cache now; their copies would fill the free storage.
+      - if: fromJson(needs.plan.outputs.plan).kind == 'data'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for a in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=50" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$a" || true
+          done
       - name: Save the results
         run: |
           git config user.name "github-actions[bot]"

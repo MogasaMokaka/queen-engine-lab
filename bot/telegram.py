@@ -27,6 +27,8 @@ from bot.settings import (
 from bot.store import Store, day_bounds, local_day
 
 log = logging.getLogger("telegram")
+LOUD = {"hot", "stuck", "power"}  # sent even while the owner sleeps: overheating, or all stops
+IN_THE_MORNING_REPORT = {"proven", "stopped", "crash", "cloud-problem", "cloud-stopped", "job", "schedule"}
 OLD_NEWS = 3 * 3600  # do not announce games that ended longer ago than this
 
 
@@ -242,8 +244,15 @@ class Notifier:
             if self.store.game(game_id) is None:
                 self.store.add_game(game_id, "?", done=1, start_tried=1)
 
-    def send_alerts(self) -> None:
+    def send_alerts(self, now: float | None = None) -> None:
+        quiet = (now or time.time()) < (self.store.get("quiet_until") or 0)
         for row in self.store.open_alerts():
+            kind = row["key"].partition(":")[0]
+            if quiet and kind not in LOUD:
+                continue
+            if row["created"] < (self.store.get("quiet_until") or 0) and kind in IN_THE_MORNING_REPORT:
+                self.store.alert_sent(row["key"], sent=2)  # held back at night; the report says it
+                continue
             if row["key"].startswith("weekly-test:") and self.store.get("report_until"):
                 continue  # not at night; it comes with the morning report
             self.store.alert_sent(row["key"])
@@ -271,8 +280,10 @@ class Notifier:
         if self.store.get(key):
             return
         self.store.set(key, True)
-        if self.tg.send(progress.morning(self.store, now.date(), titles())) is None:
-            self.store.set(key, False)
+        for i, part in enumerate(messages.split(progress.morning(self.store, now.date(), titles()))):
+            if self.tg.send(part) is None and i == 0:
+                self.store.set(key, False)
+                break
 
     def summary_once(self, kind: str, day: date, first: float, text) -> None:
         due = day_bounds(day)[0] + SUMMARY_HOUR * 3600

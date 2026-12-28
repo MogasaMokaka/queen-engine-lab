@@ -221,3 +221,25 @@ def test_solved_problems_leave_the_list(world):
     store.set("jobs_done", {"KD2": 1, "T_x": 1})
     assert nr.problems(store, 0, now, True, made + 5) == []
     assert not nr.solved(store, "crash:telegram:5", now - 60, now, True, 0)  # too fresh to say
+
+
+def test_quiet_nights(world):
+    store, tg, _, _, _ = world
+    n = Notifier(store, tg, None, "me")
+    for key in ("hot:1", "proven:a", "power-table", "swap:1"):
+        store.alert(key, key)
+    until = store.open_alerts()[0]["created"] + 100
+    store.set("quiet_until", until)
+    n.send_alerts(until - 50)
+    assert [p["text"] for _, p in tg.outbox] == ["hot:1"]
+    n.send_alerts(until + 1)  # the gain is in the morning report already
+    assert [p["text"] for _, p in tg.outbox] == ["hot:1", "power-table", "swap:1"]
+    assert not store.open_alerts()
+
+
+def test_long_reports_are_split():
+    from bot.messages import split
+
+    text = "\n".join(f"line {i} " + "x" * 90 for i in range(100))
+    parts = split(text)
+    assert len(parts) == 3 and max(map(len, parts)) <= 3900 and "\n".join(parts) == text
