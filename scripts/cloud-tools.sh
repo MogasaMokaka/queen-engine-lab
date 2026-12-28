@@ -14,6 +14,9 @@ build() { RUSTFLAGS="$FLAGS $1" CARGO_TARGET_DIR="target/$2" cargo build --relea
 # In two steps as lab/build.py does it: same moves, faster.
 build "-Cprofile-generate=$PWD/target/counts" count --bin queen-engine
 target/count/release/queen-engine bench 14
+# The network's code counts too, or the build would only be fast without it.
+net=$(ls cloud/results/network/network-*.nn 2>/dev/null | sort -V | tail -1 || true)
+[ -z "$net" ] || target/count/release/queen-engine bench 14 "$net"
 "$(find "$(rustc --print sysroot)" -name llvm-profdata | head -1)" merge -o target/merged.profdata target/counts
 build "-Cprofile-use=$PWD/target/merged.profdata" fast --bin queen-engine
 build "" tools --bins

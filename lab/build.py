@@ -25,8 +25,14 @@ def cargo(flags: str, folder: str) -> str:
     return str(TARGET / folder / "release" / "queen-engine.exe")
 
 
-def bench(program: str, depth: int = 12) -> str:
-    run = subprocess.run([program, "bench", str(depth)], capture_output=True, text=True, check=True)
+def newest_network() -> list[str]:
+    folder = ROOT.parent / "queen-engine-lab" / "cloud" / "results" / "network"
+    found = sorted(folder.glob("network-*.nn"), key=lambda p: int(p.stem.split("-")[1]))
+    return [str(found[-1])] if found else []
+
+
+def bench(program: str, depth: int = 12, *network: str) -> str:
+    run = subprocess.run([program, "bench", str(depth), *network], capture_output=True, text=True, check=True)
     return run.stdout.strip().splitlines()[-1]
 
 
@@ -37,7 +43,10 @@ def main() -> None:
     profdata = next(Path(root.stdout.strip()).rglob("llvm-profdata.exe"))
     counts = TARGET / "counts"
     shutil.rmtree(counts, ignore_errors=True)
-    print("counting:", bench(cargo(f"-Cprofile-generate={counts.as_posix()}", "count"), 14))
+    counter = cargo(f"-Cprofile-generate={counts.as_posix()}", "count")
+    print("counting:", bench(counter, 14))
+    if net := newest_network():
+        print("counting with the network:", bench(counter, 14, *net))
     merged = TARGET / "merged.profdata"
     subprocess.run([profdata, "merge", "-o", merged, counts], check=True)
     plain, fast = cargo("", "plain"), cargo(f"-Cprofile-use={merged.as_posix()}", "fast")
