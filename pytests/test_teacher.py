@@ -106,6 +106,19 @@ def test_a_live_version_keeps_its_own_network_and_the_newest_build(lab, monkeypa
     assert Path(note["options"]["Network File"]).read_bytes() == b"numbers"
 
 
+def test_the_old_version_uses_the_new_setting_too(lab, monkeypatch):
+    monkeypatch.setattr(release, "try_out", lambda *_: None)
+    monkeypatch.setattr(promote, "check", lambda *_: {"elo": -5.0, "margin": 9.0, "games": 600})
+    store = Store(lab / "x.db")
+    store.set("engine", "v2.exe")
+    store.set("live_threads", 4)
+    store.set("live_power", "2400 MHz")
+    promote.passed("e", "x", lab / "new.exe", ["P KPK=1"], {"elo": 9.0, "margin": 1.0, "games": 2})
+    assert "Not live" in promote.release(40, 1)
+    assert store.get("engine") == "v2.exe" and store.get("engine_options") == {"Threads": 4}
+    store.close()
+
+
 def test_an_engine_that_ignores_an_option_is_found(tmp_path, monkeypatch):
     said = "uciok\ninfo string network not loaded: no such file\ninfo string unknown option P X\nreadyok\n"
     answer = subprocess.CompletedProcess([], 0, stdout=said)

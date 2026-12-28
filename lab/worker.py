@@ -52,7 +52,7 @@ def playing_hours(store: Store) -> bool:
 
 
 def games_done(job: Job) -> int:
-    folder = RESULTS / "pgn" / job.name
+    folder = RESULTS / "pgn" / job.games_in
     files = [p for p in folder.glob("chunk_*") if p.suffix in {".pgn", ".kept", ".partial"}]
     return sum(p.read_text(encoding="utf-8", errors="replace").count("[Result ") for p in files)
 
@@ -90,6 +90,8 @@ class Worker:
     def set_power(self, setting: str) -> None:
         """Only while no test runs. A measurement that was stopped may have left another one."""
         try:
+            if power.blocked(setting):  # Windows would ignore the limit, and boost gets too hot
+                setting = power.OFF
             if self.process is None and power.use(setting):
                 log.info("Processor setting: %s", setting)
         except (OSError, subprocess.TimeoutExpired, StopIteration) as e:
@@ -205,7 +207,7 @@ class Worker:
         )
         waiting = self.pending()
         left = sum(j.games for j in waiting) - done
-        note = RESULTS / "pgn" / (job.name if job else "-") / "sprt.json"
+        note = RESULTS / "pgn" / (job.games_in if job else "-") / "sprt.json"
         self.store.set(
             "lab",
             {

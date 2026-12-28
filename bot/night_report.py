@@ -60,7 +60,11 @@ def folder_of(title: str, titles: dict[str, str]) -> Path | None:
     if name is None:  # the final match of the night, numbered
         found = sorted(PGN.glob("Z_version_*"), key=lambda p: int(p.name.rsplit("_", 1)[1]))
         return found[-1] if found else None
-    return PGN / name if (PGN / name).exists() else None
+    from lab import jobs
+
+    job = next((j for j in jobs.JOBS if j.name == name), None)
+    folder = PGN / (job.games_in if job else name)
+    return folder if folder.exists() else None
 
 
 def about(seconds: float | None) -> str:
@@ -72,6 +76,8 @@ def most_games(name: str | None) -> int | None:
     from lab import jobs
 
     job = next((j for j in jobs.JOBS if j.name == name), None)
+    if job and job.folder:
+        return job.games
     if job is None or job.module not in {"lab.sprt", "lab.real_clock"}:
         return None
     for flag in ("--max", "--games"):
@@ -100,13 +106,18 @@ def laptop_now(store: Store, titles: dict[str, str], now: float, speed) -> dict 
     name = next((n for n, t in titles.items() if t == lab["job"]), None)
     most = most_games(name)
     left, rate = games_left(games, most, lab.get("sprt")), speed(name, games, now)
+    seconds = left / rate if left and rate else None
+    if name == "P_power_match":  # it stops at 04:30, see lab/power_test.py
+        from lab.power_test import seconds_left
+
+        seconds = min(seconds or 1e9, seconds_left()) or None
     return {
         "title": lab["job"],
         "where": "laptop",
         "games": games,
         "most": most,
         "score": [r.wins, r.draws, r.losses, r.elo, r.margin] if r else None,
-        "left": left / rate if left and rate else None,
+        "left": seconds,
     }
 
 

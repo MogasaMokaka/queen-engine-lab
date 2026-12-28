@@ -216,6 +216,24 @@ def check(state: dict, minutes: float, concurrency: int, games: int) -> dict | N
     return row
 
 
+def old_engine_new_setting() -> None:
+    """The live version stays, but it too uses the threads that belong to the processor setting."""
+    from lab.release import try_out
+
+    store = Store()
+    name, options = store.get("engine", "queen-engine.exe"), store.get("engine_options") or {}
+    threads = live_threads()
+    if store.get("live_power") and int(options.get("Threads", 1)) != threads:
+        new = {**options, "Threads": threads}
+        try:
+            try_out(str(LIVE / name), {**new, "Hash": 64})
+            store.set("engine_options", new)
+            store.set("restart_client", True)
+        except Exception as e:  # it goes on as it was
+            print("the live version keeps its threads:", e)
+    store.close()
+
+
 def release(minutes: float, concurrency: int, games: int = 600) -> str:
     """Makes everything proven since the last version live. Returns what happened."""
     state = read()
@@ -227,6 +245,7 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
     if wrong := examine(state):
         state["held"] = f"Not live, the version of before stays: a check failed. {wrong[:300]}"
         write_text(FILE, json.dumps(state, indent=1))
+        old_engine_new_setting()
         return state["held"]
     row = cloud_final(state) or (check(state, minutes, concurrency, games) if minutes else None)
     if row is None or row["elo"] <= row["margin"]:  # the owner: live only if it wins
@@ -236,6 +255,7 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
             text = f"Not live, no clear win: {result}."
         state["held"] = text
         write_text(FILE, json.dumps(state, indent=1))
+        old_engine_new_setting()
         return text
     store = Store()
     version = store.get("version", {"name": "1", "gain": 0})

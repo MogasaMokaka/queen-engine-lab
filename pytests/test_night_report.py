@@ -243,3 +243,19 @@ def test_long_reports_are_split():
     text = "\n".join(f"line {i} " + "x" * 90 for i in range(100))
     parts = split(text)
     assert len(parts) == 3 and max(map(len, parts)) <= 3900 and "\n".join(parts) == text
+
+
+def test_a_match_with_another_folder_shows_its_own_games(tmp_path, monkeypatch):
+    from lab import jobs
+
+    monkeypatch.setattr(nr, "PGN", tmp_path)
+    game = '[Event "x"]\n[White "{}"]\n[Black "{}"]\n[FEN "f"]\n[Result "1-0"]\n\n1-0\n\n'
+    for folder, winner in (("P_power_match", "B"), (jobs.MATCH, "A")):  # the first one does not count
+        (tmp_path / folder).mkdir()
+        loser = "A" if winner == "B" else "B"
+        text = game.format(winner, loser) + game.format(winner, loser)
+        (tmp_path / folder / "chunk_0000.pgn").write_text(text)
+    job = next(j for j in jobs.JOBS if j.name == "P_power_match")
+    folder = nr.folder_of(job.title, {j.name: j.title for j in jobs.JOBS})
+    games, r = nr.score(folder)
+    assert folder.name == jobs.MATCH and (games, r.wins, r.losses) == (2, 2, 0)

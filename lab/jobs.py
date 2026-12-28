@@ -18,6 +18,11 @@ class Job:
     args: list[str] = field(default_factory=list)
     games: int = 0  # for progress and time left; 0 when unknown
     parallel: bool = True  # takes --concurrency
+    folder: str = ""  # where its games are, when not in the folder of its own name
+
+    @property
+    def games_in(self) -> str:
+        return self.folder or self.name
 
 
 PART_A = "../queen-tools/builds/part-a.exe"
@@ -52,6 +57,9 @@ def versus(name: str, title: str, tc: str, cap: int, *more: str, games: int = 40
 BASE = "../queen-tools/builds/base-5.exe"
 # These need this laptop: its heat, its eight cores, its clock on Lichess. All others can run on GitHub.
 LAPTOP = ("T_threads_", "C_", "live_heat", "P_power", "P_build")
+# At 3 seconds a game (folder P_power_match, 62 games) the fixed time that is kept back made the real
+# thinking times differ 2.4 times instead of 1.74, so that match does not count. This is the second one.
+MATCH, MATCH_GAMES = "P_power_match_slow", 1_000
 REPORT = RESULTS / "king_defence" / "report.json"
 TABLES = ";".join((TOOLS / "syzygy" / k).as_posix() for k in ("wdl", "dtz"))
 ROUNDS = 5
@@ -99,7 +107,14 @@ def quick_gains() -> list[Job]:
         Job("P_power", "Laptop: speed and heat of each setting", "lab.power_test", ["measure"]),
         # Before the match, so that it is played by the engine that may go live.
         Job("P_build", "Laptop: building and checking the new version", "lab.checkup", ["--build"], 0, False),
-        Job("P_power_match", "Laptop: best setting against today's", "lab.power_test", ["match"]),
+        Job(
+            "P_power_match",
+            "Laptop: best setting against today's",
+            "lab.power_test",
+            ["match"],
+            MATCH_GAMES,
+            folder=MATCH,
+        ),
         switch("BUCKETS", "Hash table: four places for each position"),
         sprt("H_hash_4x", "Four times the hash table", ["Hash=4"], "--b", "Hash=1", "--live", "Hash=512"),
         sprt("Y_tables", "Endgame tables with 3 to 5 pieces", [f"Syzygy Path={TABLES}"], *ENDINGS),

@@ -35,9 +35,9 @@ def test_what_must_be_hotter_is_not_tried():
 
 
 @pytest.mark.parametrize(
-    ("verdict", "threads", "setting"), [("PASSED", 4, "2800 MHz"), ("UNDECIDED", 3, None)]
+    ("verdict", "said_so"), [("PASSED", "Clearly stronger"), ("FAILED", "Not clearly stronger")]
 )
-def test_only_a_clear_win_changes_the_live_bot(tmp_path, monkeypatch, verdict, threads, setting):
+def test_the_fastest_cool_setting_is_used_whatever_the_match_says(tmp_path, monkeypatch, verdict, said_so):
     used, asked, saved = [], [], []
     monkeypatch.setattr(power_test, "save", saved.append)
     s = Store(tmp_path / "s.db")
@@ -53,11 +53,16 @@ def test_only_a_clear_win_changes_the_live_bot(tmp_path, monkeypatch, verdict, t
     (tmp_path / "power.json").write_text(json.dumps({"results": results, "best": "2800 MHz / 4"}))
     power_test.match()
     assert asked[0][asked[0].index("--b-time") + 1] == "1.250"
-    assert used == ["2800 MHz", power.OFF] and promote.live_threads() == threads
+    assert used == ["2800 MHz", power.OFF] and promote.live_threads() == 4
     s = Store(tmp_path / "s.db")
-    assert s.get("live_power") == setting
+    assert s.get("live_power") == s.get("tests_power") == "2800 MHz"
     said = s.open_alerts()[0]["text"]
-    assert "+50 ± 20 Elo in 100 games" in said and "SIMULATED" in said and "1.25 times" in said
+    assert (
+        "+50 ± 20 Elo in 100 games" in said
+        and "SIMULATED" in said
+        and "1.25 times" in said
+        and said_so in said
+    )
     assert power_test.SIMULATED in asked[0] and "2800 MHz with 4 threads" in saved[0]["title"]
     s.close()
 

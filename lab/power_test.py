@@ -26,7 +26,7 @@ from bot.settings import LIVE_CORES, PLAY_FROM, TZ
 from bot.store import Store
 from lab import power, sprt
 from lab.heat import STOP, Thermometer
-from lab.jobs import BASE
+from lab.jobs import BASE, MATCH, MATCH_GAMES
 from lab.match import PRACTICE, RESULTS, openings, save, summarise
 from lab.safe import write_text
 
@@ -35,9 +35,7 @@ SECONDS = 20 if PRACTICE else 600
 WARM_UP = SECONDS // 10  # not counted in the average temperature
 AVERAGE = 82
 START = 60  # degrees before each measurement, so that all begin alike
-# At 3 seconds a game (P_power_match, 60 games) the fixed time that is kept back made the real
-# thinking times differ 2.4 times instead of 1.74, so that one does not count.
-MATCH, MATCH_CLOCK = "P_power_match_slow", "10+0.1"
+MATCH_CLOCK = "10+0.1"
 LAST_MINUTE = 4 * 60 + 30  # the owner: the morning must not wait for this match
 SIMULATED = "speed difference simulated"
 ORDER = ("mild boost", "2400 MHz", "2800 MHz", "3200 MHz", "3600 MHz")  # limits: cooler ones first
@@ -177,8 +175,16 @@ def seconds_left() -> float:
     return ((LAST_MINUTE - minute) % (24 * 60)) * 60 - t.second
 
 
+def put_to_use(store: Store, setting: str, threads: str) -> None:
+    """The owner's rule: the live bot and the final match use the fastest measured setting that
+    stays cool, whatever the match says. Boost on reached 90 degrees; boost off was not measured."""
+    store.set("live_threads", int(threads))
+    store.set("live_power", setting)
+    store.set("tests_power", setting)
+
+
 def stopped_early(store: Store) -> None:
-    """Out of time: the games stay, and so does the safe setting of now."""
+    """Out of time: the games stay. The setting is in use already, see put_to_use."""
     files = sorted((RESULTS / "pgn" / MATCH).glob("chunk_*.pgn"))
     text = "no pair of games was finished"
     if files:
@@ -188,7 +194,10 @@ def stopped_early(store: Store) -> None:
         text = (
             f"{row['elo']:+.0f} ± {row['margin']:.0f} Elo in {row['games']} games, SIMULATED speed difference"
         )
-    store.alert("power-match", f"⚡ The match of the best processor setting was stopped at 04:30: {text}.")
+    store.alert(
+        "power-match",
+        f"⚡ The match of the best processor setting was stopped at 04:30: {text}. It is used anyway.",
+    )
 
 
 def match() -> None:
@@ -196,6 +205,7 @@ def match() -> None:
     results, chosen, store = note["results"], note["best"], Store()
     if not chosen:
         return
+    put_to_use(store, *chosen.rsplit(" / ", 1))
     left = seconds_left()
     if left <= 0:
         return stopped_early(store)
@@ -209,17 +219,23 @@ def match() -> None:
     more_time = today / same
     power.use(setting)
     try:
-        args = [MATCH, BASE, BASE, "--tc", MATCH_CLOCK, "--b-time", f"{more_time:.3f}", "--max", "1000"]
+        args = [
+            MATCH,
+            BASE,
+            BASE,
+            "--tc",
+            MATCH_CLOCK,
+            "--b-time",
+            f"{more_time:.3f}",
+            "--max",
+            str(MATCH_GAMES),
+        ]
         args += ["--part", SIMULATED]
         row = sprt.main([*args, "--a", f"Threads={threads}", "Hash=64", "--b", "Threads=1", "Hash=64"])
     finally:
         power.use(power.OFF)
     save(row | {"title": f"Laptop: {setting} with {threads} threads against 1 thread with boost"})
     won = row["verdict"] == "PASSED"
-    if won:  # if not, the safe setting of now stays: today's setup reached 90 degrees
-        store.set("live_threads", int(threads))
-        store.set("live_power", setting)
-        store.set("tests_power", setting)
     store.alert(
         "power-match",
         f"⚡ {setting} with {threads} threads against today's setup (1 thread, boost on):"
@@ -229,9 +245,10 @@ def match() -> None:
         f"Measured, million positions/s: today's setup {today / 1e6:.2f}, the new one"
         f" {results[chosen]['speed'] / 1e6:.2f}.\n"
         + (
-            "Clearly stronger: the live bot will use it."
+            "Clearly stronger: the live bot uses it."
             if won
-            else "Not clearly stronger: the safe setting of now stays (boost off)."
+            else "Not clearly stronger. The live bot uses it all the same: today's setup overheats, and this"
+            " is the fastest measured setting that stays at 82 °C or less on average."
         ),
     )
 
