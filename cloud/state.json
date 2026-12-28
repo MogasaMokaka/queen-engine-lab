@@ -5,11 +5,59 @@
  },
  "failures": 0,
  "left": 31,
- "next": "Four times the hash table",
- "seconds": 585.7643835544586,
- "updated": 1798478257.9321125,
- "setups": {},
- "now": null,
+ "next": "Endgame tables with 3 to 5 pieces",
+ "seconds": 728.9529378414154,
+ "updated": 1798478418.1452372,
+ "setups": {
+  "H_hash_4x": {
+   "new": [
+    "Hash=4"
+   ],
+   "live": [
+    "Hash=512"
+   ],
+   "title": "Four times the hash table",
+   "part": "",
+   "gain": [
+    0,
+    12
+   ],
+   "max": 3000,
+   "tc": "2+0.02",
+   "openings": "varied.epd",
+   "seed": 1,
+   "a": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "Hash=4"
+   ],
+   "b": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "Hash=1"
+   ]
+  }
+ },
+ "now": {
+  "name": "H_hash_4x",
+  "title": "Four times the hash table",
+  "games": 1080,
+  "most": 3000,
+  "score": [
+   324,
+   459,
+   297,
+   8.7,
+   15.6
+  ],
+  "note": {
+   "evidence": 0.51,
+   "bound": 2.94
+  },
+  "games_a_second": 7.542509156796166
+ },
  "check": {
   "agrees": true,
   "laptop": {
