@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 32,
- "next": "Search: learn from wrong static scores",
- "seconds": 6640.559260845184,
- "updated": 1798484938.5995507,
+ "left": 31,
+ "next": "Search: better order of captures",
+ "seconds": 6809.874416351318,
+ "updated": 1798485124.8569877,
  "setups": {},
  "now": null,
  "check": {
@@ -73,6 +73,9 @@
   },
   "S_singular": {
    "time": 1798484938.599505
+  },
+  "S_correction": {
+   "time": 1798485124.856954
   }
  },
  "problems": [
@@ -129,6 +132,12 @@
   "S_singular": {
    "new": [
     "P SINGULAR=1"
+   ],
+   "live": null
+  },
+  "S_correction": {
+   "new": [
+    "P CORRECTION=1"
    ],
    "live": null
   }
