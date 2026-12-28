@@ -199,10 +199,13 @@ def next_plan(state: dict) -> dict | None:
         setup = state.get("final_setup") or final_setup()
         name = f"Z_final_{today()}"
         return {"kind": "final", "name": name, "title": "Final match of the new version", **setup}
+    # The final match must be on time: until then no network steps, and no tests that need one.
+    late = NO_LONG_JOBS <= minute_now() < FINAL_UNTIL
+    missing = {j.args[-1] for j in pending(state) if j.module == "lab.nn"}
     for job in pending(state):
         kind = kind_of(job)
-        if job.module == "lab.nn" and NO_LONG_JOBS <= minute_now() < FINAL_UNTIL:
-            return None  # the final match must be on time, and what follows needs this step
+        if late and (job.module == "lab.nn" or job.name.removeprefix("N_network_") in missing):
+            continue
         plan = {"kind": kind, "name": job.name, "title": job.title, "args": job.args}
         if kind == "sprt":
             setup = (state.get("setups") or {}).get(job.name) or sprt_setup(job)
