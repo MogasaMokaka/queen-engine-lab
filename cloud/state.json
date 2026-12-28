@@ -3,12 +3,84 @@
   "time": 1798477705.8680303,
   "games": 10
  },
- "failures": 0,
- "left": 31,
- "next": "Search: better order of captures",
- "seconds": 6809.874416351318,
- "updated": 1798485124.8569877,
- "setups": {},
+ "failures": 1,
+ "left": 38,
+ "next": "Our own network, round 2: playing training games",
+ "seconds": 6862.050052404404,
+ "updated": 1798485192.8447611,
+ "setups": {
+  "S_capture_history": {
+   "new": [
+    "P CAPTURE_HISTORY=1"
+   ],
+   "live": null,
+   "title": "Search: better order of captures",
+   "part": "",
+   "gain": [
+    0,
+    12
+   ],
+   "max": 3000,
+   "tc": "2+0.02",
+   "openings": "varied.epd",
+   "seed": 1,
+   "a": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
+    "P KING_THREATS=90",
+    "P KING_CENTRE=51",
+    "P KING_DANGER=90",
+    "P KING_DANGER_MOST=184",
+    "P KING_BY_KNIGHT=66",
+    "P KING_BY_BISHOP=69",
+    "P KING_BY_ROOK=85",
+    "P KING_BY_QUEEN=67",
+    "P KING_ATTACKER=23",
+    "P KING_HOLE=16",
+    "P KING_HOLE_ALONE=6",
+    "P KING_DEFENDER=0",
+    "P WEAK_SQUARE=24",
+    "P CHECK_KNIGHT=90",
+    "P CHECK_BISHOP=19",
+    "P CHECK_ROOK=90",
+    "P CHECK_QUEEN=67",
+    "P KING_THREATS_MOST=198",
+    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-1.nn",
+    "P SINGULAR=1",
+    "P CORRECTION=1",
+    "P CAPTURE_HISTORY=1"
+   ],
+   "b": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
+    "P KING_THREATS=90",
+    "P KING_CENTRE=51",
+    "P KING_DANGER=90",
+    "P KING_DANGER_MOST=184",
+    "P KING_BY_KNIGHT=66",
+    "P KING_BY_BISHOP=69",
+    "P KING_BY_ROOK=85",
+    "P KING_BY_QUEEN=67",
+    "P KING_ATTACKER=23",
+    "P KING_HOLE=16",
+    "P KING_HOLE_ALONE=6",
+    "P KING_DEFENDER=0",
+    "P WEAK_SQUARE=24",
+    "P CHECK_KNIGHT=90",
+    "P CHECK_BISHOP=19",
+    "P CHECK_ROOK=90",
+    "P CHECK_QUEEN=67",
+    "P KING_THREATS_MOST=198",
+    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-1.nn",
+    "P SINGULAR=1",
+    "P CORRECTION=1"
+   ]
+  }
+ },
  "now": null,
  "check": {
   "agrees": true,
@@ -89,6 +161,12 @@
    "time": 1798478878.84064,
    "name": "Y_tables",
    "title": "Endgame tables with 3 to 5 pieces",
+   "why": "SystemExit: no games arrived"
+  },
+  {
+   "time": 1798485192.8447406,
+   "name": "S_capture_history",
+   "title": "Search: better order of captures",
    "why": "SystemExit: no games arrived"
   }
  ],
