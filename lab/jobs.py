@@ -54,7 +54,7 @@ BASE = "../queen-tools/builds/base-5.exe"
 LAPTOP = ("T_threads_", "C_", "live_heat", "P_power")
 REPORT = RESULTS / "king_defence" / "report.json"
 TABLES = ";".join((TOOLS / "syzygy" / k).as_posix() for k in ("wdl", "dtz"))
-ROUNDS = 3
+ROUNDS = 5
 ENDINGS = ["--openings", "endings.epd", "--part", "endgames only"]
 
 
@@ -169,6 +169,7 @@ def searching() -> list[Job]:
         switch("PRUNE_BY_REAL_DEPTH", "Search: skip quiet moves by their real depth"),
         switch("RAZOR", "Search: give up hopeless lines sooner"),
         switch("RFP_HALF", "Search: careful scores far above the target"),
+        switch("NET_MATERIAL", "Evaluation: the network counts less in endgames"),
         switch("FADE", "Evaluation: a lead fades without progress"),
     ]
 
@@ -192,6 +193,8 @@ JOBS: list[Job] = [
     # 4. Search, with our own versions of known ideas.
     *searching(),
     *network_round(2),
+    *network_round(3),
+    *network_round(4),
     *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
     switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
@@ -201,6 +204,6 @@ JOBS: list[Job] = [
     switch("NO_GOING_BACK", "Endgame: no repeating when ahead", *ENDINGS),
     switch("HASH_FIFTY", "Endgame: respect the 50-move limit", *ENDINGS),
     # 6. More of the network, and every week again how strong we are.
-    *[job for n in range(3, ROUNDS + 1) for job in network_round(n)],
+    *[job for n in range(5, ROUNDS + 1) for job in network_round(n)],
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
 ]

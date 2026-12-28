@@ -7,7 +7,7 @@
 //! continues from the newest one that is whole.
 
 use cozy_chess::{Color, Piece, Square};
-use queen_engine::nnue::{HIDDEN, INPUTS, Network, QA, QB, SCALE, feature};
+use queen_engine::nnue::{HIDDEN, INPUTS, Network, QA, QB, SCALE, STAGES, feature, stage, turned};
 use queen_engine::record::{RECORD, Record, fen};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -18,8 +18,9 @@ const RESULT_PART: f32 = 0.3; // how much the game result counts next to our own
 const FIRST_RATE: f32 = 1e-3;
 const CHECKPOINT_SECONDS: u64 = 300;
 const HOLD_OUT: usize = 50; // one position in this many is never trained on
-/// Weights, bias, output weights, output bias, in one flat list.
-const SIZE: usize = INPUTS * HIDDEN + HIDDEN + 2 * HIDDEN + 1;
+/// Weights, bias, then for each stage the output weights, and last each stage's output bias.
+const SIZE: usize = OUT + STAGES * 2 * HIDDEN + STAGES;
+const OUT_BIAS: usize = SIZE - STAGES;
 const BIAS: usize = INPUTS * HIDDEN;
 const OUT: usize = BIAS + HIDDEN;
 
@@ -48,6 +49,8 @@ fn unpack(r: &Record) -> Sample {
         count: 0,
         target: 0.0,
     };
+    let mut men = [(Piece::Pawn, Color::White, Square::A1); 32];
+    let mut turn = [false; 2];
     while occupied != 0 && s.count < 32 {
         let sq = Square::index(occupied.trailing_zeros() as usize);
         occupied &= occupied - 1;
@@ -58,9 +61,15 @@ fn unpack(r: &Record) -> Sample {
         } else {
             Color::Black
         };
-        s.own[s.count] = feature(stm, piece, colour, sq) as u16;
-        s.other[s.count] = feature(!stm, piece, colour, sq) as u16;
+        men[s.count] = (piece, colour, sq);
+        if piece == Piece::King {
+            turn[usize::from(colour != stm)] = turned(sq);
+        }
         s.count += 1;
+    }
+    for (i, &(piece, colour, sq)) in men[..s.count].iter().enumerate() {
+        s.own[i] = feature(stm, piece, colour, sq, turn[0]) as u16;
+        s.other[i] = feature(!stm, piece, colour, sq, turn[1]) as u16;
     }
     let sign = if stm == Color::White { 1.0 } else { -1.0 };
     let score = f32::from(i16::from_le_bytes([r[24], r[25]])) * sign;
@@ -81,9 +90,11 @@ fn one(p: &[f32], s: &Sample, grad: Option<&mut [f32]>) -> f64 {
             }
         }
     }
-    let mut y = p[SIZE - 1];
+    let stage = stage(s.count);
+    let out_at = OUT + stage * 2 * HIDDEN;
+    let mut y = p[OUT_BIAS + stage];
     for (side, h) in hidden.iter().enumerate() {
-        let weights = &p[OUT + side * HIDDEN..][..HIDDEN];
+        let weights = &p[out_at + side * HIDDEN..][..HIDDEN];
         // Lanes keep the sum fast without changing the meaning.
         let mut lanes = [0f32; 8];
         for (a, w) in h.as_chunks::<8>().0.iter().zip(weights.as_chunks::<8>().0) {
@@ -98,14 +109,14 @@ fn one(p: &[f32], s: &Sample, grad: Option<&mut [f32]>) -> f64 {
     let miss = out - s.target;
     if let Some(grad) = grad {
         let d = 2.0 * miss * out * (1.0 - out);
-        grad[SIZE - 1] += d;
+        grad[OUT_BIAS + stage] += d;
         for (side, (h, inputs)) in hidden.iter().zip([&s.own, &s.other]).enumerate() {
             let mut back = [0f32; HIDDEN];
             for k in 0..HIDDEN {
                 let c = h[k].clamp(0.0, 1.0);
                 let inside = f32::from(u8::from(h[k] > 0.0 && h[k] < 1.0));
-                back[k] = d * p[OUT + side * HIDDEN + k] * 2.0 * c * inside;
-                grad[OUT + side * HIDDEN + k] += d * c * c;
+                back[k] = d * p[out_at + side * HIDDEN + k] * 2.0 * c * inside;
+                grad[out_at + side * HIDDEN + k] += d * c * c;
                 grad[BIAS + k] += back[k];
             }
             for &i in &inputs[..s.count] {
@@ -137,8 +148,12 @@ impl State {
         };
         let mut p: Vec<f32> = (0..BIAS).map(|_| noise(0.08)).collect();
         p.extend((0..HIDDEN).map(|_| 0.2 + noise(0.1)));
-        p.extend((0..2 * HIDDEN).map(|_| noise(0.1)));
-        p.push(0.0);
+        // All stages start alike.
+        let out: Vec<f32> = (0..2 * HIDDEN).map(|_| noise(0.1)).collect();
+        for _ in 0..STAGES {
+            p.extend(&out);
+        }
+        p.extend([0.0; STAGES]);
         State {
             m: vec![0.0; SIZE],
             v: vec![0.0; SIZE],
@@ -195,7 +210,7 @@ impl State {
                         p[i] -= rate * (m[i] / fix1) / ((v[i] / fix2).sqrt() + 1e-8);
                         // Keeps every product inside the whole-number ranges of the engine.
                         let at = n * part + i;
-                        let limit = if (OUT..SIZE - 1).contains(&at) {
+                        let limit = if (OUT..OUT_BIAS).contains(&at) {
                             127.0 / QB as f32
                         } else {
                             1.98
@@ -213,8 +228,14 @@ impl State {
         Network {
             weights: (0..INPUTS).map(|i| row(i * HIDDEN, QA)).collect(),
             bias: row(BIAS, QA),
-            out: [row(OUT, QB), row(OUT + HIDDEN, QB)],
-            out_bias: (self.p[SIZE - 1] * (QA * QB) as f32).round() as i32,
+            out: std::array::from_fn(|s| {
+                let at = OUT + s * 2 * HIDDEN;
+                [row(at, QB), row(at + HIDDEN, QB)]
+            }),
+            out_bias: std::array::from_fn(|s| {
+                (self.p[OUT_BIAS + s] * (QA * QB) as f32).round() as i32
+            }),
+            mirrored: true,
         }
     }
 }

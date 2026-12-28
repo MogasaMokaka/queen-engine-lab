@@ -263,6 +263,10 @@ fn main() {
         let text = std::fs::read_to_string(file).expect("cannot read the starts");
         text.lines().filter_map(|l| l.trim().parse().ok()).collect()
     });
+    // From the second round on the last network plays the games.
+    if let Some(file) = args.get(4) {
+        queen_engine::nnue::load(file).expect("cannot read the network");
+    }
     println!("{} extra starting positions", starts.len());
     std::fs::create_dir_all(&folder).expect("cannot make the folder");
     let start_count = count_saved(&folder);

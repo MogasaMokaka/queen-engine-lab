@@ -348,6 +348,8 @@ def network_part(plan: dict, part: int) -> None:
             )
         games = ROOT / "games-here"
         command = [nn.PROGRAMS / "datagen.exe", games, 4, nn.POSITIONS // plan["machines"], nn.starts(number)]
+        if number > 1:  # the last network plays the games
+            command.append(RESULTS / "network" / f"network-{number - 1}.nn")
         subprocess.run([str(x) for x in command], check=True)
         command = [nn.PROGRAMS / "teacher.exe", "records", games, OUT, sf, 4, nn.NODES]
         subprocess.run([str(x) for x in command], check=True)

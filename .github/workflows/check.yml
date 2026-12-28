@@ -17,3 +17,11 @@ jobs:
       - run: cargo clippy --release --all-targets -- -D warnings
       - run: cargo test --release --no-fail-fast
       - run: bash scripts/try-switches.sh
+      # A tiny network from start to end: games, training, games played by the network.
+      - run: |
+          cargo build --release -q --bins
+          T=target/release; $T/datagen a 4 40000 | tail -1
+          $T/trainer a net 4 3 | grep -E "epoch|saved"
+          touch starts.txt; $T/datagen b 4 4000 starts.txt net/network.nn | tail -1
+          printf 'setoption name Network File value net/network.nn\ngo movetime 2000\n' | (cat; sleep 3; echo quit) | $T/queen-engine | tail -2
+          printf 'go movetime 2000\n' | (cat; sleep 3; echo quit) | $T/queen-engine | tail -2

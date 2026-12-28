@@ -70,6 +70,8 @@ params! {
     RFP_HALF = 0 in 0..1;
     // Less time when nearly all work went into the best move, more when it did not.
     CLOCK_BY_WORK = 0 in 0..1;
+    // Scores of our network count less with fewer pieces on the board.
+    NET_MATERIAL = 0 in 0..1;
     // Scores shrink while nothing is captured and no pawn moves.
     FADE = 0 in 0..1;
     // Exact king and pawn against king.

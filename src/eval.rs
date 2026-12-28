@@ -499,6 +499,11 @@ pub fn evaluate_net(b: &Board, st: &Style, net: &Network, acc: &mut Accumulator)
     } else {
         -stm
     };
+    let white = if p::NET_MATERIAL.on() {
+        white * (75 + 25 * phase(b) / PHASE_MAX) / 100
+    } else {
+        white
+    };
     let mut att = [Attacks::default(); 2];
     if st.level > 0 {
         for us in Color::ALL {

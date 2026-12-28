@@ -19,8 +19,8 @@ from lab.match import WORK as LARGE
 
 HOME = LARGE / "network"
 PROGRAMS = TOOLS / "builds"
-NODES = 5_000  # Stockfish's search for each position
-POSITIONS, EPOCHS = 8_000_000, 20  # for each round
+NODES = 3_000  # Stockfish's search for each position
+POSITIONS, EPOCHS = 12_000_000, 20  # for each round
 
 
 def freeze() -> None:
@@ -62,6 +62,8 @@ def main() -> int:
     games, scored = here / "games", HOME / "scored"
     if a.what == "data":
         command = [PROGRAMS / "datagen.exe", games, threads, a.positions, starts(a.round)]
+        if a.round > 1:  # the last network plays the games
+            command.append(HOME / f"round-{a.round - 1}" / "network.nn")
     elif a.what == "teach":
         sf = tool("stockfish/**/stockfish*.exe")
         command = [

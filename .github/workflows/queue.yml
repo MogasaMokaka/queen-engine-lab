@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       go: ${{ steps.plan.outputs.go }}
+      key: ${{ steps.key.outputs.key }}
       plan: ${{ steps.plan.outputs.plan }}
       parts: ${{ steps.plan.outputs.parts }}
       tables: ${{ steps.plan.outputs.tables }}
@@ -39,12 +40,15 @@ jobs:
       - run: pip install -q chess==2.1.0
       - id: plan
         run: python -m lab.cloud plan
+      # The same programs for all parts of this run, even if the code changes meanwhile.
+      - id: key
+        run: echo "key=${{ hashFiles('src/**', 'Cargo.toml', 'Cargo.lock', 'scripts/cloud-tools.sh') }}" >> "$GITHUB_OUTPUT"
       - id: tools
         if: steps.plan.outputs.go == 'true'
         uses: actions/cache@v6
         with:
           path: ~/queen-tools/*
-          key: tools-${{ hashFiles('src/**', 'Cargo.toml', 'Cargo.lock', 'scripts/cloud-tools.sh') }}
+          key: tools-${{ steps.key.outputs.key }}
           lookup-only: true
       - if: steps.plan.outputs.go == 'true' && steps.tools.outputs.cache-hit != 'true'
         run: bash scripts/cloud-tools.sh
@@ -86,7 +90,7 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: ~/queen-tools/*
-          key: tools-${{ hashFiles('src/**', 'Cargo.toml', 'Cargo.lock', 'scripts/cloud-tools.sh') }}
+          key: tools-${{ needs.plan.outputs.key }}
           fail-on-cache-miss: true
       - if: needs.plan.outputs.tables == 'true'
         uses: actions/cache/restore@v6
@@ -112,6 +116,18 @@ jobs:
         with:
           path: ~/scored-3
           key: scored-3
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 3
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-4
+          key: scored-4
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 4
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-5
+          key: scored-5
           fail-on-cache-miss: true
       - name: Play part ${{ matrix.part }}
         env:
@@ -149,7 +165,7 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: ~/queen-tools/*
-          key: tools-${{ hashFiles('src/**', 'Cargo.toml', 'Cargo.lock', 'scripts/cloud-tools.sh') }}
+          key: tools-${{ needs.plan.outputs.key }}
       - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
