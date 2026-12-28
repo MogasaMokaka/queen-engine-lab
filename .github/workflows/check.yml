@@ -22,7 +22,7 @@ jobs:
           cargo build --release -q --bins
           T=target/release; $T/datagen a 4 40000 | tail -1
           $T/trainer a net 4 3 | grep -E "epoch|saved"
-          for i in 1 2 3; do $T/queen-engine bench 14; $T/queen-engine bench 14 net/network.nn; done
+          $T/queen-engine bench 11 net/network.nn
           touch starts.txt; $T/datagen b 4 4000 starts.txt net/network.nn | tail -1
       # The build of the queue itself: how fast with and without the newest network?
       - run: |

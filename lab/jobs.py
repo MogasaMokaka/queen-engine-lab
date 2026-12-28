@@ -169,6 +169,13 @@ def searching() -> list[Job]:
         switch("PRUNE_BY_REAL_DEPTH", "Search: skip quiet moves by their real depth"),
         switch("RAZOR", "Search: give up hopeless lines sooner"),
         switch("RFP_HALF", "Search: careful scores far above the target"),
+        switch("CORRECTION_MOVES", "Search: learn wrong scores by the last moves too"),
+        switch("HISTORY_PAWNS", "Search: remember moves by pawn structure"),
+        switch("HISTORY_BY_SCORE", "Search: learn from what a move does to the score"),
+        switch("LESS_AFTER_BEST", "Search: less depth once a good move is found"),
+        switch("NULL_CUT", "Search: pass only where a cutoff is expected"),
+        switch("LMR_CAPTURES", "Search: less depth for late captures"),
+        switch("HISTORY_BY_TABLE", "Search: reward stored refutations"),
         switch("NET_MATERIAL", "Evaluation: the network counts less in endgames"),
         switch("FADE", "Evaluation: a lead fades without progress"),
     ]

@@ -72,6 +72,20 @@ params! {
     CLOCK_BY_WORK = 0 in 0..1;
     // Scores of our network count less with fewer pieces on the board.
     NET_MATERIAL = 0 in 0..1;
+    // Pass only where a cutoff is expected.
+    NULL_CUT = 0 in 0..1;
+    // Once a good move is found, look at the others a little less deep.
+    LESS_AFTER_BEST = 0 in 0..1;
+    // Learn wrong static scores by the last two moves as well.
+    CORRECTION_MOVES = 0 in 0..1;
+    // A quiet move is as good as what it does to the static score.
+    HISTORY_BY_SCORE = 0 in 0..1;
+    // Remember which moves work with these pawns.
+    HISTORY_PAWNS = 0 in 0..1;
+    // Late captures may be looked at less deep too.
+    LMR_CAPTURES = 0 in 0..1;
+    // A stored move that refutes at once is a good move elsewhere too.
+    HISTORY_BY_TABLE = 0 in 0..1;
     // Scores shrink while nothing is captured and no pawn moves.
     FADE = 0 in 0..1;
     // Exact king and pawn against king.

@@ -110,6 +110,7 @@ const HISTORY_MAX: i32 = 16_384;
 /// Entries for each kind of score correction, and its fixed point.
 const ERRORS: usize = 1 << 14;
 const ERROR_UNIT: i32 = 256;
+const PAWN_PLACES: usize = 1 << 10;
 /// From this score on we do not go back to earlier positions.
 const AHEAD: i32 = 120;
 
@@ -123,6 +124,12 @@ pub struct Worker {
     takes: Vec<[i32; 6]>,
     /// How far the static score was off, by pawns and by each side's pieces.
     errors: Vec<[[i32; ERRORS]; 3]>,
+    /// The same by the last two moves.
+    move_errors: Vec<[i32; ERRORS]>,
+    /// How well quiet moves did with the same pawns: (pawns, then piece and square).
+    with_pawns: Vec<[i16; 12 * 64]>,
+    /// The quiet move that led to each ply.
+    quiet_before: [Option<Move>; MAX_PLY + 2],
     /// The one move left out while testing whether it is the only good one.
     excluded: [Option<Move>; MAX_PLY + 2],
     /// Where one good answer is expected to refute the move before.
@@ -161,6 +168,9 @@ impl Worker {
             killers: [[None; 2]; MAX_PLY + 2],
             takes: vec![[0; 6]; 12 * 64],
             errors: vec![[[0; ERRORS]; 3]; 2],
+            move_errors: vec![[0; ERRORS]; 2],
+            with_pawns: vec![[0; 12 * 64]; PAWN_PLACES],
+            quiet_before: [None; MAX_PLY + 2],
             excluded: [None; MAX_PLY + 2],
             cut: [false; MAX_PLY + 2],
             work: Vec::new(),
@@ -278,6 +288,13 @@ fn error_places(b: &Board) -> [usize; 3] {
     [pawns, men(Color::White), men(Color::Black)].map(|h| (h >> 50) as usize)
 }
 
+fn pawn_place(b: &Board) -> usize {
+    let [white, black] = [Color::White, Color::Black].map(|c| b.colored_pieces(c, Piece::Pawn).0);
+    let h = (white.wrapping_mul(0xD6E8_FEB8_6659_FD93) ^ black.rotate_left(29))
+        .wrapping_mul(0xA076_1D64_78BD_642F);
+    (h >> 54) as usize
+}
+
 fn is_capture(b: &Board, mv: Move) -> bool {
     b.colors(!b.side_to_move()).has(mv.to) || is_en_passant(b, mv)
 }
@@ -288,7 +305,13 @@ fn bump(v: i32, bonus: i32) -> i32 {
 
 impl Ctx<'_> {
     /// The static score with what the search has learned about similar positions.
-    fn corrected(&self, b: &Board, mut raw: i32) -> i32 {
+    /// Table place for the last two moves.
+    fn move_place(&self, ply: usize) -> usize {
+        let before = if ply > 0 { self.w.path[ply - 1] } else { 0 };
+        (self.w.path[ply] * 31 + before * 1_009) % ERRORS
+    }
+
+    fn corrected(&self, b: &Board, ply: usize, mut raw: i32) -> i32 {
         if p::FADE.on() && raw.abs() < MATE_BOUND {
             raw = raw * (220 - i32::from(b.halfmove_clock()).min(100)) / 220;
         }
@@ -296,17 +319,26 @@ impl Ctx<'_> {
             return raw;
         }
         let tables = &self.w.errors[b.side_to_move() as usize];
-        let sum: i32 = error_places(b).iter().zip(tables).map(|(&i, t)| t[i]).sum();
+        let mut sum: i32 = error_places(b).iter().zip(tables).map(|(&i, t)| t[i]).sum();
+        if p::CORRECTION_MOVES.on() {
+            sum += self.w.move_errors[b.side_to_move() as usize][self.move_place(ply)];
+        }
         (raw + sum / (2 * ERROR_UNIT)).clamp(-MATE_BOUND + 1, MATE_BOUND - 1)
     }
 
-    fn learn_error(&mut self, b: &Board, miss: i32, depth: i32) {
+    fn learn_error(&mut self, b: &Board, ply: usize, miss: i32, depth: i32) {
         let weight = (depth + 1).min(16);
         let miss = miss.clamp(-256, 256) * ERROR_UNIT;
         let tables = &mut self.w.errors[b.side_to_move() as usize];
         for (i, t) in error_places(b).into_iter().zip(tables) {
             let e = (t[i] * (256 - weight) + miss * weight) / 256;
             t[i] = e.clamp(-64 * ERROR_UNIT, 64 * ERROR_UNIT);
+        }
+        if p::CORRECTION_MOVES.on() {
+            let place = self.move_place(ply);
+            let t = &mut self.w.move_errors[b.side_to_move() as usize][place];
+            let e = (*t * (256 - weight) + miss * weight) / 256;
+            *t = e.clamp(-64 * ERROR_UNIT, 64 * ERROR_UNIT);
         }
     }
 
@@ -398,10 +430,17 @@ impl Ctx<'_> {
             let f = &mut self.w.follow[prev][idx];
             *f = bump(i32::from(*f), bonus) as i16;
         }
+        if p::HISTORY_PAWNS.on() {
+            let f = &mut self.w.with_pawns[pawn_place(b)][us * 384 + idx];
+            *f = bump(i32::from(*f), bonus) as i16;
+        }
     }
 
     fn score_moves(&self, b: &Board, ply: usize, hash_move: Option<Move>, list: &mut Vec<Scored>) {
         let us = b.side_to_move() as usize;
+        let pawns = p::HISTORY_PAWNS
+            .on()
+            .then(|| &self.w.with_pawns[pawn_place(b)]);
         b.generate_moves(|pm| {
             for mv in pm {
                 let s = if Some(mv) == hash_move {
@@ -427,6 +466,9 @@ impl Ctx<'_> {
                 } else {
                     self.w.history[us][mv.from as usize][mv.to as usize]
                         + self.follow_score(ply, pm.piece, mv.to)
+                        + pawns.map_or(0, |t| {
+                            i32::from(t[us * 384 + pm.piece as usize * 64 + mv.to as usize])
+                        })
                 };
                 list.push((mv, s));
             }
@@ -464,7 +506,7 @@ impl Ctx<'_> {
         let mut raw = -INF;
         if !in_check {
             raw = entry.map_or_else(|| self.w.evaluate(b, &self.limits.style), |e| e.eval);
-            stand = self.corrected(b, raw);
+            stand = self.corrected(b, ply, raw);
             best = stand;
             if stand >= beta {
                 return stand;
@@ -629,6 +671,14 @@ impl Ctx<'_> {
                 Bound::Upper => s <= alpha,
             };
             if usable {
+                if p::HISTORY_BY_TABLE.on()
+                    && s >= beta
+                    && let Some(m) = hash_move
+                    && !is_capture(b, m)
+                    && m.promotion.is_none()
+                {
+                    self.reward(b, ply, m, (80 * depth).min(800));
+                }
                 return s;
             }
         }
@@ -647,10 +697,23 @@ impl Ctx<'_> {
         let own_eval = if in_check {
             0
         } else {
-            self.corrected(b, raw_eval)
+            self.corrected(b, ply, raw_eval)
         };
         self.w.evals[ply] = if in_check { before } else { own_eval };
         let improving = !in_check && own_eval > before;
+        if p::HISTORY_BY_SCORE.on()
+            && !in_check
+            && ply > 0
+            && excluded.is_none()
+            && self.w.evals[ply - 1].abs() < MATE_BOUND
+            && let Some(m) = self.w.quiet_before[ply]
+        {
+            // Both scores are from the view of the side to move, so their sum is what the
+            // opponent's quiet move lost.
+            let bonus = (-6 * (self.w.evals[ply - 1] + own_eval)).clamp(-900, 900);
+            let h = &mut self.w.history[!b.side_to_move() as usize][m.from as usize][m.to as usize];
+            *h = bump(*h, bonus);
+        }
         let mut eval = own_eval;
         if let Some(e) = entry
             && !in_check
@@ -687,6 +750,7 @@ impl Ctx<'_> {
             }
             // Null move: if passing still beats beta, a real move will too.
             if depth >= 3
+                && (cut || !p::NULL_CUT.on())
                 && eval >= beta
                 && own_eval >= beta - 20 * depth
                 && pieces_left
@@ -697,6 +761,7 @@ impl Ctx<'_> {
                 child.set_halfmove_clock(0);
                 self.w.path[ply + 1] = NO_PIECE;
                 self.w.cut[ply + 1] = !cut;
+                self.w.quiet_before[ply + 1] = None;
                 self.w.keys.push(child.hash());
                 let score = -self.search(&child, depth - 1 - r, -beta, -beta + 1, ply + 1);
                 self.w.keys.pop();
@@ -739,6 +804,7 @@ impl Ctx<'_> {
         self.w.killers[ply + 1] = [None; 2];
 
         let start_alpha = alpha;
+        let full_depth = depth;
         let careful = p::KING_CARE.on() && !in_check && king_pressed(b, us);
         let mut best = -INF;
         let mut best_move = None;
@@ -839,6 +905,7 @@ impl Ctx<'_> {
             }
             let next = depth - 1 + extend;
             self.w.path[ply + 1] = (us as usize * 6 + piece as usize) * 64 + mv.to as usize;
+            self.w.quiet_before[ply + 1] = quiet.then_some(mv);
             self.w.keys.push(repetition_key(&child));
 
             let mut score;
@@ -847,11 +914,15 @@ impl Ctx<'_> {
                 score = -self.search(&child, next, -beta, -alpha, ply + 1);
             } else {
                 let mut r = 0;
-                if depth >= 3 && searched >= 2 + usize::from(pv_node) && (quiet || order < 0) {
+                if depth >= 3
+                    && searched >= 2 + usize::from(pv_node)
+                    && (quiet || order < 0 || p::LMR_CAPTURES.on())
+                {
                     r = reductions()[depth.min(63) as usize][searched.min(63)];
                     r -= i32::from(pv_node) + i32::from(gives_check) + i32::from(in_check);
                     r += i32::from(!improving) - i32::from(careful);
                     r += i32::from(cut) * p::LMR_CUT.get();
+                    r -= i32::from(!quiet && order >= 0);
                     r += i32::from(quiet && best_takes && p::LMR_TAKE.on());
                     if quiet {
                         r -= (order.min(1 << 20) / p::LMR_HISTORY.get()).clamp(-2, 2);
@@ -922,6 +993,9 @@ impl Ctx<'_> {
                         }
                         break;
                     }
+                    if p::LESS_AFTER_BEST.on() && ply > 0 && (3..12).contains(&depth) {
+                        depth -= 1;
+                    }
                 }
             }
             if quiet {
@@ -951,7 +1025,7 @@ impl Ctx<'_> {
             && !(bound == Bound::Lower && best <= own_eval)
             && !(bound == Bound::Upper && best >= own_eval)
         {
-            self.learn_error(b, best - raw_eval, depth);
+            self.learn_error(b, ply, best - raw_eval, depth);
         }
         self.tt.store(
             table_key(b),
@@ -959,7 +1033,7 @@ impl Ctx<'_> {
                 mv: best_move.or(hash_move),
                 score: to_tt(best, ply),
                 eval: raw_eval,
-                depth,
+                depth: full_depth,
                 bound,
             },
         );
@@ -993,6 +1067,7 @@ impl Ctx<'_> {
             let piece = b.piece_on(mv.from).unwrap() as usize;
             self.w.path[ply + 1] = (us * 6 + piece) * 64 + mv.to as usize;
             self.w.cut[ply + 1] = false;
+            self.w.quiet_before[ply + 1] = None;
             self.w.keys.push(repetition_key(&child));
             let mut score = -self.quiesce(&child, -bar, -bar + 1, ply + 1);
             if score >= bar && !self.stopped {

@@ -17,8 +17,14 @@ count() {
 }
 old=$(count "")
 echo "depth 13, off: $old"
-for s in $(sed -n '/^params!/,/^}/p' src/params.rs | grep -oE "^    [A-Z_]+ = 0 in 0\.\.[0-9]+" | grep -oE "[A-Z_]+"); do
-  n=$(count "$s")
-  echo "$s: ${n:-no answer}"
-  [ -n "$n" ] || { echo "$s crashed or was too slow"; exit 1; }
-done
+export -f count
+export E old fens_text="$(printf '%s\n' "${fens[@]}")"
+one() {
+  mapfile -t fens <<<"$fens_text"
+  n=$(count "$1")
+  echo "$1: ${n:-no answer}"
+  [ -n "$n" ] || { echo "$1 crashed or was too slow"; exit 255; }
+}
+export -f one
+sed -n '/^params!/,/^}/p' src/params.rs | grep -oE "^    [A-Z_]+ = 0 in 0\.\.[0-9]+" | grep -oE "[A-Z_]{2,}" |
+  xargs -P 4 -I{} bash -c 'one {}'
