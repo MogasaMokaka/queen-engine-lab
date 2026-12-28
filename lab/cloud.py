@@ -505,6 +505,8 @@ def combine_step(plan: dict, folder: Path) -> None:
         problem["skipped"] = tries[name] >= MAX_TRIES
         state["problems"] = [*state.get("problems", []), problem][-20:]
         over = tries[name] >= MAX_TRIES
+        if over and name == CHECK:
+            state["stopped"], over = "the comparison with the laptop could not be played", False
     if over:
         state["now"] = None
         if plan["kind"] != "final":

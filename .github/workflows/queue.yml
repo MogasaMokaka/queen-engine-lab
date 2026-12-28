@@ -121,6 +121,8 @@ jobs:
           mkdir -p ../queen-tools/network/scored
           for d in "$HOME"/scored-*; do [ -d "$d" ] && cp "$d"/*.bin ../queen-tools/network/scored/; done
           python -m lab.cloud play ${{ matrix.part }}
+      - if: failure()
+        run: tail -n 25 out/*.log || true
       - uses: actions/upload-artifact@v7
         with:
           name: part-${{ matrix.part }}
