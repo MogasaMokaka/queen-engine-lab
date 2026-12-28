@@ -1,1 +1,15 @@
-{}
+{
+ "failures": 1,
+ "problems": [
+  {
+   "time": 1798477539.7186942,
+   "name": "proof",
+   "title": "GitHub: ten games to prove that it works",
+   "why": "ZeroDivisionError: division by zero"
+  }
+ ],
+ "left": 33,
+ "next": "GitHub check: 2 threads instead of 1",
+ "seconds": 47.07688570022583,
+ "updated": 1798477539.7187123
+}
