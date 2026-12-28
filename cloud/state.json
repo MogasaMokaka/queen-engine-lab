@@ -4,57 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 32,
+ "left": 31,
  "next": "Four times the hash table",
- "seconds": 429.5466773509979,
- "updated": 1798478085.3483434,
- "setups": {
-  "S_buckets": {
-   "new": [
-    "P BUCKETS=1"
-   ],
-   "live": null,
-   "title": "Hash table: four places for each position",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "P BUCKETS=1"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false"
-   ]
-  }
- },
- "now": {
-  "name": "S_buckets",
-  "title": "Hash table: four places for each position",
-  "games": 1080,
-  "most": 3000,
-  "score": [
-   307,
-   455,
-   318,
-   -3.5,
-   14.8
-  ],
-  "note": {
-   "evidence": -2.01,
-   "bound": 2.94
-  },
-  "games_a_second": 6.87944883643029
- },
+ "seconds": 585.7643835544586,
+ "updated": 1798478257.9321125,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -73,6 +28,9 @@
  "done": {
   "check_threads_2": {
    "time": 1798477902.3088422
+  },
+  "S_buckets": {
+   "time": 1798478257.93209
   }
  }
 }
