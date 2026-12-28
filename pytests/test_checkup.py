@@ -3,6 +3,8 @@
 import json
 from datetime import datetime
 
+import chess
+import chess.engine
 import pytest
 
 from bot.settings import TZ
@@ -79,6 +81,18 @@ def test_positions_are_read_from_the_engine_tests(monkeypatch):
     with pytest.raises(RuntimeError, match="1 instead of"):
         checkup.perft("x.exe")
     assert asked == ["go perft 6"]
+
+
+@pytest.mark.parametrize(("moves", "mate"), [("b1b7 h8g8 a2a8", True), ("b1b7 h8g8 a2a7", False)])
+def test_a_table_win_must_end_in_mate(moves, mate):
+    left = iter(moves.split())
+
+    class Engine:
+        def play(self, *_, **__):
+            return chess.engine.PlayResult(chess.Move.from_uci(next(left)), None)
+
+    board = chess.Board("7k/8/8/8/8/8/R7/1R4K1 w - - 0 1")
+    assert checkup.mates_on_the_board(Engine(), board, 2) is mate
 
 
 def test_source_id_ignores_the_training_programs():

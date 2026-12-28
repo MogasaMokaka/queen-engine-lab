@@ -36,6 +36,7 @@ NOTE = RESULTS / "checkup.json"
 SAME_MOVES = 860754  # positions in the fixed search with every new idea off
 MOST_PERFT = 200_000_000
 SLOWEST, SLOWEST_NETWORK = 0.90, 0.60  # of the live version's speed; of our own without the network
+IN_TABLES = 5  # pieces
 BAD = ("loses on time", "disconnect", "illegal", "stall", "crash")
 
 
@@ -95,6 +96,16 @@ def perft(program: str) -> str:
     return f"{len(found)} positions right"
 
 
+def mates_on_the_board(engine: chess.engine.SimpleEngine, board: chess.Board, moves: int) -> bool:
+    """With endgame tables the engine says "won" instead of "mate in 2", so it has to show it."""
+    game = object()
+    for _ in range(2 * moves - 1):
+        board.push(engine.play(board, chess.engine.Limit(time=0.5), game=game).move)
+        if board.is_game_over():
+            break
+    return board.is_checkmate()
+
+
 def tactics(program: str, options: dict) -> str:
     """The positions of tests/engine.rs, with everything on that will be on in live games."""
     text = (ROOT / "tests" / "engine.rs").read_text(encoding="utf-8")
@@ -106,6 +117,11 @@ def tactics(program: str, options: dict) -> str:
     with chess.engine.SimpleEngine.popen_uci(program, timeout=60) as engine:
         engine.configure({"QueenStyle": 0, "OwnBook": False, **options})
         for fen, n in mates:
+            board = chess.Board(fen)
+            if "Syzygy Path" in options and len(board.piece_map()) <= IN_TABLES:
+                if not mates_on_the_board(engine, board, int(n)):
+                    wrong.append(f"no mate in {n} on the board: {fen}")
+                continue
             info = engine.analyse(chess.Board(fen), chess.engine.Limit(time=3), game=object())
             if info["score"].relative.mate() != int(n):
                 wrong.append(f"mate in {n} not seen: {fen}")
