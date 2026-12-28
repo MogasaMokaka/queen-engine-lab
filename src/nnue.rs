@@ -254,7 +254,7 @@ mod tests {
         assert_eq!(a, c);
         let mut running = Accumulator::new(&net);
         let mut b: Board = fens[0].parse().unwrap();
-        for mv in "e1d1 e8d8 d1e1 d8e8 e1f2 d6d1 c3d1 e8d7".split(' ') {
+        for mv in "e1e2 e8d8 e2f3 d6h6 f3e4 d8e8 e4d4 h6h1".split(' ') {
             b.play(mv.parse().unwrap());
             assert_eq!(
                 running.score(&net, &b),
