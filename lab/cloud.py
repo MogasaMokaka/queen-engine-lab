@@ -176,6 +176,13 @@ def final_due(state: dict) -> bool:
     return FINAL_FROM <= minute_now() < FINAL_UNTIL
 
 
+def training_for(name: str) -> str:
+    """The step that makes the network this test needs: N_network_4 needs nn_train_4."""
+    if not name.startswith("N_"):
+        return ""
+    return "nn_train_" + name.removeprefix("N_").removeprefix("network_")
+
+
 def next_plan(state: dict) -> dict | None:
     if state.get("stopped"):
         return None
@@ -201,10 +208,10 @@ def next_plan(state: dict) -> dict | None:
         return {"kind": "final", "name": name, "title": "Final match of the new version", **setup}
     # The final match must be on time: until then no network steps, and no tests that need one.
     late = NO_LONG_JOBS <= minute_now() < FINAL_UNTIL
-    missing = {j.args[-1] for j in pending(state) if j.module == "lab.nn"}
+    missing = {j.name for j in pending(state) if j.module == "lab.nn"}
     for job in pending(state):
         kind = kind_of(job)
-        if late and (job.module == "lab.nn" or job.name.removeprefix("N_network_") in missing):
+        if late and (job.module == "lab.nn" or training_for(job.name) in missing):
             continue
         plan = {"kind": kind, "name": job.name, "title": job.title, "args": job.args}
         if kind == "sprt":
@@ -355,7 +362,8 @@ def network_part(plan: dict, part: int) -> None:
         subprocess.run([str(x) for x in command], check=True)
         return
     here, scored = ROOT / "training", nn.HOME / "scored"  # scored comes from the cache
-    command = [nn.PROGRAMS / "trainer.exe", scored, here, 4, nn.EPOCHS]
+    program = "trainer_wide.exe" if "--wide" in plan["args"] else "trainer.exe"
+    command = [nn.PROGRAMS / program, scored, here, 4, nn.EPOCHS]
     subprocess.run([str(x) for x in command], check=True)
     shutil.copy(here / "network.nn", OUT / "network.nn")
     (OUT / "worst.txt.gz").write_bytes(gzip.compress((here / "worst.txt").read_bytes()))
@@ -531,7 +539,8 @@ def combine_other(plan: dict, new: list[Path], state: dict) -> None:
         home.mkdir(parents=True, exist_ok=True)
         number = network_number(plan)
         for f in new:
-            name = f"network-{number}.nn" if f.suffix == ".nn" else f"worst-{number}.txt.gz"
+            wide = "-wide" if "--wide" in plan["args"] else ""
+            name = f"network{wide}-{number}.nn" if f.suffix == ".nn" else f"worst{wide}-{number}.txt.gz"
             shutil.copy(f, home / name)
     elif kind == "numbers":
         from lab import tuning

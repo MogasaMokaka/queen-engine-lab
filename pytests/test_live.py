@@ -53,7 +53,8 @@ def test_morning_message_once_a_day(tmp_path):
     store.close()
 
 
-def test_progress_says_when_it_waits(tmp_path):
+def test_progress_says_when_it_waits(tmp_path, monkeypatch):
+    monkeypatch.setattr(progress, "RESULTS", tmp_path / "matches.csv")  # not tonight's real ones
     store = Store(tmp_path / "x.db")
     assert "not running" in progress.now_lines(store)[0]
     store.set("lab", {"time": time.time(), "halted": "on battery"})

@@ -142,6 +142,18 @@ def network_round(n: int) -> list[Job]:
     ]
 
 
+def wide_network(n: int) -> list[Job]:
+    """The same positions, a network twice as wide: slower, but does it see more?"""
+    title = f"Our own network, round {n}, twice as wide"
+    file = (RESULTS / "network" / f"network-wide-{n}.nn").as_posix()
+    if "QUEEN_RESULTS" not in os.environ:
+        file = (WORK / "network" / f"round-{n}" / "network-wide.nn").as_posix()
+    return [
+        Job(f"nn_train_wide_{n}", f"{title}: training", "lab.nn", ["train", "--wide", "--round", str(n)]),
+        sprt(f"N_wide_{n}", title, [f"Network File={file}"]),
+    ]
+
+
 def search_numbers() -> list[Job]:
     from lab import tuning
 
@@ -201,6 +213,7 @@ JOBS: list[Job] = [
     *network_round(2),
     *network_round(3),
     *network_round(4),
+    *wide_network(4),
     *network_round(5),
     *searching(),
     *search_numbers(),

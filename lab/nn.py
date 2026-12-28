@@ -48,6 +48,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["data", "teach", "train", "freeze"])
     ap.add_argument("--round", type=int, default=1)
+    ap.add_argument("--wide", action="store_true", help="twice as wide, on GitHub only")
     ap.add_argument("--positions", type=int, default=POSITIONS)
     ap.add_argument("--epochs", type=int, default=EPOCHS)
     ap.add_argument("--concurrency", type=int, default=10)

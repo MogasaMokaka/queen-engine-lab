@@ -25,7 +25,7 @@ echo "bench: $nodes"
 # The number of positions in this fixed search: the engine must play as on the laptop.
 [ "$nodes" = "860754" ] || { echo "this engine plays other moves than the laptop's"; exit 1; }
 cp target/fast/release/queen-engine "$T/builds/base-5.exe"
-for p in datagen trainer teacher tune; do cp "target/tools/release/$p" "$T/builds/$p.exe"; done
+for p in datagen trainer trainer_wide teacher tune; do cp "target/tools/release/$p" "$T/builds/$p.exe"; done
 
 cd "$(mktemp -d)"
 curl -sfL --retry 5 -o f.tar https://github.com/Disservin/fastchess/releases/download/v1.8.3-alpha/fastchess-linux-x86-64.tar

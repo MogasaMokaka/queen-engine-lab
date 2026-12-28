@@ -210,3 +210,12 @@ def test_long_training_never_delays_the_final_match(there, monkeypatch):
 
 def test_days_and_bound():
     assert cloud.today() == str(datetime.now(TZ).date()) and sprt.BOUND > 2.9
+
+
+def test_each_network_test_waits_for_its_own_training():
+    names = [j.name for j in cloud.queue()]
+    assert cloud.training_for("S_razor") == ""
+    for name in names:
+        if name.startswith("N_"):
+            assert names.index(cloud.training_for(name)) < names.index(name)
+    assert cloud.training_for("N_wide_4") == "nn_train_wide_4"
