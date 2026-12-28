@@ -55,6 +55,23 @@ params! {
     CAPTURE_HISTORY = 0 in 0..1;
     HISTORY_PRUNING = 0 in 0..1;
     RESEARCH_DEPTH = 0 in 0..1;
+    // Hopeless near the leaves: only captures can still help, so look at those alone.
+    RAZOR = 0 in 0..1;
+    // A good capture that is far above beta in a shallow search will be in a deep one.
+    PROBCUT = 0 in 0..1;
+    // Look less deep at late moves: where a cutoff is expected, and where a capture is best.
+    LMR_CUT = 0 in 0..2;
+    LMR_TAKE = 0 in 0..1;
+    // Learn which moves work after our move before the last one as well.
+    FOLLOW_MORE = 0 in 0..1;
+    // Skip quiet moves by the depth they would really be searched to.
+    PRUNE_BY_REAL_DEPTH = 0 in 0..1;
+    // Far above beta: return a score between the two.
+    RFP_HALF = 0 in 0..1;
+    // Less time when nearly all work went into the best move, more when it did not.
+    CLOCK_BY_WORK = 0 in 0..1;
+    // Scores shrink while nothing is captured and no pawn moves.
+    FADE = 0 in 0..1;
     // Exact king and pawn against king.
     KPK = 0 in 0..1;
     // A passed pawn no king can catch.

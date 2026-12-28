@@ -125,6 +125,10 @@ pub struct Worker {
     errors: Vec<[[i32; ERRORS]; 3]>,
     /// The one move left out while testing whether it is the only good one.
     excluded: [Option<Move>; MAX_PLY + 2],
+    /// Where one good answer is expected to refute the move before.
+    cut: [bool; MAX_PLY + 2],
+    /// Positions searched below each move at the root.
+    work: Vec<(Move, u64)>,
     keys: Vec<u64>,
     path: [usize; MAX_PLY + 2],
     evals: [i32; MAX_PLY + 2],
@@ -158,6 +162,8 @@ impl Worker {
             takes: vec![[0; 6]; 12 * 64],
             errors: vec![[[0; ERRORS]; 3]; 2],
             excluded: [None; MAX_PLY + 2],
+            cut: [false; MAX_PLY + 2],
+            work: Vec::new(),
             keys: Vec::with_capacity(1024),
             path: [NO_PIECE; MAX_PLY + 2],
             evals: [0; MAX_PLY + 2],
@@ -184,6 +190,8 @@ impl Worker {
     fn age(&mut self) {
         self.killers = [[None; 2]; MAX_PLY + 2];
         self.excluded = [None; MAX_PLY + 2];
+        self.cut = [false; MAX_PLY + 2];
+        self.work.clear();
         for v in self.takes.iter_mut().flatten() {
             *v /= 2;
         }
@@ -280,7 +288,10 @@ fn bump(v: i32, bonus: i32) -> i32 {
 
 impl Ctx<'_> {
     /// The static score with what the search has learned about similar positions.
-    fn corrected(&self, b: &Board, raw: i32) -> i32 {
+    fn corrected(&self, b: &Board, mut raw: i32) -> i32 {
+        if p::FADE.on() && raw.abs() < MATE_BOUND {
+            raw = raw * (220 - i32::from(b.halfmove_clock()).min(100)) / 220;
+        }
         if !p::CORRECTION.on() {
             return raw;
         }
@@ -367,7 +378,12 @@ impl Ctx<'_> {
         } else {
             0
         };
-        one + two
+        let more = if ply > 2 && p::FOLLOW_MORE.on() {
+            i32::from(self.w.follow[self.w.path[ply - 3]][idx]) / 2
+        } else {
+            0
+        };
+        one + two + more
     }
 
     fn reward(&mut self, b: &Board, ply: usize, mv: Move, bonus: i32) {
@@ -376,7 +392,8 @@ impl Ctx<'_> {
         *h = bump(*h, bonus);
         let piece = b.piece_on(mv.from).unwrap() as usize;
         let idx = piece * 64 + mv.to as usize;
-        for back in 0..=ply.min(1) {
+        let deep = ply > 2 && p::FOLLOW_MORE.on();
+        for back in (0..=ply.min(1)).chain(deep.then_some(3)) {
             let prev = self.w.path[ply - back];
             let f = &mut self.w.follow[prev][idx];
             *f = bump(i32::from(*f), bonus) as i16;
@@ -651,11 +668,22 @@ impl Ctx<'_> {
         }
         let us = b.side_to_move();
         let pieces_left = has_non_pawn_material(b, us);
+        let cut = self.w.cut[ply] && !pv_node;
 
         if !pv_node && !in_check && ply > 0 && excluded.is_none() && beta.abs() < MATE_BOUND {
             // Far above beta near the leaves: assume it holds.
             if depth <= 7 && eval - p::RFP_MARGIN.get() * (depth - i32::from(improving)) >= beta {
-                return eval;
+                return if p::RFP_HALF.on() && eval < MATE_BOUND {
+                    i32::midpoint(eval, beta)
+                } else {
+                    eval
+                };
+            }
+            if p::RAZOR.on() && depth <= 3 && eval + 230 * depth <= alpha {
+                let score = self.quiesce(b, alpha, beta, ply);
+                if self.stopped || score <= alpha {
+                    return score;
+                }
             }
             // Null move: if passing still beats beta, a real move will too.
             if depth >= 3
@@ -668,6 +696,7 @@ impl Ctx<'_> {
                 let r = p::NULL_BASE.get() + depth / 4 + ((eval - beta) / 200).min(3);
                 child.set_halfmove_clock(0);
                 self.w.path[ply + 1] = NO_PIECE;
+                self.w.cut[ply + 1] = !cut;
                 self.w.keys.push(child.hash());
                 let score = -self.search(&child, depth - 1 - r, -beta, -beta + 1, ply + 1);
                 self.w.keys.pop();
@@ -677,6 +706,18 @@ impl Ctx<'_> {
                 if score >= beta {
                     return if score >= MATE_BOUND { beta } else { score };
                 }
+            }
+            let bar = beta + 170;
+            if p::PROBCUT.on()
+                && depth >= 5
+                && !entry.is_some_and(|e| e.depth >= depth - 3 && from_tt(e.score, ply) < bar)
+                && let Some(score) =
+                    self.try_captures(b, depth, bar, (own_eval, raw_eval), ply, hash_move)
+            {
+                return score;
+            }
+            if self.stopped {
+                return 0;
             }
         }
         if depth >= 4 && hash_move.is_none() {
@@ -702,9 +743,11 @@ impl Ctx<'_> {
         let mut best = -INF;
         let mut best_move = None;
         let mut searched = 0;
+        let best_takes = hash_move.is_some_and(|m| is_capture(b, m));
         for i in 0..list.len() {
             let mv = pick(&mut list, i);
             let order = list[i].1;
+            let before = self.w.nodes;
             if Some(mv) == excluded {
                 continue;
             }
@@ -721,8 +764,14 @@ impl Ctx<'_> {
                     if depth <= 8 && tried.len() as i32 >= enough {
                         continue;
                     }
-                    if depth <= 7
-                        && eval + p::FUTILITY_BASE.get() + p::FUTILITY_STEP.get() * depth <= alpha
+                    let real = if p::PRUNE_BY_REAL_DEPTH.on() {
+                        let r = reductions()[depth.min(63) as usize][searched.min(63)];
+                        (depth - r + i32::from(improving)).clamp(1, depth)
+                    } else {
+                        depth
+                    };
+                    if real <= 7
+                        && eval + p::FUTILITY_BASE.get() + p::FUTILITY_STEP.get() * real <= alpha
                     {
                         continue;
                     }
@@ -794,6 +843,7 @@ impl Ctx<'_> {
 
             let mut score;
             if searched == 0 {
+                self.w.cut[ply + 1] = !pv_node && !cut;
                 score = -self.search(&child, next, -beta, -alpha, ply + 1);
             } else {
                 let mut r = 0;
@@ -801,13 +851,17 @@ impl Ctx<'_> {
                     r = reductions()[depth.min(63) as usize][searched.min(63)];
                     r -= i32::from(pv_node) + i32::from(gives_check) + i32::from(in_check);
                     r += i32::from(!improving) - i32::from(careful);
+                    r += i32::from(cut) * p::LMR_CUT.get();
+                    r += i32::from(quiet && best_takes && p::LMR_TAKE.on());
                     if quiet {
                         r -= (order.min(1 << 20) / p::LMR_HISTORY.get()).clamp(-2, 2);
                     }
                     r = r.clamp(0, (next - 1).max(0));
                 }
+                self.w.cut[ply + 1] = true;
                 score = -self.search(&child, next - r, -alpha - 1, -alpha, ply + 1);
                 if score > alpha && r > 0 {
+                    self.w.cut[ply + 1] = !cut;
                     // Much better than expected deserves more depth, barely better less.
                     let mut again = next;
                     if p::RESEARCH_DEPTH.on() {
@@ -822,6 +876,13 @@ impl Ctx<'_> {
                 }
             }
             self.w.keys.pop();
+            if ply == 0 {
+                let spent = self.w.nodes - before;
+                match self.w.work.iter_mut().find(|(m, _)| *m == mv) {
+                    Some((_, n)) => *n += spent,
+                    None => self.w.work.push((mv, spent)),
+                }
+            }
             if self.stopped {
                 break;
             }
@@ -903,6 +964,62 @@ impl Ctx<'_> {
             },
         );
         best
+    }
+
+    /// Looks for a capture that stays above `bar`, first in the capture search and then with
+    /// four plies less. Then the full search would very likely end above beta too.
+    fn try_captures(
+        &mut self,
+        b: &Board,
+        depth: i32,
+        bar: i32,
+        (own_eval, raw_eval): (i32, i32),
+        ply: usize,
+        hash_move: Option<Move>,
+    ) -> Option<i32> {
+        let mut list = std::mem::take(&mut self.w.lists[ply]);
+        list.clear();
+        self.score_moves(b, ply, hash_move, &mut list);
+        list.retain(|&(m, s)| s >= 1 << 23 && (is_capture(b, m) || m.promotion.is_some()));
+        let us = b.side_to_move() as usize;
+        let mut found = None;
+        for i in 0..list.len() {
+            let mv = pick(&mut list, i);
+            if see(b, mv) < bar - own_eval {
+                continue;
+            }
+            let mut child = b.clone();
+            child.play_unchecked(mv);
+            let piece = b.piece_on(mv.from).unwrap() as usize;
+            self.w.path[ply + 1] = (us * 6 + piece) * 64 + mv.to as usize;
+            self.w.cut[ply + 1] = false;
+            self.w.keys.push(repetition_key(&child));
+            let mut score = -self.quiesce(&child, -bar, -bar + 1, ply + 1);
+            if score >= bar && !self.stopped {
+                // The capture search above has changed the path.
+                self.w.path[ply + 1] = (us * 6 + piece) * 64 + mv.to as usize;
+                score = -self.search(&child, depth - 4, -bar, -bar + 1, ply + 1);
+            }
+            self.w.keys.pop();
+            if self.stopped {
+                break;
+            }
+            if score >= bar {
+                found = Some((mv, score));
+                break;
+            }
+        }
+        self.w.lists[ply] = list;
+        let (mv, score) = found?;
+        let entry = Entry {
+            mv: Some(mv),
+            score: to_tt(score, ply),
+            eval: raw_eval,
+            depth: depth - 3,
+            bound: Bound::Lower,
+        };
+        self.tt.store(table_key(b), entry);
+        Some(score)
     }
 
     /// One full iteration with a narrow window that widens when it is missed.
@@ -1244,6 +1361,13 @@ fn lead(
                     (130 + fall.clamp(0, 120)) as u64
                 } else {
                     [150, 120, 100, 80, 65, 50][steady.min(5)]
+                };
+                let percent = if p::CLOCK_BY_WORK.on() && depth > 6 {
+                    let all: u64 = c.w.work.iter().map(|x| x.1).sum();
+                    let own = c.w.work.iter().find(|x| x.0 == choice).map_or(0, |x| x.1);
+                    percent * (150 - 100 * own / all.max(1)) * 13 / 1000
+                } else {
+                    percent
                 };
                 if ms >= b.soft * percent / 100 {
                     break;
