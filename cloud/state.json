@@ -4,59 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 28,
+ "left": 27,
  "next": "King defence: comparing us with Stockfish",
- "seconds": 2295.360490322113,
- "updated": 1798480299.2435126,
- "setups": {
-  "S_qs_hash": {
-   "new": [
-    "P QS_HASH=1"
-   ],
-   "live": null,
-   "title": "Search: stored move first in captures",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P QS_HASH=1"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz"
-   ]
-  }
- },
- "now": {
-  "name": "S_qs_hash",
-  "title": "Search: stored move first in captures",
-  "games": 2160,
-  "most": 3000,
-  "score": [
-   664,
-   902,
-   594,
-   11.3,
-   10.8
-  ],
-  "note": {
-   "evidence": 2.07,
-   "bound": 2.94
-  },
-  "games_a_second": 6.226716448562732
- },
+ "seconds": 2475.516288280487,
+ "updated": 1798480496.616219,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -87,6 +40,9 @@
   },
   "S_check_extension": {
    "time": 1798479828.2119803
+  },
+  "S_qs_hash": {
+   "time": 1798480496.6161897
   }
  },
  "problems": [
