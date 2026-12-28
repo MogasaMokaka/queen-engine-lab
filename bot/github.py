@@ -101,8 +101,10 @@ def take_over(store: Store) -> None:
                 done[name.replace("data", "teach")] = when
         store.set("jobs_done", done)
     for p in state.get("problems", []):
-        end = "skipped" if p["skipped"] else "tried again"
-        store.alert(f"cloud-problem:{p['time']:.0f}", f"⚠️ GitHub test failed, {end}: {p['title']}")
+        store.alert(
+            f"cloud-problem:{p['time']:.0f}", f"⚠️ GitHub test failed, stays in the queue: {p['title']}"
+        )
+    laptop_goes_on(store, state.get("stopped"))
     if check := state.get("check"):
         a, b = check["laptop"], check["github"]
         good, bad = "✅ GitHub agrees with the laptop", "⚠️ GitHub does NOT agree. Its queue has stopped"
@@ -112,6 +114,19 @@ def take_over(store: Store) -> None:
         store.alert("cloud-check", "\n".join(lines))
 
 
+def laptop_goes_on(store: Store, why: str | None) -> None:
+    """When GitHub's queue stops, the laptop does the tests itself, within its heat limits."""
+    if why == store.get("cloud_stopped"):
+        return
+    store.set("cloud_stopped", why)
+    if why:
+        store.alert(
+            f"cloud-stopped:{time.time():.0f}",
+            f"⚠️ The GitHub queue has stopped: {why}\nNothing was skipped. The laptop goes on with the tests,"
+            " within its temperature limits.",
+        )
+
+
 def machines() -> tuple[int, str | None] | None:
     """How many machines work now, and the page of that run. None if GitHub did not answer."""
     headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
@@ -119,7 +134,8 @@ def machines() -> tuple[int, str | None] | None:
     try:
         r = requests.get(f"{base}/runs", params={"per_page": 5}, headers=headers, timeout=15)
         r.raise_for_status()
-        active = [x for x in r.json()["workflow_runs"] if x["status"] == "in_progress"]
+        runs = r.json()["workflow_runs"]
+        active = [x for x in runs if x["status"] == "in_progress"]
         if not active:
             return 0, None
         run = active[0]
@@ -224,10 +240,6 @@ class GitHub:
             self.next_question = now + ASK_EVERY
             if answer := machines():
                 self.count, self.page = answer
-                if self.count and not store.get("cloud_started"):
-                    store.set("cloud_started", now)
-                    title = read("state.json").get("next") or "GitHub check: 2 threads instead of 1"
-                    store.alert("cloud-first", f"🚀 The first test runs on GitHub: {title}\n{self.page}")
                 t = datetime.now(TZ)
                 final = 6 * 60 + 16 <= t.hour * 60 + t.minute < 7 * 60 + 30
                 missing = read("final.json").get("day") != str(t.date())

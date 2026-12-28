@@ -50,7 +50,7 @@ def main() -> int:
         print("NOT published:", *found, sep="\n")
         return 1
     if (HERE / ".git" / "refs" / "remotes" / "origin").exists():
-        git("pull", "-q", "--rebase")
+        git("pull", "-q", "--rebase", "--autostash")
     for old in git("ls-files").splitlines():
         if old not in files and not old.startswith("cloud/"):
             (HERE / old).unlink()

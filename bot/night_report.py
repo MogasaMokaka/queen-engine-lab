@@ -138,7 +138,7 @@ def why_not(r: dict) -> str:
 
 
 def problems(store: Store, since: float) -> list[str]:
-    kinds = ("hot:", "power:", "stopped:", "stuck:", "job:", "crash:", "cloud-problem:")
+    kinds = ("hot:", "power:", "stopped:", "stuck:", "job:", "crash:", "cloud-problem:", "cloud-stopped:")
     rows = store.db.execute(
         "SELECT key, text, created FROM alerts WHERE created >= ? ORDER BY created DESC", (since,)
     )

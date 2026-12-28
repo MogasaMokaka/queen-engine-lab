@@ -78,7 +78,8 @@ class Worker:
 
     def pending(self) -> list[Job]:
         """What this laptop still has to do. GitHub does the rest, see lab/cloud.py."""
-        done, cloud = self.finished(), self.store.get("cloud_on")
+        done = self.finished()
+        cloud = self.store.get("cloud_on") and not self.store.get("cloud_stopped")
         mine = [j for j in jobs.JOBS if j.name not in done and not j.name.startswith("check_")]
         return [j for j in mine if jobs.on_laptop(j.name)] if cloud else mine
 

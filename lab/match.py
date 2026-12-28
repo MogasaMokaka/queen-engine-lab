@@ -52,6 +52,7 @@ def frozen(engine: Path) -> Path:
         copy.parent.mkdir(parents=True, exist_ok=True)
         fresh = copy.with_suffix(f".{os.getpid()}")
         fresh.write_bytes(data)
+        fresh.chmod(0o755)  # Linux starts only files that are marked as programs
         fresh.replace(copy)
     return copy
 

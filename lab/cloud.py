@@ -51,7 +51,8 @@ CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with t
 FINAL_FROM, FINAL_UNTIL = 6 * 60 + 15, 7 * 60 + 40  # minutes after midnight, laptop time
 NO_LONG_JOBS = 4 * 60  # network training started after this could delay the final match
 FINAL_GAMES = 600
-MAX_TRIES = 3
+PROOF = "proof"  # ten games and one try of every program, before anything counts
+MOST_FAILURES = 2  # in a row: then the queue stops and the laptop goes on
 
 
 def read(path: Path, other=None):
@@ -178,6 +179,22 @@ def final_due(state: dict) -> bool:
 def next_plan(state: dict) -> dict | None:
     if state.get("stopped"):
         return None
+    if not state.get("proved"):
+        side = [*sprt.PLAIN, "Threads=1"]
+        return {
+            "kind": "proof",
+            "name": PROOF,
+            "title": "GitHub: ten games to prove that it works",
+            "max": CHUNK,
+            "tc": "1+0.01",
+            "openings": "varied.epd",
+            "seed": 1,
+            "a": [*side, "Threads=2"],
+            "b": side,
+        }
+    if not (state.get("check") or {}).get("agrees"):  # nothing counts before this
+        job = next(j for j in queue() if j.name == CHECK)
+        return {"kind": "sprt", "name": CHECK, "title": job.title, "args": job.args, **sprt_setup(job)}
     if final_due(state):
         setup = state.get("final_setup") or final_setup()
         name = f"Z_final_{today()}"
@@ -205,6 +222,8 @@ def parts_for(plan: dict) -> dict:
         left = [i for i in range(plan["max"] // CHUNK) if i not in known]
         chunks = left if kind == "final" else left[: MACHINES * side_by_side * EACH]
         return {"chunks": chunks, "at_once": side_by_side, "machines": min(MACHINES, max(1, len(chunks)))}
+    if kind == "proof":
+        return {"chunks": [0], "at_once": 1, "machines": 1}
     machines = {"weekly": 10, "tune": 1, "train": 1, "nothing": 1}.get(kind, MACHINES)
     return {"machines": machines}
 
@@ -337,10 +356,51 @@ def network_part(plan: dict, part: int) -> None:
     (OUT / "worst.txt.gz").write_bytes(gzip.compress((here / "worst.txt").read_bytes()))
 
 
+def try_everything() -> None:
+    """Every program and every file that a later test needs, for a moment each."""
+    from lab import king_defence as king
+    from lab import nn
+
+    for job in queue():
+        if kind_of(job) == "sprt":
+            openings(2, 1, sprt.arguments(job.args).openings)
+    item = json.loads((king.HOME / "positions.json").read_text(encoding="utf-8"))[0]
+    pair = king.Pair()
+    try:
+        king.DEEP = king.CHECK = king.OUR_NODES = king.MORE_NODES = 50_000
+        king.study_one(pair, item)
+    finally:
+        pair.close()
+    text = gzip.decompress((CLOUD / "input" / "positions.txt.gz").read_bytes()).decode()
+    tried = ROOT / "tried"
+    tried.mkdir()
+    write_text(tried / "some.txt", "\n".join(text.splitlines()[:2000:20]) + "\n")
+    home = WORK / "king-defence"
+    home.mkdir(parents=True, exist_ok=True)
+    write_text(home / "positions.txt", text)
+    sf, builds = tool("stockfish/**/stockfish*.exe"), TOOLS / "builds"
+    for command in (
+        [builds / "teacher.exe", "fens", tried / "some.txt", tried / "labels.txt", sf, 2, 1000],
+        [builds / "datagen.exe", tried / "games", 2, 6000, nn.starts(1)],
+        [builds / "teacher.exe", "records", tried / "games", tried / "scored", sf, 4, 200],
+        [builds / "trainer.exe", tried / "scored", tried / "net", 4, 1],
+    ):
+        subprocess.run([str(x) for x in command], check=True)
+    tuning = [builds / "tune.exe", tried / "labels.txt", tried / "tuned.txt", 4, "KING_DANGER"]
+    if subprocess.run([str(x) for x in tuning]).returncode not in {0, 3}:  # 3: no gain
+        raise SystemExit("the tuning program does not work")
+    if not (tried / "net" / "network.nn").exists():
+        raise SystemExit("training gave no network")
+    print("every program and file works")
+
+
 def play_step(plan: dict, part: int) -> None:
     OUT.mkdir(exist_ok=True)
     kind = plan["kind"]
     if kind in {"sprt", "final"}:
+        play_games(plan, part)
+    elif kind == "proof":
+        try_everything()
         play_games(plan, part)
     elif kind == "weekly":
         play_weekly(plan, part)
@@ -474,7 +534,7 @@ def combine_other(plan: dict, new: list[Path], state: dict) -> None:
 
 
 def combine_step(plan: dict, folder: Path) -> None:
-    """Never raises: a failed test is counted, tried again twice, and then skipped."""
+    """Never raises. A failed test stays in the queue; two failures in a row stop the queue."""
     state = read(STATE)
     name = plan["name"]
     new = sorted((f for f in folder.rglob("*") if f.is_file()), key=lambda f: (f.name, str(f)))
@@ -482,6 +542,9 @@ def combine_step(plan: dict, folder: Path) -> None:
     try:
         if plan["kind"] == "nothing":
             state["now"], over = None, True
+        elif plan["kind"] == "proof":
+            row = summarise(name, [f for f in new if finished(f, CHUNK)])
+            state["proved"] = {"time": time.time(), "games": row["games"]}
         elif plan["kind"] in {"sprt", "final"}:
             setups = state.setdefault("setups", {})
             if plan["kind"] == "sprt":  # a test keeps the rules it began with
@@ -495,24 +558,20 @@ def combine_step(plan: dict, folder: Path) -> None:
         else:
             combine_other(plan, new, state)
             over = True
-        state.setdefault("tries", {}).pop(name, None)
+        state["failures"] = 0
     except (Exception, SystemExit) as e:
         why = f"{type(e).__name__}: {e}"
         print("FAILED:", why)
-        tries = state.setdefault("tries", {})
-        tries[name] = tries.get(name, 0) + 1
+        # Nothing is skipped: a test that could not be played stays in the queue.
+        state["failures"] = state.get("failures", 0) + 1
         problem = {"time": time.time(), "name": name, "title": plan["title"], "why": why[:200]}
-        problem["skipped"] = tries[name] >= MAX_TRIES
         state["problems"] = [*state.get("problems", []), problem][-20:]
-        over = tries[name] >= MAX_TRIES
-        if over and name == CHECK:
-            state["stopped"], over = "the comparison with the laptop could not be played", False
+        if state["failures"] >= MOST_FAILURES:
+            state["stopped"] = f"{state['failures']} runs in a row failed: {why[:120]}"
     if over:
         state["now"] = None
         if plan["kind"] != "final":
-            state.setdefault("done", {})[name] = {"time": time.time(), "failed": why}
-        elif why:
-            write_text(FINAL, json.dumps({"day": today(), "time": time.time(), "failed": why}))
+            state.setdefault("done", {})[name] = {"time": time.time()}
     left = pending(state)
     state["left"] = len(left)
     state["next"] = next((j.title for j in left if j.name != (state.get("now") or {}).get("name")), None)

@@ -46,8 +46,12 @@ def there(tmp_path, monkeypatch):
     return tmp_path
 
 
+READY = {"proved": {"games": 10}, "check": {"agrees": True}}
+
+
 def plan_for(name):
     state = cloud.read(cloud.STATE)
+    state |= READY
     state.setdefault("done", {}).update({j.name: {"time": 1} for j in cloud.queue() if j.name != name})
     cloud.write_text(cloud.STATE, json.dumps(state))
     plan = cloud.next_plan(state)
@@ -59,7 +63,9 @@ def test_order_and_no_laptop_work_on_github(there):
     names = [j.name for j in cloud.queue()]
     assert names[0] == cloud.CHECK and "S_buckets" in names
     assert not any(n.startswith(jobs.LAPTOP) for n in names)
-    first = cloud.next_plan({})
+    proof = cloud.next_plan({})
+    assert proof["kind"] == "proof" and cloud.parts_for(proof)["machines"] == 1
+    first = cloud.next_plan({"proved": {"games": 10}, "done": {cloud.CHECK: {}}})  # never skipped
     assert first["name"] == cloud.CHECK and "Threads=1" in first["b"] and "Threads=2" in first["a"]
     assert cloud.parts_for(first)["at_once"] == 1
     assert cloud.next_plan({"stopped": "x"}) is None
@@ -73,7 +79,7 @@ def test_a_test_goes_on_until_it_is_clear(there):
     cloud.combine_step(plan, there / "one")
     state = cloud.read(cloud.STATE)
     assert "S_singular" not in state["done"] and state["now"]["games"] == 40
-    again = plan_for("S_singular") if False else cloud.next_plan(state)
+    again = cloud.next_plan(state)
     again |= cloud.parts_for(again) | {"began": 0}
     assert not set(again["chunks"]) & set(plan["chunks"][:4])  # nothing twice
     for i in again["chunks"][:40]:
@@ -96,14 +102,32 @@ def test_the_verdict_is_the_one_of_the_first_clear_moment(there):
     assert answer == "PASSED" and sum(counts) < 100
 
 
-def test_failures_are_counted_and_then_skipped(there):
+def test_two_failures_stop_the_queue_and_nothing_is_skipped(there):
     plan = plan_for("S_singular")
     (there / "none").mkdir()
-    for n in range(3):
-        assert "S_singular" not in cloud.read(cloud.STATE)["done"], n
-        cloud.combine_step(plan, there / "none")
+    cloud.combine_step(plan, there / "none")
     state = cloud.read(cloud.STATE)
-    assert "S_singular" in state["done"] and state["problems"][-1]["skipped"]
+    assert state["failures"] == 1 and cloud.next_plan(state)["name"] == "S_singular"
+    cloud.combine_step(plan, there / "none")
+    state = cloud.read(cloud.STATE)
+    assert "S_singular" not in state["done"] and "no games" in state["stopped"]
+    assert cloud.next_plan(state) is None
+
+
+def test_the_laptop_goes_on_when_github_stops(there, monkeypatch):
+    from lab import worker
+
+    s = Store(there / "s.db")
+    monkeypatch.setattr(worker, "Store", lambda: s)
+    s.set("cloud_on", True)
+    w = worker.Worker()
+    assert all(jobs.on_laptop(j.name) for j in w.pending())
+    for _ in range(2):
+        github.laptop_goes_on(s, "2 runs in a row failed")
+    assert any(j.name == "S_buckets" for j in w.pending()) and len(s.open_alerts()) == 1
+    github.laptop_goes_on(s, None)
+    assert all(jobs.on_laptop(j.name) for j in w.pending())
+    s.close()
 
 
 @pytest.mark.parametrize(("elo", "agrees"), [(130.0, True), (20.0, False)])
@@ -118,7 +142,7 @@ def test_final_match_uses_what_the_laptop_can_cool(there, monkeypatch):
     state = {"options": {}, "live_options": {"Threads": 4, "Hash": 512}, "waiting": [note], "history": []}
     promote.FILE.write_text(json.dumps(state))
     monkeypatch.setattr(cloud, "minute_now", lambda: cloud.FINAL_FROM)
-    plan = cloud.next_plan({})
+    plan = cloud.next_plan(dict(READY))
     assert plan["kind"] == "final" and "Threads=3" in plan["a"] and "Hash=64" in plan["a"]
     plan |= cloud.parts_for(plan) | {"began": 0}
     for i in range(60):
@@ -126,7 +150,7 @@ def test_final_match_uses_what_the_laptop_can_cool(there, monkeypatch):
     cloud.combine_step(plan, there / "f")
     final = cloud.read(cloud.FINAL)
     assert final["games"] == 600 and final["elo"] > 0 and final["options"]["Threads"] == 3
-    assert cloud.next_plan({"done": {j.name: {} for j in cloud.queue()}}) is None  # once a day
+    assert cloud.next_plan(READY | {"done": {j.name: {} for j in cloud.queue()}}) is None  # once a day
 
     monkeypatch.setattr(github, "CLOUD", cloud.CLOUD)
     s = Store(there / "s.db")
@@ -163,7 +187,7 @@ def test_results_come_to_the_laptop_once(there, monkeypatch):
     state = {
         "done": {"Y_tables": {"time": 5}, "nn_data_1": {"time": 6}},
         "passed": {"Y_tables": {"new": ["Syzygy Path=/home/x/wdl;/home/x/dtz"], "live": None}},
-        "problems": [{"time": 1, "title": "x", "skipped": True}],
+        "problems": [{"time": 1, "title": "x"}],
     }
     cloud.STATE.write_text(json.dumps(state))
     s = Store(there / "s.db")
@@ -179,9 +203,9 @@ def test_results_come_to_the_laptop_once(there, monkeypatch):
 
 def test_long_training_never_delays_the_final_match(there, monkeypatch):
     others = {j.name: {} for j in cloud.queue() if not j.name.startswith("nn_")}
-    assert cloud.next_plan({"done": others})["kind"] == "data"
+    assert cloud.next_plan(READY | {"done": others})["kind"] == "data"
     monkeypatch.setattr(cloud, "minute_now", lambda: cloud.NO_LONG_JOBS + 5)
-    assert cloud.next_plan({"done": others}) is None
+    assert cloud.next_plan(READY | {"done": others}) is None
 
 
 def test_days_and_bound():
