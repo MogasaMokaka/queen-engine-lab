@@ -1,0 +1,251 @@
+"""Brings the results of the tests on GitHub to the laptop. Runs in the Telegram process.
+
+The public repository is kept as a folder beside this one. Every two minutes it is brought up
+to date; new results are then saved here as if the laptop had played them, so the pinned
+report, the morning report and the next version need to know nothing about GitHub.
+"""
+
+import csv
+import json
+import logging
+import os
+import subprocess
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+
+import requests
+
+from bot.settings import ROOT, TZ, USER_AGENT
+from bot.store import Store
+
+log = logging.getLogger("github")
+REPO = "MogasaMokaka/queen-engine-lab"
+PAGE = f"https://github.com/{REPO}"
+HERE = ROOT.parent / "queen-engine-lab"
+CLOUD = HERE / "cloud"
+PULL_EVERY = 120
+ASK_EVERY = 240  # GitHub allows 60 questions an hour without signing in; this makes 30
+NO_WINDOW = 0x08000000
+FILES = ("Network File", "Syzygy Path")
+
+
+def git(*args: str) -> bool:
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    try:
+        run = subprocess.run(
+            ["git", "-C", str(HERE), *args], capture_output=True, timeout=60, env=env, creationflags=NO_WINDOW
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return run.returncode == 0
+
+
+def read(name: str) -> dict:
+    path = CLOUD / name
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except ValueError:
+        return {}
+
+
+def for_laptop(options: list[str]) -> list[str]:
+    """File names on GitHub's machines are not the ones here."""
+    from lab.jobs import TABLES
+
+    out = []
+    for x in options:
+        name, _, value = x.partition("=")
+        if name == "Syzygy Path":
+            value = TABLES
+        elif name == "Network File":
+            value = (CLOUD / "results" / "network" / Path(value).name).as_posix()
+        out.append(f"{name}={value}")
+    return out
+
+
+def take_over(store: Store) -> None:
+    """New results of GitHub become results of the laptop."""
+    from lab import promote
+    from lab.jobs import BASE
+    from lab.match import ROOT as LAB_ROOT
+    from lab.match import frozen, save
+
+    state = read("state.json")
+    done = store.get("jobs_done", {})
+    new = {n: x["time"] for n, x in state.get("done", {}).items() if n not in done}
+    table = CLOUD / "results" / "matches.csv"
+    rows = {}
+    if table.exists():
+        with table.open(encoding="utf-8", newline="") as f:
+            rows = {r["match"]: r for r in csv.DictReader(f)}
+    for name in new:
+        if row := rows.get(name):
+            save({k: v for k, v in row.items() if v != ""})
+        if name in state.get("passed", {}) and row:
+            how = state["passed"][name]
+            numbers = {k: float(row[k]) for k in ("elo", "margin")} | {"games": int(row["games"])}
+            numbers["part"] = row.get("part") or ""
+            live = for_laptop(how["live"]) if how["live"] else None
+            program = frozen(LAB_ROOT / BASE)
+            promote.passed(name, row["title"], program, for_laptop(how["new"]), numbers, live)
+        if name.startswith("weekly_") and state.get("weekly_text"):
+            store.alert(f"weekly-test:{name}", state["weekly_text"])
+        log.info("From GitHub: %s", name)
+    if new:
+        done = store.get("jobs_done", {})
+        for name, when in new.items():
+            done[name] = when
+            if name.startswith("nn_data_"):  # there one step, here two
+                done[name.replace("data", "teach")] = when
+        store.set("jobs_done", done)
+    for p in state.get("problems", []):
+        end = "skipped" if p["skipped"] else "tried again"
+        store.alert(f"cloud-problem:{p['time']:.0f}", f"⚠️ GitHub test failed, {end}: {p['title']}")
+    if check := state.get("check"):
+        a, b = check["laptop"], check["github"]
+        good, bad = "✅ GitHub agrees with the laptop", "⚠️ GitHub does NOT agree. Its queue has stopped"
+        lines = [good if check["agrees"] else bad, "2 threads instead of 1:"]
+        for place, x in (("Laptop", a), ("GitHub", b)):
+            lines.append(f"{place}: {x['elo']:+.0f} ± {x['margin']:.0f} Elo")
+        store.alert("cloud-check", "\n".join(lines))
+
+
+def machines() -> tuple[int, str | None] | None:
+    """How many machines work now, and the page of that run. None if GitHub did not answer."""
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
+    base = f"https://api.github.com/repos/{REPO}/actions"
+    try:
+        r = requests.get(f"{base}/runs", params={"per_page": 5}, headers=headers, timeout=15)
+        r.raise_for_status()
+        active = [x for x in r.json()["workflow_runs"] if x["status"] == "in_progress"]
+        if not active:
+            return 0, None
+        run = active[0]
+        r = requests.get(
+            f"{base}/runs/{run['id']}/jobs", params={"per_page": 50}, headers=headers, timeout=15
+        )
+        r.raise_for_status()
+        return sum(x["status"] == "in_progress" for x in r.json()["jobs"]), run["html_url"]
+    except (requests.RequestException, KeyError, ValueError):
+        return None
+
+
+def saved_games() -> int:
+    """Games of all tests on GitHub, also of the one that is not decided yet."""
+    table, state = CLOUD / "results" / "matches.csv", read("state.json")
+    total = (state.get("now") or {}).get("games", 0)
+    if table.exists():
+        with table.open(encoding="utf-8", newline="") as f:
+            total += sum(int(r["games"]) for r in csv.DictReader(f))
+    return total
+
+
+def describe(count: int) -> dict:
+    """For the pinned report."""
+    from bot.night_report import games_left
+
+    state = read("state.json")
+    now, done = state.get("now"), len(state.get("done", {}))
+    left_all = state["seconds"] / done * state["left"] if done >= 3 else None
+    shown = None
+    if now:
+        left = games_left(now["games"], now["most"], now["note"])
+        speed = now["games_a_second"]
+        shown = {k: now[k] for k in ("title", "games", "most", "score")}
+        shown |= {"where": "GitHub", "left": left / speed if left and speed else None}
+    elif count and state.get("next"):
+        shown = {
+            "title": state["next"],
+            "where": "GitHub",
+            "games": 0,
+            "most": None,
+            "score": None,
+            "left": None,
+        }
+        shown["starting"] = True
+    return {
+        "now": shown,
+        "next": state.get("next") if now else None,
+        "machines": count,
+        "games": saved_games(),
+        "left_all": left_all,
+        "stopped": state.get("stopped"),
+    }
+
+
+def say_what_we_play(store: Store) -> bool:
+    """Tells GitHub how many threads the laptop can cool and what the live version uses."""
+    path = CLOUD / "laptop.json"
+    before = read("laptop.json")
+    after = {
+        **before,
+        "threads": store.get("cool_threads", 1),
+        "live_options": store.get("engine_options") or {},
+    }
+    if after == before or not path.parent.exists():
+        return True
+    path.write_text(json.dumps(after, indent=1), encoding="utf-8", newline="\n")
+    git("add", "cloud/laptop.json")
+    return (
+        git("commit", "-qm", "What the laptop can cool")
+        and git("pull", "-q", "--rebase")
+        and git("push", "-q")
+    )
+
+
+def wake_up() -> None:
+    """If the chain on GitHub is asleep when the final match is due, start it again."""
+    subprocess.run(
+        ["gh", "workflow", "run", "queue.yml", "--repo", REPO],
+        capture_output=True,
+        timeout=60,
+        creationflags=NO_WINDOW,
+    )
+
+
+class GitHub:
+    """A thread of its own: a slow connection never delays a Telegram message."""
+
+    def __init__(self) -> None:
+        self.next_pull = self.next_question = 0.0
+        self.count, self.page = 0, None
+        self.woken = 0.0
+
+    def tick(self, store: Store) -> None:
+        now = time.time()
+        if now >= self.next_pull:
+            self.next_pull = now + PULL_EVERY
+            if git("pull", "-q", "--rebase"):
+                take_over(store)
+                say_what_we_play(store)
+        if now >= self.next_question:
+            self.next_question = now + ASK_EVERY
+            if answer := machines():
+                self.count, self.page = answer
+                if self.count and not store.get("cloud_started"):
+                    store.set("cloud_started", now)
+                    title = read("state.json").get("next") or "GitHub check: 2 threads instead of 1"
+                    store.alert("cloud-first", f"🚀 The first test runs on GitHub: {title}\n{self.page}")
+                t = datetime.now(TZ)
+                final = 6 * 60 + 16 <= t.hour * 60 + t.minute < 7 * 60 + 30
+                missing = read("final.json").get("day") != str(t.date())
+                if not self.count and final and missing and now - self.woken > 900:
+                    self.woken = now
+                    wake_up()
+            store.set("cloud", describe(self.count))
+
+    def run(self) -> None:
+        store = Store()
+        while not store.get("telegram_stop"):
+            try:
+                if store.get("cloud_on") and HERE.exists():
+                    self.tick(store)
+            except Exception:
+                log.exception("GitHub problem")
+            time.sleep(10)
+
+
+def start() -> None:
+    threading.Thread(target=GitHub().run, daemon=True).start()

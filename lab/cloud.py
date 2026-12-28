@@ -1,0 +1,540 @@
+"""The test queue on GitHub's free machines. The same tests and the same rules as on the laptop.
+
+python -m lab.cloud plan               what comes next: one test, cut into parts
+python -m lab.cloud play PART          one machine plays its part, results in out/
+python -m lab.cloud combine FOLDER     all parts together: verdict, saved in cloud/
+
+Each run of .github/workflows/queue.yml does these three steps for one test and then starts
+the next run, so the queue goes on without the laptop. Everything is saved in cloud/:
+state.json (what is done), results/ (as lab/results on the laptop), games/ (every game).
+"""
+
+import argparse
+import gzip
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from pathlib import Path
+
+from bot.settings import TZ
+from lab import jobs, promote, sprt
+from lab.match import (
+    CHUNK,
+    RESULTS,
+    ROOT,
+    TOOLS,
+    WORK,
+    engine_args,
+    finished,
+    frozen,
+    openings,
+    play_chunk,
+    save,
+    summarise,
+    tool,
+)
+from lab.safe import write_text
+
+CLOUD = ROOT / "cloud"
+STATE, LAPTOP, FINAL = CLOUD / "state.json", CLOUD / "laptop.json", CLOUD / "final.json"
+OUT = ROOT / "out"
+MACHINES = 18  # GitHub allows 20 jobs at once on a free account
+AT_ONCE = 3  # games side by side on one machine, which has 4 threads
+EACH = 2  # chunks one after the other in one run
+CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with the laptop
+FINAL_FROM, FINAL_UNTIL = 6 * 60 + 15, 7 * 60 + 40  # minutes after midnight, laptop time
+NO_LONG_JOBS = 4 * 60  # network training started after this could delay the final match
+FINAL_GAMES = 600
+MAX_TRIES = 3
+
+
+def read(path: Path, other=None):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else (other or {})
+
+
+def minute_now() -> int:
+    t = datetime.now(TZ)
+    return t.hour * 60 + t.minute
+
+
+def today() -> str:
+    return str(datetime.now(TZ).date())
+
+
+def kind_of(job: jobs.Job) -> str:
+    if job.module == "lab.sprt":
+        return "sprt"
+    if job.module == "lab.weekly":
+        return "weekly"
+    return job.args[0]  # study, labels, tune, data, teach, train
+
+
+def queue() -> list[jobs.Job]:
+    return [j for j in jobs.JOBS if not jobs.on_laptop(j.name)]
+
+
+def pending(state: dict) -> list[jobs.Job]:
+    return [j for j in queue() if j.name not in state.get("done", {})]
+
+
+def threads_of(options: list[str]) -> int:
+    return max([int(x.split("=")[1]) for x in options if x.startswith("Threads=")] or [1])
+
+
+# --- games of a test, saved as one zip for each run
+
+
+def saved_games(name: str, folder: Path) -> list[Path]:
+    """Unpacks all games of a test. In the order they were played: that decides the verdict."""
+    out = []
+    for z in sorted((CLOUD / "games").glob(f"{name}.*.zip")):
+        with zipfile.ZipFile(z) as f:
+            for item in sorted(f.namelist()):
+                f.extract(item, folder)
+                out.append(folder / item)
+    return out
+
+
+def store_games(name: str, files: list[Path]) -> None:
+    home = CLOUD / "games"
+    home.mkdir(parents=True, exist_ok=True)
+    number = len(list(home.glob(f"{name}.*.zip")))
+    with zipfile.ZipFile(home / f"{name}.{number:03}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for f in sorted(files):
+            z.write(f, f.name)
+
+
+def known_chunks(name: str) -> set[int]:
+    out = set()
+    for z in (CLOUD / "games").glob(f"{name}.*.zip"):
+        with zipfile.ZipFile(z) as f:
+            out |= {int(Path(x).stem.split("_")[1]) for x in f.namelist()}
+    return out
+
+
+# --- what to play
+
+
+def sprt_setup(job: jobs.Job) -> dict | None:
+    """Both sides as text, or None if the step before found nothing to test."""
+    a = sprt.arguments(job.args)
+    if a.a_file:
+        if not a.a_file.exists():
+            return None
+        a.a += [x for x in a.a_file.read_text(encoding="utf-8").split("\n") if x]
+    proven = promote.options_for_tests()
+    return {
+        "new": a.a,
+        "live": a.live,
+        "title": a.title,
+        "part": a.part,
+        "gain": a.gain,
+        "max": a.max,
+        "tc": a.tc,
+        "openings": a.openings,
+        "seed": 1,
+        "a": [*sprt.PLAIN, *proven, *a.a],
+        "b": [*sprt.PLAIN, *proven, *a.b],
+    }
+
+
+def final_setup() -> dict:
+    """Everything proven together against the live version, as the laptop would play it."""
+    laptop, state = read(LAPTOP), promote.read()
+    new, old = dict(state["live_options"]), laptop.get("live_options", {})
+    if "Threads" in new:  # never more than the laptop can cool
+        new["Threads"] = min(new["Threads"], laptop.get("threads", 1))
+    plain = ["QueenStyle=0", "OwnBook=false"]
+
+    def side(options: dict) -> list[str]:
+        return [*plain, *[f"{k}={v}" for k, v in options.items() if k != "Hash"], "Hash=64"]
+
+    return {
+        "max": FINAL_GAMES,
+        "tc": "3+0.03",
+        "openings": "varied.epd",
+        "seed": 100 + int(today().replace("-", "")) % 1000,
+        "a": side(new),
+        "b": side(old),
+        "options": new,
+        "waiting": [w["name"] for w in state["waiting"]],
+    }
+
+
+def final_due(state: dict) -> bool:
+    waiting = [w["name"] for w in promote.read()["waiting"]]
+    before = read(FINAL)
+    if not waiting or before.get("day") == today():
+        return False
+    return FINAL_FROM <= minute_now() < FINAL_UNTIL
+
+
+def next_plan(state: dict) -> dict | None:
+    if state.get("stopped"):
+        return None
+    if final_due(state):
+        setup = state.get("final_setup") or final_setup()
+        name = f"Z_final_{today()}"
+        return {"kind": "final", "name": name, "title": "Final match of the new version", **setup}
+    for job in pending(state):
+        kind = kind_of(job)
+        if job.module == "lab.nn" and NO_LONG_JOBS <= minute_now() < FINAL_UNTIL:
+            return None  # the final match must be on time, and what follows needs this step
+        plan = {"kind": kind, "name": job.name, "title": job.title, "args": job.args}
+        if kind == "sprt":
+            setup = (state.get("setups") or {}).get(job.name) or sprt_setup(job)
+            if setup is None:
+                return {**plan, "kind": "nothing"}
+            plan |= setup
+        return plan
+    return None
+
+
+def parts_for(plan: dict) -> dict:
+    """Which chunks are played in this run, and on how many machines."""
+    kind = plan["kind"]
+    if kind in {"sprt", "final"}:
+        side_by_side = AT_ONCE if threads_of([*plan["a"], *plan["b"]]) == 1 else 1
+        known = known_chunks(plan["name"])
+        left = [i for i in range(plan["max"] // CHUNK) if i not in known]
+        chunks = left if kind == "final" else left[: MACHINES * side_by_side * EACH]
+        return {"chunks": chunks, "at_once": side_by_side, "machines": min(MACHINES, max(1, len(chunks)))}
+    machines = {"weekly": 10, "tune": 1, "train": 1, "nothing": 1}.get(kind, MACHINES)
+    return {"machines": machines}
+
+
+def plan_step() -> None:
+    state = read(STATE)
+    plan = next_plan(state)
+    if plan:
+        plan |= parts_for(plan)
+        plan["began"] = time.time()
+        more = pending(state)
+        plan["next"] = next((j.title for j in more if j.name != plan["name"]), None)
+    lines = {
+        "go": "true" if plan else "false",
+        "plan": json.dumps(plan or {}),
+        "parts": json.dumps(list(range(plan["machines"])) if plan else []),
+        "tables": "true" if plan and "Syzygy Path" in json.dumps(plan) else "false",
+        "network": str(network_number(plan)) if plan else "0",
+    }
+    target = os.environ.get("GITHUB_OUTPUT")
+    if target:
+        with open(target, "a", encoding="utf-8") as f:
+            f.writelines(f"{k}={v}\n" for k, v in lines.items())
+    print({k: v for k, v in lines.items() if k != "plan"}, plan and plan["name"])
+
+
+def network_number(plan: dict) -> int:
+    """For network training: the round. 0 for everything else."""
+    return int(plan["args"][-1]) if plan["kind"] in {"data", "train"} else 0
+
+
+# --- one machine
+
+
+def play_games(plan: dict, part: int) -> None:
+    mine = plan["chunks"][part :: plan["machines"]]
+    engine = frozen(TOOLS / "builds" / "base-5.exe")
+    for x in plan["a"]:  # a missing file would silently test the engine against itself
+        if x.startswith(("Network File=", "Syzygy Path=")):
+            for file in x.split("=", 1)[1].split(";"):
+                if not Path(file).exists():
+                    raise SystemExit(f"{file} does not exist, nothing to test")
+    sides = engine_args("A", engine, plan["a"]) + engine_args("B", engine, plan["b"])
+    fens, half = openings(plan["max"] // 2, plan["seed"], plan["openings"]), CHUNK // 2
+    until = time.time() + 45 * 60
+
+    def play(i: int) -> None:
+        if time.time() < until:
+            play_chunk(OUT / f"chunk_{i:04}.pgn", fens[i * half : (i + 1) * half], sides, plan["tc"])
+
+    with ThreadPoolExecutor(plan["at_once"]) as pool:
+        list(pool.map(play, mine))
+
+
+def play_weekly(plan: dict, part: int) -> None:
+    from lab import weekly
+
+    middle = weekly.last_rating(plan["args"][0])
+    level = weekly.levels(middle)[part // 2]
+    options = [f"{k}={v}" for k, v in read(LAPTOP).get("live_options", {}).items()]
+    options = [x for x in options if not x.startswith(("Threads=", "Hash="))]
+    us = engine_args("A", frozen(TOOLS / "builds" / "base-5.exe"), ["Hash=64", *sprt.PLAIN[1:], *options])
+    strength = ["Hash=64", "UCI_LimitStrength=true", f"UCI_Elo={level}"]
+    them = engine_args("B", tool("stockfish/**/stockfish*.exe"), strength)
+    half = CHUNK // 2
+    fens = openings(weekly.GAMES_EACH // 2, level, "varied.epd")[(part % 2) * half :][:half]
+
+    # Two halves side by side, so that this part takes half as long.
+    def play(k: int) -> None:
+        some = fens[k::2]
+        play_chunk(OUT / f"chunk_{level}_{part % 2}{k}.pgn", some, [*us, *them], "20+0.2")
+
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(play, range(2)))
+
+
+def study_part(part: int, machines: int) -> None:
+    from lab import king_defence as king
+
+    items = json.loads((king.HOME / "positions.json").read_text(encoding="utf-8"))[part::machines]
+
+    def work(some: list[dict]) -> list[dict]:
+        pair = king.Pair()
+        try:
+            return [king.study_one(pair, x) for x in some]
+        finally:
+            pair.close()
+
+    with ThreadPoolExecutor(4) as pool:
+        done = [x for v in pool.map(work, [items[i::4] for i in range(4)]) for x in v]
+    write_text(OUT / f"study_{part:02}.jsonl", "".join(json.dumps(x) + "\n" for x in done))
+
+
+def label_part(part: int, machines: int) -> None:
+    lines = gzip.decompress((CLOUD / "input" / "positions.txt.gz").read_bytes()).decode().splitlines()
+    source = OUT / "source.txt"
+    write_text(source, "\n".join(lines[part::machines]) + "\n")
+    sf = tool("stockfish/**/stockfish*.exe")
+    command = [TOOLS / "builds" / "teacher.exe", "fens", source, OUT / f"labels_{part:02}.txt", sf, 4, 40_000]
+    subprocess.run([str(x) for x in command], check=True)
+    source.unlink()
+    shutil.rmtree(OUT / f"labels_{part:02}.parts", ignore_errors=True)
+
+
+def network_part(plan: dict, part: int) -> None:
+    from lab import nn
+
+    number, sf = network_number(plan), tool("stockfish/**/stockfish*.exe")
+    if plan["kind"] == "data":
+        home = WORK / "king-defence"
+        home.mkdir(parents=True, exist_ok=True)
+        text = gzip.decompress((CLOUD / "input" / "positions.txt.gz").read_bytes())
+        (home / "positions.txt").write_bytes(text)
+        if number > 1:
+            worst = nn.HOME / f"round-{number - 1}" / "worst.txt"
+            worst.parent.mkdir(parents=True, exist_ok=True)
+            worst.write_bytes(
+                gzip.decompress((RESULTS / "network" / f"worst-{number - 1}.txt.gz").read_bytes())
+            )
+        games = ROOT / "games-here"
+        command = [nn.PROGRAMS / "datagen.exe", games, 4, nn.POSITIONS // plan["machines"], nn.starts(number)]
+        subprocess.run([str(x) for x in command], check=True)
+        command = [nn.PROGRAMS / "teacher.exe", "records", games, OUT, sf, 4, nn.NODES]
+        subprocess.run([str(x) for x in command], check=True)
+        return
+    here, scored = ROOT / "training", nn.HOME / "scored"  # scored comes from the cache
+    command = [nn.PROGRAMS / "trainer.exe", scored, here, 4, nn.EPOCHS]
+    subprocess.run([str(x) for x in command], check=True)
+    shutil.copy(here / "network.nn", OUT / "network.nn")
+    (OUT / "worst.txt.gz").write_bytes(gzip.compress((here / "worst.txt").read_bytes()))
+
+
+def play_step(plan: dict, part: int) -> None:
+    OUT.mkdir(exist_ok=True)
+    kind = plan["kind"]
+    if kind in {"sprt", "final"}:
+        play_games(plan, part)
+    elif kind == "weekly":
+        play_weekly(plan, part)
+    elif kind == "study":
+        study_part(part, plan["machines"])
+    elif kind == "labels":
+        label_part(part, plan["machines"])
+    elif kind == "tune":
+        from lab import king_defence as king
+
+        king.WORK.mkdir(parents=True, exist_ok=True)
+        text = gzip.decompress((RESULTS / "king_defence" / "labels.txt.gz").read_bytes())
+        (king.WORK / "labels.txt").write_bytes(text)
+        if king.tune(4):
+            raise SystemExit("tuning failed")
+        for name in ("tuned.txt", "tuning.log"):
+            if (king.HOME / name).exists():
+                shutil.copy(king.HOME / name, OUT / name)
+    elif kind in {"data", "train"}:
+        network_part(plan, part)
+    kinds = {".pgn", ".jsonl", ".txt", ".log", ".bin", ".nn", ".gz"}
+    for f in OUT.iterdir():  # only results are kept
+        if f.suffix not in kinds or (f.name.startswith("chunk_") and f.suffix != ".pgn"):
+            f.unlink() if f.is_file() else shutil.rmtree(f)
+
+
+# --- all parts together
+
+
+def ordered_verdict(files: list[Path], gain: list[float]) -> tuple[str, list[int], float]:
+    """Goes through the games in the order they were planned, and stops where the laptop's
+    test would have stopped."""
+    counts = [0] * 5
+    value = 0.0
+    for f in files:
+        counts = [x + y for x, y in zip(counts, sprt.pair_counts(f), strict=True)]
+        value = sprt.evidence(counts, *gain)
+        if abs(value) >= sprt.BOUND:
+            return ("PASSED" if value > 0 else "FAILED"), counts, value
+    return "", counts, value
+
+
+def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
+    """True when the test is over."""
+    name = plan["name"]
+    new = [f for f in new if finished(f, CHUNK)]
+    if not new:
+        raise SystemExit("no games arrived")
+    store_games(name, new)
+    folder = ROOT / "all-games"
+    files = saved_games(name, folder)
+    if plan["kind"] == "final":
+        if len(files) * CHUNK < plan["max"] // 2 and minute_now() < FINAL_UNTIL:
+            return False
+        row = summarise(name, files) | {"title": "Final match", "time": round(time.time())}
+        save(row)
+        final = {"day": today(), "time": time.time(), "options": plan["options"], "waiting": plan["waiting"]}
+        final |= {k: row[k] for k in ("elo", "margin", "games", "wins", "draws", "losses")}
+        write_text(FINAL, json.dumps(final, indent=1))
+        state.pop("final_setup", None)
+        return True
+    answer, counts, value = ordered_verdict(files, plan["gain"])
+    if not answer and len(files) * CHUNK >= plan["max"]:
+        answer = "UNDECIDED"
+    row = summarise(name, files)
+    state["now"] = {
+        "name": name,
+        "title": plan["title"],
+        "games": row["games"],
+        "most": plan["max"],
+        "score": [row["wins"], row["draws"], row["losses"], row["elo"], row["margin"]],
+        "note": {"evidence": round(value, 2), "bound": round(sprt.BOUND, 2)},
+        "games_a_second": 10 * len(new) / max(1, time.time() - plan["began"]),
+    }
+    print(f"{row['games']} games, pairs {counts}, evidence {value:+.2f} {answer}")
+    if not answer:
+        return False
+    row |= {"verdict": answer, "title": plan["title"], "part": plan["part"], "time": round(time.time())}
+    save(row)
+    if answer == "PASSED" and name != CHECK:
+        engine = frozen(TOOLS / "builds" / "base-5.exe")
+        promote.passed(name, plan["title"], engine, plan["new"], row, plan["live"])
+        state.setdefault("passed", {})[name] = {"new": plan["new"], "live": plan["live"]}
+    if name == CHECK:
+        compare(state, row)
+    return True
+
+
+def compare(state: dict, row: dict) -> None:
+    """GitHub's machines may only replace the laptop if both give the same answer."""
+    here = read(LAPTOP)["threads_2"]
+    room = (here["margin"] ** 2 + row["margin"] ** 2) ** 0.5
+    same = row["verdict"] == here["verdict"] and abs(row["elo"] - here["elo"]) <= room
+    state["check"] = {"agrees": same, "laptop": here, "github": {k: row[k] for k in here}}
+    if not same:
+        state["stopped"] = "GitHub does not agree with the laptop"
+
+
+def combine_other(plan: dict, new: list[Path], state: dict) -> None:
+    from lab import king_defence as king
+
+    kind = plan["kind"]
+    if len({f.parent.name for f in new}) < plan["machines"]:
+        raise SystemExit("a part is missing")
+    if kind == "study":
+        lines = [json.loads(x) for f in new for x in f.read_text(encoding="utf-8").splitlines()]
+        write_text(king.HOME / "study.jsonl", "".join(json.dumps(x) + "\n" for x in lines))
+        king.report(lines)
+    elif kind == "labels":
+        king.HOME.mkdir(parents=True, exist_ok=True)
+        text = b"".join(f.read_bytes() for f in new)
+        (king.HOME / "labels.txt.gz").write_bytes(gzip.compress(text))
+        print(text.count(b"\n"), "positions with scores")
+    elif kind == "tune":
+        for f in new:
+            shutil.copy(f, king.HOME / f.name)
+    elif kind == "train":
+        home = RESULTS / "network"
+        home.mkdir(parents=True, exist_ok=True)
+        number = network_number(plan)
+        for f in new:
+            name = f"network-{number}.nn" if f.suffix == ".nn" else f"worst-{number}.txt.gz"
+            shutil.copy(f, home / name)
+    elif kind == "weekly":
+        from lab import weekly
+
+        folder = RESULTS / "weekly"
+        folder.mkdir(parents=True, exist_ok=True)
+        store_games(plan["name"], new)
+        state["weekly_text"] = weekly.judge(plan["args"][0], new, 4)
+
+
+def combine_step(plan: dict, folder: Path) -> None:
+    """Never raises: a failed test is counted, tried again twice, and then skipped."""
+    state = read(STATE)
+    name = plan["name"]
+    new = sorted((f for f in folder.rglob("*") if f.is_file()), key=lambda f: (f.name, str(f)))
+    over, why = False, ""
+    try:
+        if plan["kind"] == "nothing":
+            state["now"], over = None, True
+        elif plan["kind"] in {"sprt", "final"}:
+            setups = state.setdefault("setups", {})
+            if plan["kind"] == "sprt":  # a test keeps the rules it began with
+                keep = ["new", "live", "title", "part", "gain", "max", "tc", "openings", "seed", "a", "b"]
+                setups[name] = {k: plan[k] for k in keep}
+            else:
+                state["final_setup"] = {k: v for k, v in plan.items() if k in final_setup()}
+            over = combine_games(plan, new, state)
+            if over:
+                setups.pop(name, None)
+        else:
+            combine_other(plan, new, state)
+            over = True
+        state.setdefault("tries", {}).pop(name, None)
+    except (Exception, SystemExit) as e:
+        why = f"{type(e).__name__}: {e}"
+        print("FAILED:", why)
+        tries = state.setdefault("tries", {})
+        tries[name] = tries.get(name, 0) + 1
+        problem = {"time": time.time(), "name": name, "title": plan["title"], "why": why[:200]}
+        problem["skipped"] = tries[name] >= MAX_TRIES
+        state["problems"] = [*state.get("problems", []), problem][-20:]
+        over = tries[name] >= MAX_TRIES
+    if over:
+        state["now"] = None
+        if plan["kind"] != "final":
+            state.setdefault("done", {})[name] = {"time": time.time(), "failed": why}
+        elif why:
+            write_text(FINAL, json.dumps({"day": today(), "time": time.time(), "failed": why}))
+    left = pending(state)
+    state["left"] = len(left)
+    state["next"] = next((j.title for j in left if j.name != (state.get("now") or {}).get("name")), None)
+    state["seconds"] = state.get("seconds", 0) + time.time() - plan["began"]
+    state["updated"] = time.time()
+    CLOUD.mkdir(exist_ok=True)
+    write_text(STATE, json.dumps(state, indent=1))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=["plan", "play", "combine"])
+    ap.add_argument("where", nargs="?")
+    a = ap.parse_args()
+    if a.what == "plan":
+        plan_step()
+        return 0
+    plan = json.loads(os.environ["PLAN"])
+    if a.what == "play":
+        play_step(plan, int(a.where))
+    else:
+        combine_step(plan, Path(a.where))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

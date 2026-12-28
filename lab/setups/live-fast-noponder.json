@@ -1,0 +1,13 @@
+{
+ "cmd": "../queen-tools/live/queen-engine.exe",
+ "options": {
+  "Threads": 1,
+  "QueenStyle": 0,
+  "Move Overhead": 69,
+  "Max Move Time": 100,
+  "OwnBook": false,
+  "Hash": 128
+ },
+ "ponder": false,
+ "margin": 50
+}

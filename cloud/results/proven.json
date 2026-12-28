@@ -1,0 +1,48 @@
+{
+ "options": {},
+ "live_options": {
+  "Threads": 4
+ },
+ "waiting": [
+  {
+   "name": "T_threads_2",
+   "title": "2 processor threads instead of 1",
+   "time": 1798472755.4727645,
+   "part": "",
+   "elo": 107.5,
+   "margin": 39.3,
+   "games": 200
+  },
+  {
+   "name": "T_threads_4",
+   "title": "4 processor threads instead of 2",
+   "time": 1798473282.5470843,
+   "part": "",
+   "elo": 129.4,
+   "margin": 45.4,
+   "games": 160
+  }
+ ],
+ "history": [
+  {
+   "name": "T_threads_2",
+   "title": "2 processor threads instead of 1",
+   "time": 1798472755.4727645,
+   "part": "",
+   "elo": 107.5,
+   "margin": 39.3,
+   "games": 200
+  },
+  {
+   "name": "T_threads_4",
+   "title": "4 processor threads instead of 2",
+   "time": 1798473282.5470843,
+   "part": "",
+   "elo": 129.4,
+   "margin": 45.4,
+   "games": 160
+  }
+ ],
+ "program": "base-5.exe",
+ "held": ""
+}

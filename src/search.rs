@@ -1,0 +1,1264 @@
+//! Iterative deepening principal variation search.
+
+use crate::draw::{has_legal_move, has_non_pawn_material, insufficient_material, repetition_key};
+use crate::eval::{evaluate, evaluate_net, king_pressed};
+use crate::nnue::{self, Accumulator, Network};
+use crate::params::{self as p};
+use crate::see::{is_en_passant, loses_material, see, value};
+use crate::style::{Style, root_groups};
+use crate::tb::{self, TABLE_WIN};
+use crate::time::Budget;
+use crate::tt::{Bound, Entry, Tt};
+use cozy_chess::util::display_uci_move;
+use cozy_chess::*;
+use std::sync::atomic::{
+    AtomicBool, AtomicPtr, AtomicU64,
+    Ordering::{Acquire, Relaxed, Release},
+};
+use std::time::Instant;
+
+pub const MAX_PLY: usize = 120;
+pub const INF: i32 = 32_000;
+pub const MATE: i32 = 31_000;
+pub const MATE_BOUND: i32 = MATE - 1_000;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Limits {
+    pub depth: Option<i32>,
+    pub nodes: Option<u64>,
+    pub budget: Option<Budget>,
+    /// Hold the answer until `stop` (or `ponderhit`), even if the search is done.
+    pub infinite: bool,
+    pub style: Style,
+}
+
+/// State shared between the UCI thread and every search thread.
+pub struct Signals {
+    pub stop: AtomicBool,
+    pub pondering: AtomicBool,
+    started: Instant,
+    /// Milliseconds after `started` at which our own clock began to run.
+    clock_from: AtomicU64,
+    nodes: AtomicU64,
+}
+
+impl Signals {
+    pub fn new(pondering: bool) -> Self {
+        Signals {
+            stop: AtomicBool::new(false),
+            pondering: AtomicBool::new(pondering),
+            started: Instant::now(),
+            clock_from: AtomicU64::new(0),
+            nodes: AtomicU64::new(0),
+        }
+    }
+
+    pub fn elapsed(&self) -> u64 {
+        self.started.elapsed().as_millis() as u64
+    }
+
+    /// The expected move was played: our clock runs from now on. If we already
+    /// thought long enough on the opponent's time, answer at once.
+    pub fn ponder_hit(&self, budget: Option<Budget>) {
+        let now = self.elapsed();
+        self.clock_from.store(now, Relaxed);
+        self.pondering.store(false, Relaxed);
+        if budget.is_some_and(|b| now >= b.soft) {
+            self.stop.store(true, Relaxed);
+        }
+    }
+}
+
+pub struct SearchResult {
+    pub best: Option<Move>,
+    pub ponder: Option<Move>,
+    pub score: i32,
+    pub depth: i32,
+    pub nodes: u64,
+}
+
+type Reductions = [[i32; 64]; 64];
+static REDUCTIONS: AtomicPtr<Reductions> = AtomicPtr::new(std::ptr::null_mut());
+
+/// Fills the table of late move reductions again, after one of its numbers has changed.
+pub fn refresh_reductions() {
+    let mut t = Box::new([[0; 64]; 64]);
+    for (d, row) in t.iter_mut().enumerate().skip(1) {
+        for (m, r) in row.iter_mut().enumerate().skip(1) {
+            *r = (f64::from(p::LMR_BASE.get()) / 100.0
+                + (d as f64).ln() * (m as f64).ln() * 100.0 / f64::from(p::LMR_DIVISOR.get()))
+                as i32;
+        }
+    }
+    // The old table is never freed: a search might still read it, and it is small.
+    REDUCTIONS.store(Box::leak(t), Release);
+}
+
+fn reductions() -> &'static Reductions {
+    let mut table = REDUCTIONS.load(Acquire);
+    if table.is_null() {
+        refresh_reductions();
+        table = REDUCTIONS.load(Acquire);
+    }
+    // SAFETY: it is not null and was leaked above, so it lives as long as the program.
+    unsafe { &*table }
+}
+
+type Scored = (Move, i32);
+const NO_PIECE: usize = 12 * 64;
+const HISTORY_MAX: i32 = 16_384;
+/// Entries for each kind of score correction, and its fixed point.
+const ERRORS: usize = 1 << 14;
+const ERROR_UNIT: i32 = 256;
+/// From this score on we do not go back to earlier positions.
+const AHEAD: i32 = 120;
+
+/// Memory one search thread keeps between moves.
+pub struct Worker {
+    history: Box<[[[i32; 64]; 64]; 2]>,
+    /// Indexed by (previous piece, its square), then (piece, square).
+    follow: Vec<[i16; 6 * 64]>,
+    killers: [[Option<Move>; 2]; MAX_PLY + 2],
+    /// How well captures did: (moving piece, target square, captured piece).
+    takes: Vec<[i32; 6]>,
+    /// How far the static score was off, by pawns and by each side's pieces.
+    errors: Vec<[[i32; ERRORS]; 3]>,
+    /// The one move left out while testing whether it is the only good one.
+    excluded: [Option<Move>; MAX_PLY + 2],
+    keys: Vec<u64>,
+    path: [usize; MAX_PLY + 2],
+    evals: [i32; MAX_PLY + 2],
+    lists: Vec<Vec<Scored>>,
+    tried: Vec<Vec<Move>>,
+    pv: Vec<Vec<Move>>,
+    nodes: u64,
+    root_depth: i32,
+    main: bool,
+    /// Set for a whole search when we were clearly winning at its start.
+    ahead: bool,
+    net: Option<(&'static Network, Box<Accumulator>)>,
+    /// Ask the endgame tables inside the search. Off when the root is in them already.
+    tables: bool,
+    /// The only moves allowed at the root, or empty for all.
+    only: Vec<Move>,
+}
+
+impl Default for Worker {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Worker {
+    pub fn new() -> Self {
+        Worker {
+            history: Box::new([[[0; 64]; 64]; 2]),
+            follow: vec![[0; 6 * 64]; NO_PIECE + 1],
+            killers: [[None; 2]; MAX_PLY + 2],
+            takes: vec![[0; 6]; 12 * 64],
+            errors: vec![[[0; ERRORS]; 3]; 2],
+            excluded: [None; MAX_PLY + 2],
+            keys: Vec::with_capacity(1024),
+            path: [NO_PIECE; MAX_PLY + 2],
+            evals: [0; MAX_PLY + 2],
+            lists: vec![Vec::new(); MAX_PLY + 2],
+            tried: vec![Vec::new(); MAX_PLY + 2],
+            pv: vec![Vec::new(); MAX_PLY + 2],
+            nodes: 0,
+            root_depth: 0,
+            main: true,
+            ahead: false,
+            net: None,
+            tables: false,
+            only: Vec::new(),
+        }
+    }
+
+    fn evaluate(&mut self, b: &Board, style: &Style) -> i32 {
+        match &mut self.net {
+            Some((net, acc)) => evaluate_net(b, style, net, acc),
+            None => evaluate(b, style),
+        }
+    }
+
+    fn age(&mut self) {
+        self.killers = [[None; 2]; MAX_PLY + 2];
+        self.excluded = [None; MAX_PLY + 2];
+        for v in self.takes.iter_mut().flatten() {
+            *v /= 2;
+        }
+        for side in self.history.iter_mut() {
+            for v in side.iter_mut().flatten() {
+                *v /= 2;
+            }
+        }
+    }
+}
+
+struct Ctx<'a> {
+    w: &'a mut Worker,
+    tt: &'a Tt,
+    sig: &'a Signals,
+    limits: Limits,
+    stopped: bool,
+}
+
+/// Key for stored scores. Close to the fifty-move limit the same position is worth
+/// something else, so each stretch of eight half moves gets its own entries.
+fn table_key(b: &Board) -> u64 {
+    let quiet = u64::from(b.halfmove_clock());
+    if !p::HASH_FIFTY.on() {
+        return b.hash();
+    }
+    let stretch = quiet.saturating_sub(30).div_ceil(8);
+    b.hash() ^ stretch.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+}
+
+fn mated_in(ply: usize) -> i32 {
+    -MATE + ply as i32
+}
+
+fn to_tt(score: i32, ply: usize) -> i32 {
+    if score >= MATE_BOUND {
+        score + ply as i32
+    } else if score <= -MATE_BOUND {
+        score - ply as i32
+    } else {
+        score
+    }
+}
+
+fn from_tt(score: i32, ply: usize) -> i32 {
+    if score >= MATE_BOUND {
+        score - ply as i32
+    } else if score <= -MATE_BOUND {
+        score + ply as i32
+    } else {
+        score
+    }
+}
+
+/// Table places for the score correction: pawns, White's pieces, Black's pieces.
+fn error_places(b: &Board) -> [usize; 3] {
+    let mix = |h: u64, bits: BitBoard, salt: u64| {
+        (h ^ bits.0.wrapping_mul(salt))
+            .rotate_left(23)
+            .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+    };
+    let pawns = mix(
+        mix(
+            1,
+            b.colored_pieces(Color::White, Piece::Pawn),
+            0xD6E8_FEB8_6659_FD93,
+        ),
+        b.colored_pieces(Color::Black, Piece::Pawn),
+        0xA076_1D64_78BD_642F,
+    );
+    let men = |c: Color| {
+        [
+            Piece::Knight,
+            Piece::Bishop,
+            Piece::Rook,
+            Piece::Queen,
+            Piece::King,
+        ]
+        .into_iter()
+        .fold(2, |h, p| {
+            mix(h, b.colored_pieces(c, p), 0xE703_7ED1_A0B4_28DB)
+        })
+    };
+    [pawns, men(Color::White), men(Color::Black)].map(|h| (h >> 50) as usize)
+}
+
+fn is_capture(b: &Board, mv: Move) -> bool {
+    b.colors(!b.side_to_move()).has(mv.to) || is_en_passant(b, mv)
+}
+
+fn bump(v: i32, bonus: i32) -> i32 {
+    v + bonus - v * bonus.abs() / HISTORY_MAX
+}
+
+impl Ctx<'_> {
+    /// The static score with what the search has learned about similar positions.
+    fn corrected(&self, b: &Board, raw: i32) -> i32 {
+        if !p::CORRECTION.on() {
+            return raw;
+        }
+        let tables = &self.w.errors[b.side_to_move() as usize];
+        let sum: i32 = error_places(b).iter().zip(tables).map(|(&i, t)| t[i]).sum();
+        (raw + sum / (2 * ERROR_UNIT)).clamp(-MATE_BOUND + 1, MATE_BOUND - 1)
+    }
+
+    fn learn_error(&mut self, b: &Board, miss: i32, depth: i32) {
+        let weight = (depth + 1).min(16);
+        let miss = miss.clamp(-256, 256) * ERROR_UNIT;
+        let tables = &mut self.w.errors[b.side_to_move() as usize];
+        for (i, t) in error_places(b).into_iter().zip(tables) {
+            let e = (t[i] * (256 - weight) + miss * weight) / 256;
+            t[i] = e.clamp(-64 * ERROR_UNIT, 64 * ERROR_UNIT);
+        }
+    }
+
+    fn take_index(b: &Board, piece: Piece, mv: Move) -> (usize, usize) {
+        let us = b.side_to_move() as usize;
+        let victim = b.piece_on(mv.to).unwrap_or(Piece::Pawn) as usize;
+        ((us * 6 + piece as usize) * 64 + mv.to as usize, victim)
+    }
+
+    fn reward_take(&mut self, b: &Board, mv: Move, bonus: i32) {
+        let (i, v) = Self::take_index(b, b.piece_on(mv.from).unwrap(), mv);
+        let e = &mut self.w.takes[i][v];
+        *e = bump(*e, bonus);
+    }
+
+    fn count_node(&mut self) {
+        self.w.nodes += 1;
+        if self.w.nodes & 1023 != 0 {
+            return;
+        }
+        let total = self.sig.nodes.fetch_add(1024, Relaxed) + 1024;
+        if self.sig.stop.load(Relaxed) {
+            self.stopped = true;
+            return;
+        }
+        if !self.w.main {
+            return;
+        }
+        let out_of_nodes = self.limits.nodes.is_some_and(|n| total >= n);
+        let out_of_time = self.limits.budget.is_some_and(|b| {
+            !self.sig.pondering.load(Relaxed)
+                && self
+                    .sig
+                    .elapsed()
+                    .saturating_sub(self.sig.clock_from.load(Relaxed))
+                    >= b.hard
+        });
+        if (out_of_nodes || out_of_time) && self.w.root_depth > 1 {
+            self.stopped = true;
+            self.sig.stop.store(true, Relaxed);
+        }
+    }
+
+    fn is_repetition(&self, b: &Board, ply: usize) -> bool {
+        let keys = &self.w.keys;
+        let last = keys.len() - 1;
+        let reach = (b.halfmove_clock() as usize).min(last);
+        let mut seen = 0;
+        let mut back = 4;
+        while back <= reach {
+            if keys[last - back] == keys[last] {
+                // Once inside the search tree is enough; before it we need two, except
+                // when clearly ahead: then going back even once is no progress.
+                seen += 1;
+                if back < ply || seen >= 2 || self.w.ahead {
+                    return true;
+                }
+            }
+            back += 2;
+        }
+        false
+    }
+
+    fn follow_score(&self, ply: usize, piece: Piece, to: Square) -> i32 {
+        let idx = piece as usize * 64 + to as usize;
+        let one = i32::from(self.w.follow[self.w.path[ply]][idx]);
+        let two = if ply > 0 {
+            i32::from(self.w.follow[self.w.path[ply - 1]][idx])
+        } else {
+            0
+        };
+        one + two
+    }
+
+    fn reward(&mut self, b: &Board, ply: usize, mv: Move, bonus: i32) {
+        let us = b.side_to_move() as usize;
+        let h = &mut self.w.history[us][mv.from as usize][mv.to as usize];
+        *h = bump(*h, bonus);
+        let piece = b.piece_on(mv.from).unwrap() as usize;
+        let idx = piece * 64 + mv.to as usize;
+        for back in 0..=ply.min(1) {
+            let prev = self.w.path[ply - back];
+            let f = &mut self.w.follow[prev][idx];
+            *f = bump(i32::from(*f), bonus) as i16;
+        }
+    }
+
+    fn score_moves(&self, b: &Board, ply: usize, hash_move: Option<Move>, list: &mut Vec<Scored>) {
+        let us = b.side_to_move() as usize;
+        b.generate_moves(|pm| {
+            for mv in pm {
+                let s = if Some(mv) == hash_move {
+                    1 << 30
+                } else if is_capture(b, mv) || mv.promotion == Some(Piece::Queen) {
+                    let victim = b.piece_on(mv.to).map_or(100, value);
+                    let mut gain = victim * 16 - value(pm.piece) / 16;
+                    if p::CAPTURE_HISTORY.on() {
+                        let (i, v) = Self::take_index(b, pm.piece, mv);
+                        gain += self.w.takes[i][v] / 6;
+                    }
+                    if loses_material(b, mv) {
+                        -(1 << 24) + gain
+                    } else {
+                        (1 << 24) + gain
+                    }
+                } else if mv.promotion.is_some() {
+                    -(1 << 25)
+                } else if self.w.killers[ply][0] == Some(mv) {
+                    1 << 21
+                } else if self.w.killers[ply][1] == Some(mv) {
+                    (1 << 21) - 1
+                } else {
+                    self.w.history[us][mv.from as usize][mv.to as usize]
+                        + self.follow_score(ply, pm.piece, mv.to)
+                };
+                list.push((mv, s));
+            }
+            false
+        });
+    }
+
+    fn quiesce(&mut self, b: &Board, mut alpha: i32, beta: i32, ply: usize) -> i32 {
+        self.count_node();
+        if self.stopped || insufficient_material(b) {
+            return 0;
+        }
+        let in_check = !b.checkers().is_empty();
+        if ply >= MAX_PLY {
+            return if in_check {
+                0
+            } else {
+                self.w.evaluate(b, &self.limits.style)
+            };
+        }
+        let entry = self.tt.probe(table_key(b));
+        if let Some(e) = entry {
+            let s = from_tt(e.score, ply);
+            let usable = match e.bound {
+                Bound::Exact => true,
+                Bound::Lower => s >= beta,
+                Bound::Upper => s <= alpha,
+            };
+            if usable && beta - alpha == 1 {
+                return s;
+            }
+        }
+        let mut best = -INF;
+        let mut stand = -INF;
+        let mut raw = -INF;
+        if !in_check {
+            raw = entry.map_or_else(|| self.w.evaluate(b, &self.limits.style), |e| e.eval);
+            stand = self.corrected(b, raw);
+            best = stand;
+            if stand >= beta {
+                return stand;
+            }
+            alpha = alpha.max(stand);
+        }
+        let us = b.side_to_move();
+        let mut list = std::mem::take(&mut self.w.lists[ply]);
+        list.clear();
+        if in_check {
+            self.score_moves(b, ply, entry.and_then(|e| e.mv), &mut list);
+        } else {
+            let enemy = b.colors(!us);
+            let ep = b.en_passant().map_or(BitBoard::EMPTY, |f| {
+                Square::new(f, Rank::Sixth.relative_to(us)).bitboard()
+            });
+            let last = Rank::Eighth.relative_to(us).bitboard();
+            let stored = entry.and_then(|e| e.mv).filter(|_| p::QS_HASH.on());
+            b.generate_moves(|mut pm| {
+                pm.to &= if pm.piece == Piece::Pawn {
+                    enemy | ep | last
+                } else {
+                    enemy
+                };
+                for mv in pm {
+                    if mv.promotion.is_some_and(|p| p != Piece::Queen) {
+                        continue;
+                    }
+                    let mut victim = b.piece_on(mv.to).map_or(100, value);
+                    if mv.promotion.is_some() {
+                        victim += 850;
+                    }
+                    let first = if Some(mv) == stored { 1 << 30 } else { 0 };
+                    list.push((mv, victim * 16 - value(pm.piece) / 16 + first));
+                }
+                false
+            });
+        }
+        let mut best_move = None;
+        for i in 0..list.len() {
+            let mv = pick(&mut list, i);
+            if best > -MATE_BOUND {
+                if !in_check {
+                    let gain = b.piece_on(mv.to).map_or(100, value);
+                    if mv.promotion.is_none() && stand + gain + p::DELTA.get() <= alpha {
+                        best = best.max((stand + gain + p::DELTA.get()).min(alpha));
+                        continue;
+                    }
+                }
+                if loses_material(b, mv) {
+                    continue;
+                }
+            }
+            let mut child = b.clone();
+            child.play_unchecked(mv);
+            self.tt.prefetch(table_key(&child));
+            self.w.path[ply + 1] = NO_PIECE;
+            let score = -self.quiesce(&child, -beta, -alpha, ply + 1);
+            if self.stopped {
+                break;
+            }
+            if score > best {
+                best = score;
+                if score > alpha {
+                    alpha = score;
+                    best_move = Some(mv);
+                    if score >= beta {
+                        break;
+                    }
+                }
+            }
+        }
+        let empty = list.is_empty();
+        self.w.lists[ply] = list;
+        if self.stopped {
+            return 0;
+        }
+        if in_check && empty {
+            return mated_in(ply);
+        }
+        let bound = if best >= beta {
+            Bound::Lower
+        } else {
+            Bound::Upper
+        };
+        self.tt.store(
+            table_key(b),
+            Entry {
+                mv: best_move,
+                score: to_tt(best, ply),
+                eval: if in_check { 0 } else { raw },
+                depth: 0,
+                bound,
+            },
+        );
+        best
+    }
+
+    /// Alpha-beta. `ply` is the distance from the root position.
+    fn search(
+        &mut self,
+        b: &Board,
+        mut depth: i32,
+        mut alpha: i32,
+        mut beta: i32,
+        ply: usize,
+    ) -> i32 {
+        self.w.pv[ply].clear();
+        let pv_node = beta - alpha > 1;
+        let in_check = !b.checkers().is_empty();
+        if ply > 0 {
+            if insufficient_material(b) || self.is_repetition(b, ply) {
+                return 0;
+            }
+            if b.halfmove_clock() >= 100 {
+                return if in_check && !has_legal_move(b) {
+                    mated_in(ply)
+                } else {
+                    0
+                };
+            }
+            if self.w.tables
+                && let Some(result) = tb::probe(b)
+            {
+                return result * (TABLE_WIN - ply as i32);
+            }
+            alpha = alpha.max(mated_in(ply));
+            beta = beta.min(MATE - ply as i32 - 1);
+            if alpha >= beta {
+                return alpha;
+            }
+        }
+        if depth <= 0 {
+            return self.quiesce(b, alpha, beta, ply);
+        }
+        self.count_node();
+        if self.stopped {
+            return 0;
+        }
+        if ply >= MAX_PLY {
+            return if in_check {
+                0
+            } else {
+                self.w.evaluate(b, &self.limits.style)
+            };
+        }
+
+        let entry = self.tt.probe(table_key(b));
+        let hash_move = entry.and_then(|e| e.mv).filter(|&m| b.is_legal(m));
+        let excluded = self.w.excluded[ply];
+        if let Some(e) = entry
+            && !pv_node
+            && ply > 0
+            && excluded.is_none()
+            && e.depth >= depth
+            && b.halfmove_clock() < 90
+        {
+            let s = from_tt(e.score, ply);
+            let usable = match e.bound {
+                Bound::Exact => true,
+                Bound::Lower => s >= beta,
+                Bound::Upper => s <= alpha,
+            };
+            if usable {
+                return s;
+            }
+        }
+
+        let raw_eval = if in_check {
+            0
+        } else {
+            entry.map_or_else(|| self.w.evaluate(b, &self.limits.style), |e| e.eval)
+        };
+        // While in check there is no static score; reuse the one from two plies ago.
+        let before = if ply >= 2 {
+            self.w.evals[ply - 2]
+        } else {
+            -INF
+        };
+        let own_eval = if in_check {
+            0
+        } else {
+            self.corrected(b, raw_eval)
+        };
+        self.w.evals[ply] = if in_check { before } else { own_eval };
+        let improving = !in_check && own_eval > before;
+        let mut eval = own_eval;
+        if let Some(e) = entry
+            && !in_check
+        {
+            // A searched score is a better guess than the static one.
+            let s = from_tt(e.score, ply);
+            let better = match e.bound {
+                Bound::Exact => true,
+                Bound::Lower => s > eval,
+                Bound::Upper => s < eval,
+            };
+            if better && s.abs() < MATE_BOUND {
+                eval = s;
+            }
+        }
+        let us = b.side_to_move();
+        let pieces_left = has_non_pawn_material(b, us);
+
+        if !pv_node && !in_check && ply > 0 && excluded.is_none() && beta.abs() < MATE_BOUND {
+            // Far above beta near the leaves: assume it holds.
+            if depth <= 7 && eval - p::RFP_MARGIN.get() * (depth - i32::from(improving)) >= beta {
+                return eval;
+            }
+            // Null move: if passing still beats beta, a real move will too.
+            if depth >= 3
+                && eval >= beta
+                && own_eval >= beta - 20 * depth
+                && pieces_left
+                && self.w.path[ply] != NO_PIECE
+                && let Some(mut child) = b.null_move()
+            {
+                let r = p::NULL_BASE.get() + depth / 4 + ((eval - beta) / 200).min(3);
+                child.set_halfmove_clock(0);
+                self.w.path[ply + 1] = NO_PIECE;
+                self.w.keys.push(child.hash());
+                let score = -self.search(&child, depth - 1 - r, -beta, -beta + 1, ply + 1);
+                self.w.keys.pop();
+                if self.stopped {
+                    return 0;
+                }
+                if score >= beta {
+                    return if score >= MATE_BOUND { beta } else { score };
+                }
+            }
+        }
+        if depth >= 4 && hash_move.is_none() {
+            depth -= 1; // no idea where to look: find a hash move first
+        }
+
+        let mut list = std::mem::take(&mut self.w.lists[ply]);
+        list.clear();
+        self.score_moves(b, ply, hash_move, &mut list);
+        if ply == 0 && !self.w.only.is_empty() {
+            list.retain(|(m, _)| self.w.only.contains(m));
+        }
+        if list.is_empty() {
+            self.w.lists[ply] = list;
+            return if in_check { mated_in(ply) } else { 0 };
+        }
+        let mut tried = std::mem::take(&mut self.w.tried[ply]);
+        tried.clear();
+        self.w.killers[ply + 1] = [None; 2];
+
+        let start_alpha = alpha;
+        let careful = p::KING_CARE.on() && !in_check && king_pressed(b, us);
+        let mut best = -INF;
+        let mut best_move = None;
+        let mut searched = 0;
+        for i in 0..list.len() {
+            let mv = pick(&mut list, i);
+            let order = list[i].1;
+            if Some(mv) == excluded {
+                continue;
+            }
+            let piece = b.piece_on(mv.from).unwrap();
+            let quiet = !is_capture(b, mv) && mv.promotion.is_none();
+            let mut child = b.clone();
+            child.play_unchecked(mv);
+            self.tt.prefetch(table_key(&child));
+            let gives_check = !child.checkers().is_empty();
+
+            if ply > 0 && best > -MATE_BOUND && pieces_left {
+                if quiet && !in_check && !gives_check && !careful {
+                    let enough = (3 + depth * depth) / if improving { 1 } else { 2 };
+                    if depth <= 8 && tried.len() as i32 >= enough {
+                        continue;
+                    }
+                    if depth <= 7
+                        && eval + p::FUTILITY_BASE.get() + p::FUTILITY_STEP.get() * depth <= alpha
+                    {
+                        continue;
+                    }
+                    if p::HISTORY_PRUNING.on()
+                        && depth <= 5
+                        && order < (1 << 21) - 1
+                        && order < -p::HISTORY_STEP.get() * depth
+                    {
+                        continue;
+                    }
+                }
+                let floor = if quiet {
+                    -p::SEE_QUIET.get() * depth
+                } else {
+                    -p::SEE_CAPTURE.get() * depth
+                };
+                if depth <= 8 && order < (1 << 21) - 1 && see(b, mv) < floor {
+                    continue;
+                }
+            }
+
+            let room = (ply as i32) < 2 * self.w.root_depth;
+            let mut extend =
+                i32::from(gives_check && room && p::CHECK_EXTENSION.on() && !loses_material(b, mv));
+            if p::SINGULAR.on()
+                && ply > 0
+                && room
+                && depth >= 7
+                && Some(mv) == hash_move
+                && excluded.is_none()
+                && let Some(e) = entry
+                && e.depth >= depth - 3
+                && e.bound != Bound::Upper
+                && e.score.abs() < MATE_BOUND
+            {
+                // Search the other moves shallowly: if none comes close to the hash move, it
+                // is the only good one and deserves a deeper look.
+                let known = from_tt(e.score, ply);
+                let bar = known - 2 * depth;
+                self.w.excluded[ply] = Some(mv);
+                let others = self.search(b, (depth - 1) / 2, bar - 1, bar, ply);
+                self.w.excluded[ply] = None;
+                if self.stopped {
+                    break;
+                }
+                if others < bar {
+                    extend = 1 + i32::from(!pv_node && others < bar - 24);
+                } else if bar >= beta && !pv_node {
+                    // Several moves beat beta: no need to look further.
+                    self.w.lists[ply] = list;
+                    self.w.tried[ply] = tried;
+                    return bar;
+                } else if known >= beta {
+                    extend = -1;
+                }
+            }
+            if p::TRADE_EXTENSION.on()
+                && extend < 1
+                && room
+                && !quiet
+                && !has_non_pawn_material(&child, us)
+                && !has_non_pawn_material(&child, !us)
+            {
+                extend = 1;
+            }
+            let next = depth - 1 + extend;
+            self.w.path[ply + 1] = (us as usize * 6 + piece as usize) * 64 + mv.to as usize;
+            self.w.keys.push(repetition_key(&child));
+
+            let mut score;
+            if searched == 0 {
+                score = -self.search(&child, next, -beta, -alpha, ply + 1);
+            } else {
+                let mut r = 0;
+                if depth >= 3 && searched >= 2 + usize::from(pv_node) && (quiet || order < 0) {
+                    r = reductions()[depth.min(63) as usize][searched.min(63)];
+                    r -= i32::from(pv_node) + i32::from(gives_check) + i32::from(in_check);
+                    r += i32::from(!improving) - i32::from(careful);
+                    if quiet {
+                        r -= (order.min(1 << 20) / p::LMR_HISTORY.get()).clamp(-2, 2);
+                    }
+                    r = r.clamp(0, (next - 1).max(0));
+                }
+                score = -self.search(&child, next - r, -alpha - 1, -alpha, ply + 1);
+                if score > alpha && r > 0 {
+                    // Much better than expected deserves more depth, barely better less.
+                    let mut again = next;
+                    if p::RESEARCH_DEPTH.on() {
+                        again += i32::from(score > best + 60) - i32::from(score < best + 8);
+                    }
+                    if again > next - r {
+                        score = -self.search(&child, again, -alpha - 1, -alpha, ply + 1);
+                    }
+                }
+                if score > alpha && score < beta {
+                    score = -self.search(&child, next, -beta, -alpha, ply + 1);
+                }
+            }
+            self.w.keys.pop();
+            if self.stopped {
+                break;
+            }
+            searched += 1;
+            if score > best {
+                best = score;
+                if score > alpha {
+                    alpha = score;
+                    best_move = Some(mv);
+                    let (head, tail) = self.w.pv.split_at_mut(ply + 1);
+                    head[ply].clear();
+                    head[ply].push(mv);
+                    head[ply].extend_from_slice(&tail[0]);
+                    if score >= beta {
+                        if quiet {
+                            let bonus = (170 * depth - 100).min(1_700);
+                            self.reward(b, ply, mv, bonus);
+                            for &t in &tried {
+                                self.reward(b, ply, t, -bonus);
+                            }
+                            let k = &mut self.w.killers[ply];
+                            if k[0] != Some(mv) {
+                                k[1] = k[0];
+                                k[0] = Some(mv);
+                            }
+                        }
+                        if p::CAPTURE_HISTORY.on() {
+                            let bonus = (170 * depth - 100).min(1_700);
+                            if !quiet {
+                                self.reward_take(b, mv, bonus);
+                            }
+                            for &(t, _) in &list[..i] {
+                                if is_capture(b, t) {
+                                    self.reward_take(b, t, -bonus);
+                                }
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+            if quiet {
+                tried.push(mv);
+            }
+        }
+        self.w.lists[ply] = list;
+        self.w.tried[ply] = tried;
+        if self.stopped {
+            return 0;
+        }
+        if excluded.is_some() {
+            return if best == -INF { alpha } else { best };
+        }
+        let bound = if best >= beta {
+            Bound::Lower
+        } else if best > start_alpha {
+            Bound::Exact
+        } else {
+            Bound::Upper
+        };
+        // Learn how far the static score was off, when the search result says so clearly.
+        if p::CORRECTION.on()
+            && !in_check
+            && best.abs() < MATE_BOUND
+            && best_move.is_none_or(|m| !is_capture(b, m) && m.promotion.is_none())
+            && !(bound == Bound::Lower && best <= own_eval)
+            && !(bound == Bound::Upper && best >= own_eval)
+        {
+            self.learn_error(b, best - raw_eval, depth);
+        }
+        self.tt.store(
+            table_key(b),
+            Entry {
+                mv: best_move.or(hash_move),
+                score: to_tt(best, ply),
+                eval: raw_eval,
+                depth,
+                bound,
+            },
+        );
+        best
+    }
+
+    /// One full iteration with a narrow window that widens when it is missed.
+    fn aspirate(&mut self, b: &Board, depth: i32, guess: i32) -> i32 {
+        let mut delta = p::ASPIRATION.get();
+        let (mut alpha, mut beta) = (-INF, INF);
+        if depth >= 5 && guess.abs() < MATE_BOUND {
+            alpha = guess - delta;
+            beta = guess + delta;
+        }
+        loop {
+            let score = self.search(b, depth, alpha, beta, 0);
+            if self.stopped {
+                return score;
+            }
+            delta *= 3;
+            if score <= alpha && alpha > -INF {
+                beta = i32::midpoint(alpha, beta);
+                alpha = if delta > 800 {
+                    -INF
+                } else {
+                    (score - delta).max(-INF)
+                };
+            } else if score >= beta && beta < INF {
+                beta = if delta > 800 {
+                    INF
+                } else {
+                    (score + delta).min(INF)
+                };
+            } else {
+                return score;
+            }
+        }
+    }
+}
+
+/// A queen-first move the search accepted in place of the best move.
+struct Preferred {
+    mv: Move,
+    score: i32,
+    line: Vec<Move>,
+}
+
+impl Ctx<'_> {
+    /// Looks for a queen-first move that scores within the margin of `best`.
+    /// Candidates get the same depth as the best move, so a queen that would be
+    /// trapped or lost is rejected here.
+    fn prefer(
+        &mut self,
+        b: &Board,
+        depth: i32,
+        best: Move,
+        score: i32,
+        last: Option<Move>,
+    ) -> Option<Preferred> {
+        let margin = self.limits.style.margin * self.limits.style.level / 100;
+        if depth < 4 || score.abs() >= MATE_BOUND {
+            return None;
+        }
+        for mut group in root_groups(b, &self.limits.style) {
+            if group.contains(&best) {
+                return None;
+            }
+            group.sort_by_key(|&m| Some(m) != last);
+            let mut alpha = score - margin - 1;
+            let beta = score + 60;
+            let mut found = None;
+            for mv in group {
+                let mut child = b.clone();
+                child.play_unchecked(mv);
+                let piece = b.piece_on(mv.from).unwrap() as usize;
+                self.w.path[1] = (b.side_to_move() as usize * 6 + piece) * 64 + mv.to as usize;
+                self.w.keys.push(repetition_key(&child));
+                let s = -self.search(&child, depth - 1, -beta, -alpha, 1);
+                self.w.keys.pop();
+                if self.stopped {
+                    return found;
+                }
+                if s > alpha {
+                    alpha = s;
+                    let mut line = vec![mv];
+                    line.extend_from_slice(&self.w.pv[1]);
+                    found = Some(Preferred { mv, score: s, line });
+                    if s >= beta {
+                        break;
+                    }
+                }
+            }
+            if found.is_some() {
+                return found;
+            }
+        }
+        None
+    }
+}
+
+/// Swaps the best remaining move into position `i` and returns it.
+fn pick(list: &mut [Scored], i: usize) -> Move {
+    let mut top = i;
+    for j in i + 1..list.len() {
+        if list[j].1 > list[top].1 {
+            top = j;
+        }
+    }
+    list.swap(i, top);
+    list[i].0
+}
+
+pub fn score_text(score: i32) -> String {
+    if score >= MATE_BOUND {
+        format!("mate {}", (MATE - score + 1) / 2)
+    } else if score <= -MATE_BOUND {
+        format!("mate -{}", (MATE + score + 1) / 2)
+    } else {
+        format!("cp {score}")
+    }
+}
+
+fn line_text(b: &Board, line: &[Move]) -> String {
+    let mut b = b.clone();
+    let mut out = String::new();
+    for &mv in line {
+        out.push_str(&format!(" {}", display_uci_move(&b, mv)));
+        b.play_unchecked(mv);
+    }
+    out
+}
+
+fn report(b: &Board, r: &SearchResult, line: &[Move], own: u64, tt: &Tt, sig: &Signals) {
+    let ms = sig.elapsed();
+    let nodes = sig.nodes.load(Relaxed).max(own);
+    println!(
+        "info depth {} score {} nodes {nodes} nps {} hashfull {} time {ms} pv{}",
+        r.depth,
+        score_text(r.score),
+        nodes * 1000 / ms.max(1),
+        tt.hashfull(),
+        line_text(b, line)
+    );
+}
+
+/// The reply we expect, for pondering.
+fn expected_reply(b: &Board, best: Move, line: &[Move], tt: &Tt) -> Option<Move> {
+    let mut after = b.clone();
+    after.play_unchecked(best);
+    let from_line = (line.first() == Some(&best))
+        .then(|| line.get(1).copied())
+        .flatten();
+    from_line
+        .or_else(|| tt.probe(table_key(&after)).and_then(|e| e.mv))
+        .filter(|&m| after.is_legal(m))
+}
+
+/// Searches `board`. `history` holds repetition keys of earlier game positions,
+/// oldest first, not including `board` itself. One thread runs per worker.
+pub fn go(
+    board: &Board,
+    history: &[u64],
+    workers: &mut [Worker],
+    tt: &Tt,
+    sig: &Signals,
+    limits: Limits,
+    print: bool,
+) -> SearchResult {
+    tt.new_search();
+    let exact = tb::root(board);
+    for (i, w) in workers.iter_mut().enumerate() {
+        w.age();
+        w.main = i == 0;
+        w.ahead = false;
+        w.net = nnue::current().map(|n| (n, Box::new(Accumulator::new(n))));
+        w.nodes = 0;
+        w.tables = tb::most() > 0 && exact.is_none();
+        w.only.clear();
+        // Drawn: only moves that keep the draw, the search picks the hardest for the opponent.
+        w.only
+            .extend(exact.iter().filter(|x| x.result == 0).flat_map(|x| &x.keep));
+        w.keys.clear();
+        w.keys.extend_from_slice(history);
+        w.keys.push(repetition_key(board));
+        w.path = [NO_PIECE; MAX_PLY + 2];
+        // The root may pass too: only positions right after a null move may not.
+        w.path[0] = 0;
+    }
+    let (first, helpers) = workers.split_first_mut().expect("at least one worker");
+    std::thread::scope(|scope| {
+        for (i, w) in helpers.iter_mut().enumerate() {
+            std::thread::Builder::new()
+                .stack_size(16 << 20)
+                .spawn_scoped(scope, move || {
+                    let mut c = Ctx {
+                        w,
+                        tt,
+                        sig,
+                        limits,
+                        stopped: false,
+                    };
+                    let mut score = 0;
+                    for depth in 1 + (i as i32 & 1)..MAX_PLY as i32 {
+                        c.w.root_depth = depth;
+                        score = c.aspirate(board, depth, score);
+                        if c.stopped {
+                            break;
+                        }
+                    }
+                })
+                .expect("cannot start search thread");
+        }
+        let result = lead(board, first, tt, sig, limits, print, exact.as_ref());
+        sig.stop.store(true, Relaxed);
+        result
+    })
+}
+
+fn lead(
+    board: &Board,
+    w: &mut Worker,
+    tt: &Tt,
+    sig: &Signals,
+    limits: Limits,
+    print: bool,
+    exact: Option<&tb::Root>,
+) -> SearchResult {
+    let mut legal = Vec::new();
+    board.generate_moves(|m| {
+        legal.extend(m);
+        false
+    });
+    let mut out = SearchResult {
+        best: legal.first().copied(),
+        ponder: None,
+        score: 0,
+        depth: 0,
+        nodes: 0,
+    };
+    let mut c = Ctx {
+        w,
+        tt,
+        sig,
+        limits,
+        stopped: false,
+    };
+    let mut line: Vec<Move> = Vec::new();
+    let mut steady = 0;
+    // The search's own favourite and score; `out` may hold a queen-first move instead.
+    let mut leader = out.best;
+    let mut guess = 0;
+    let mut preferred: Option<Move> = None;
+    let max_depth = limits
+        .depth
+        .unwrap_or(MAX_PLY as i32 - 1)
+        .clamp(1, MAX_PLY as i32 - 1);
+    if !c.w.only.is_empty() {
+        legal.clone_from(&c.w.only);
+        out.best = legal.first().copied();
+        leader = out.best;
+    }
+    if let Some(x) = exact.filter(|x| x.result != 0) {
+        // Won or lost for certain: the tables know the move.
+        out.best = Some(x.best);
+        out.score = x.result * TABLE_WIN;
+        out.depth = 1;
+        line.push(x.best);
+        if print {
+            report(board, &out, &line, 0, tt, sig);
+        }
+    } else if !legal.is_empty() {
+        for depth in 1..=max_depth {
+            c.w.root_depth = depth;
+            let score = c.aspirate(board, depth, guess);
+            // An unfinished iteration is still useful if it settled on a move.
+            if c.w.pv[0].is_empty() {
+                break;
+            }
+            if c.stopped {
+                if depth > 1 && leader != Some(c.w.pv[0][0]) {
+                    out.best = Some(c.w.pv[0][0]);
+                    line.clone_from(&c.w.pv[0]);
+                    if print {
+                        report(board, &out, &line, c.w.nodes, tt, sig);
+                    }
+                }
+                break;
+            }
+            let choice = c.w.pv[0][0];
+            steady = if leader == Some(choice) {
+                steady + 1
+            } else {
+                0
+            };
+            let dropped = depth > 5 && score < guess - 30;
+            leader = Some(choice);
+            let fall = guess - score;
+            guess = score;
+            c.w.ahead = p::NO_GOING_BACK.on() && score >= AHEAD;
+            out.best = Some(choice);
+            out.score = score;
+            out.depth = depth;
+            line.clone_from(&c.w.pv[0]);
+            if limits.style.level > 0 {
+                match c.prefer(board, depth, choice, score, preferred) {
+                    Some(p) => {
+                        out.best = Some(p.mv);
+                        out.score = p.score;
+                        preferred = Some(p.mv);
+                        line = p.line;
+                    }
+                    // Out of time before the last choice could be checked again.
+                    None if c.stopped && preferred.is_some() && !dropped => {
+                        out.best = preferred;
+                        line = preferred.into_iter().collect();
+                    }
+                    None => preferred = None,
+                }
+            }
+            let ms = sig.elapsed();
+            if print {
+                report(board, &out, &line, c.w.nodes, tt, sig);
+            }
+            if c.stopped {
+                break;
+            }
+            if limits.infinite || sig.pondering.load(Relaxed) {
+                continue;
+            }
+            if let Some(b) = limits.budget {
+                let mate_found = score.abs() >= MATE_BOUND && depth > 2 * (MATE - score.abs());
+                if legal.len() == 1 || mate_found {
+                    break;
+                }
+                // Settled moves get less time, falling scores get more.
+                let percent = if !p::CLOCK_PLAN.on() {
+                    if dropped {
+                        150
+                    } else {
+                        [120, 100, 85, 70, 60][steady.min(4)]
+                    }
+                } else if dropped {
+                    (130 + fall.clamp(0, 120)) as u64
+                } else {
+                    [150, 120, 100, 80, 65, 50][steady.min(5)]
+                };
+                if ms >= b.soft * percent / 100 {
+                    break;
+                }
+            }
+            if limits.nodes.is_some_and(|n| c.w.nodes >= n) {
+                break;
+            }
+        }
+    }
+    // UCI: never answer a ponder or infinite search before being told to.
+    while (limits.infinite || sig.pondering.load(Relaxed)) && !sig.stop.load(Relaxed) {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    out.ponder = out.best.and_then(|m| expected_reply(board, m, &line, tt));
+    out.nodes = sig.nodes.load(Relaxed).max(c.w.nodes);
+    out
+}

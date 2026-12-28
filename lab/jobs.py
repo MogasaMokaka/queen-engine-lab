@@ -1,0 +1,172 @@
+"""The background work, in order. Finished jobs are skipped, so the list can grow."""
+
+import json
+import os
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from bot.settings import TZ
+from lab.match import RESULTS, ROOT, TOOLS, WORK
+from lab.promote import most_threads, threads_so_far
+
+
+@dataclass
+class Job:
+    name: str
+    title: str  # plain words for Telegram
+    module: str  # run as python -m MODULE ARGS
+    args: list[str] = field(default_factory=list)
+    games: int = 0  # for progress and time left; 0 when unknown
+    parallel: bool = True  # takes --concurrency
+
+
+PART_A = "../queen-tools/builds/part-a.exe"
+STYLE_BUILD = "../queen-tools/builds/queen-2b53cb688439.exe"  # used by matches A, B and C
+PART_B = "../queen-tools/builds/part-b.exe"  # can load a book from a file
+OWN = f"Book File={(ROOT / 'data' / 'own_book.txt').as_posix()}"
+PLAIN = "OwnBook=false"
+
+
+def match(
+    name: str, title: str, a: list[str], b: list[str], engine: str = PART_A, *more: str, games: int = 400
+) -> Job:
+    args = [name, "--a-cmd", engine, "--b-cmd", engine, "--games", str(games), "--tc", "2+0.02"]
+    return Job(name, title, "lab.match", [*args, *more, "--a", *a, "--b", *b], games)
+
+
+HALF = ["Style Develop=18", "Style Space=1", "Style Near=2", "Style Support=4", "Style Castle=15"]
+
+TIME_B = "../queen-tools/builds/time-b.exe"  # own time plan, and playing on when ahead
+
+
+def versus(name: str, title: str, tc: str, cap: int, *more: str, games: int = 400, plan: bool = True) -> Job:
+    """New engine against the first live one, at a tenth or so of the real clock. `cap` is the
+    live version's fixed limit for one move in milliseconds, scaled down with the clock.
+    With plan=False both use the old fixed limit, so only the playing differs."""
+    old = f"Max Move Time={cap}"
+    new = [PLAIN] if plan else [PLAIN, old]
+    args = [name, "--a-cmd", TIME_B, "--b-cmd", PART_A, "--games", str(games), "--tc", tc]
+    return Job(name, title, "lab.match", [*args, *more, "--a", *new, "--b", PLAIN, old], games)
+
+
+BASE = "../queen-tools/builds/base-5.exe"
+# These need this laptop: its heat, its eight cores, its clock on Lichess. All others can run on GitHub.
+LAPTOP = ("T_threads_", "C_", "live_heat")
+REPORT = RESULTS / "king_defence" / "report.json"
+TABLES = ";".join((TOOLS / "syzygy" / k).as_posix() for k in ("wdl", "dtz"))
+ROUNDS = 3
+ENDINGS = ["--openings", "endings.epd", "--part", "endgames only"]
+
+
+def sprt(name: str, title: str, new: list[str], *more: str, build: str = BASE) -> Job:
+    """One change alone, new against old, until the answer is clear. A proven change is then
+    kept, and becomes part of the next live version (see lab/promote.py)."""
+    args = [name, build, build, "--title", title, *more]
+    return Job(name, title, "lab.sprt", [*args, "--a", *new] if new else args)
+
+
+def switch(name: str, title: str, *more: str) -> Job:
+    return sprt(f"S_{name.lower()}", title, [f"P {name}=1"], *more)
+
+
+def on_laptop(name: str) -> bool:
+    return name.startswith(LAPTOP)
+
+
+def threads(n: int, most: int) -> Job:
+    """Against the best number of threads so far, with a longer clock: threads need time."""
+    before = threads_so_far()
+    title = f"{n} processor threads instead of {before}"
+    more = ["--tc", "3+0.03", "--max", str(most), "--b", f"Threads={before}"]
+    return sprt(
+        f"T_threads_{n}", title, [f"Threads={n}", "Hash=64"], *more, "Hash=64", "--live", f"Threads={n}"
+    )
+
+
+def quick_gains() -> list[Job]:
+    clock = ["C_reserve", "--build", BASE, "--games", "1000", "--speed", "10", "--cores", "0", "7"]
+    clock += ["--title", "Clock: less time kept back", "--new", "P CLOCK_RESERVE=115", "P CLOCK_LEAST=55"]
+    again = ["--tc", "3+0.03", "--max", "1500", "--b", "Threads=1", "Hash=64", "--live", "Threads=2"]
+    return [
+        # Played on the laptop and again on GitHub, to see whether both agree.
+        sprt("check_threads_2", "GitHub check: 2 threads instead of 1", ["Threads=2", "Hash=64"], *again),
+        threads(2, 1500),
+        threads(4, 1000),
+        Job("C_reserve", "Clock: less time kept back", "lab.real_clock", clock),
+        # How many threads can the live bot use without getting too hot?
+        Job("live_heat", "Practice run: temperature of the live bot", "lab.live_heat", parallel=False),
+        switch("BUCKETS", "Hash table: four places for each position"),
+        sprt("H_hash_4x", "Four times the hash table", ["Hash=4"], "--b", "Hash=1", "--live", "Hash=512"),
+        sprt("Y_tables", "Endgame tables with 3 to 5 pieces", [f"Syzygy Path={TABLES}"], *ENDINGS),
+        sprt("S_check_extension", "Search: no extra move after every check", ["P CHECK_EXTENSION=0"]),
+        switch("QS_HASH", "Search: stored move first in captures"),
+        # Only when the laptop stays cool with 4: the live bot could not use 6 otherwise.
+        *([threads(6, 600)] if most_threads() >= 4 else []),
+    ]
+
+
+def king_fixes() -> list[Job]:
+    """The fix for the largest group of mistakes is tested first."""
+    tuned = sprt(
+        "K_king_tuned",
+        "King defence: numbers learned from Stockfish's scores",
+        [],
+        "--a-file",
+        str(RESULTS / "king_defence" / "tuned.txt"),
+    )
+    care = sprt("K_king_care", "King defence: no skipped moves under attack", ["P KING_CARE=1"])
+    centre = sprt("K_king_centre", "King defence: castle in time", ["P KING_CENTRE=40"])
+    first = {"castling": centre, "pruning": care, "late": care}
+    groups = json.loads(REPORT.read_text(encoding="utf-8"))["groups"] if REPORT.exists() else {}
+    order = [first.get(g, tuned) for g in sorted(groups, key=groups.get, reverse=True)]
+    return list({j.name: j for j in [*order, tuned, care, centre]}.values())
+
+
+def network_round(n: int) -> list[Job]:
+    title, more = f"Our own network, round {n}", ["--round", str(n)]
+    file = (WORK / "network" / f"round-{n}" / "network.nn").as_posix()
+    if "QUEEN_RESULTS" in os.environ:  # on GitHub: from the repository
+        file = (RESULTS / "network" / f"network-{n}.nn").as_posix()
+    # On GitHub the machine that plays the games also scores them.
+    scoring = [Job(f"nn_teach_{n}", f"{title}: Stockfish scores the positions", "lab.nn", ["teach", *more])]
+    if "QUEEN_RESULTS" in os.environ:
+        scoring = []
+    return [
+        Job(f"nn_data_{n}", f"{title}: playing training games", "lab.nn", ["data", *more]),
+        *scoring,
+        Job(f"nn_train_{n}", f"{title}: training", "lab.nn", ["train", *more]),
+        sprt(f"N_network_{n}", title, [f"Network File={file}"]),
+    ]
+
+
+def this_week() -> str:
+    year, week, _ = datetime.now(TZ).isocalendar()
+    return f"{year}-{week:02}"
+
+
+JOBS: list[Job] = [
+    # 1. Fixes from the code review and quick gains, biggest likely gain first.
+    *quick_gains(),
+    # 2. King defence: study, learn, prove.
+    Job("KD_study", "King defence: comparing us with Stockfish", "lab.king_defence", ["study"]),
+    Job("KD_labels", "King defence: Stockfish scores our positions", "lab.king_defence", ["labels"]),
+    Job("KD_tune", "King defence: learning the numbers", "lab.king_defence", ["tune"]),
+    *king_fixes(),
+    # 3. Every week again.
+    Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
+    # 4. Endgames, tested in games that start as endgames: that shows small gains much sooner.
+    switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
+    switch("RUNNER", "Endgame: pawns nobody can catch", *ENDINGS),
+    switch("TRADE_EXTENSION", "Endgame: check trades into pawn endings", *ENDINGS),
+    switch("KPK", "Endgame: exact king and pawn table", *ENDINGS),
+    switch("NO_GOING_BACK", "Endgame: no repeating when ahead", *ENDINGS),
+    switch("HASH_FIFTY", "Endgame: respect the 50-move limit", *ENDINGS),
+    # 5. Search, with our own versions of known ideas.
+    switch("SINGULAR", "Search: look deeper at the only good move"),
+    switch("CORRECTION", "Search: learn from wrong static scores"),
+    switch("CAPTURE_HISTORY", "Search: better order of captures"),
+    switch("RESEARCH_DEPTH", "Search: smarter second looks"),
+    switch("HISTORY_PRUNING", "Search: skip moves that kept failing"),
+    # 6. Our own network, with Stockfish's scores as teacher.
+    *[job for n in range(1, ROUNDS + 1) for job in network_round(n)],
+]

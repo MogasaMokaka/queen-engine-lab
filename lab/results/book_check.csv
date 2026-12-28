@@ -1,0 +1,155 @@
+line,loss_in_pawns,stockfish_prefers,kept
+e4 e5 d4 Nf6 dxe5 Nxe4 Nf3,1.36,Qe2,False
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 bxc6 Nc3 Nf6 Bg5,1.23,e5,False
+d4 d5? Bg5 c5? dxc5 Qa5?,1.17,h6,False
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Be7 Bd2 d5 exd5 Nxd5 Qg3,0.94,Nxd5,False
+e4 d5 e5 c5 c3 Nc6 d4 Qb6,0.75,Bf5,True
+d4 d5? Nf3 c5? e3 Nc6 c3 Qb6?,0.71,e6,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6 Bc4 Bf5,0.68,Bg4,True
+e4 e5 d4 Nc6 Nf3,0.66,d5,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nb4 Na3,0.62,Qe2,True
+e4 d5 Nc3 dxe4 Nxe4 Qd5,0.62,Nf6,True
+d4 d5? Bf4 c5? e3 Qb6?,0.60,Nc6,True
+e4 d5 exd5 Qxd5 d4 Nf6 Nf3 Bg4 Be2 e6,0.55,Nc6,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Qd7 Bxc6,0.54,Qe3,True
+d4 d5? Nf3 c5? c3 Nc6,0.54,e6,True
+e4 d5 Nc3 dxe4,0.49,d4,True
+e4 d5,0.45,e5,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 Bc4 Nf6 d3 c6 Bd2 Bf5,0.45,Qc7,True
+d4 d5? e3 c5? c3 Qb6?,0.41,e6,True
+e4 e5 d4,0.41,Nf3,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Bb4 Bd2,0.39,a3,True
+e4 c5 Nf3 e6 d4 cxd4 Qxd4,0.38,Nxd4,True
+e4 d5 exd5 Qxd5 d4 Nf6,0.38,Nc6,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Be7 Bd2 O-O O-O-O d5 exd5 Nxd5 Qg3,0.37,Qf3,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 bxc6 Nc3,0.33,e5,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6 Be2 Bf5,0.32,Bg4,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Bb4 Nc3,0.30,Bd2,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 Bc4 Nf6 d3 c6,0.29,a6,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 g6 Nc3 Bg7 Bd2,0.26,Be2,True
+Nf3 d5? g3 c5? Bg2 Nc6,0.26,Nf6,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 a6 c4 Nc6 Qe3 g6 Nc3,0.25,h3,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 d6 Nc3 Nf6 Bd2 Be7 O-O-O,0.24,O-O-O,True
+e4 e5 d4 d6 Nf3 exd4 Qxd4,0.24,Nxd4,True
+e4 c5 Nf3 e6 d4 cxd4 Qxd4 Nc6 Qe3,0.24,Qd1,True
+e4 c5 Nf3 d6 d4 Nf6 Nc3 cxd4 Qxd4,0.22,Nxd4,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6,0.22,Nbd7,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 Nf3 Nf6 Bc4 c6 O-O Bf5,0.22,Bf5,True
+e4 e5 d4 exd4 Qxd4 Qf6 Qe3,0.21,Qc4,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Bd2 c6,0.21,Bg4,True
+e4 d5 e5 c5 Nf3 Nc6,0.21,Bg4,True
+d4 d5? c4 c5?,0.20,e6,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4,0.19,Nxd4,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Bd7 Bxc6,0.19,Qd3,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Bb4 Bd2 O-O O-O-O Re8 Qg3,0.18,Bc4,True
+c4 c5?,0.18,e5,True
+e4 e5 d4 d6 Nf3 exd4 Qxd4 Nf6 Nc3 Be7 Bg5,0.17,Bf4,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 Nf3 Nf6 Bc4 c6,0.17,Bf5,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3,0.16,Bd2,True
+e4 d5 exd5 Qxd5,0.16,Nf6,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 Bc4 Nf6 Nf3 c6,0.15,Be6,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Qd7 Bxc6 bxc6 c4,0.14,O-O,True
+d4 d5? c4 c5? cxd5 Qxd5 Nf3 cxd4,0.14,cxd4,True
+e4 e5 d4 exd4 Qxd4,0.13,Nf3,True
+e4 e5 d4 exd4 Qxd4 d6 Nc3 Nc6 Qe3,0.12,Qd3,True
+Nf3 d5? g3 c5?,0.12,Nf6,True
+e4 e5 d4 exd4 Qxd4 Nf6 Nc3 Nc6 Qe3,0.11,Qd3,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5,0.11,Bf5,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Bc4 c6,0.11,a6,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Be7 Bd2 O-O O-O-O d5 exd5,0.10,exd5,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Qf6 Nc3,0.09,Nc3,True
+e4 e5 d4 d6 Nf3 exd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3,0.09,Nc3,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Bc4 c6,0.09,Bg4,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6 Ne5 Nbd7,0.09,g6,True
+d4 d5? Nf3 c5?,0.08,Nf6,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3,0.08,c4,True
+d4 d5? Nc3 c5?,0.08,Nf6,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3,0.07,Qd3,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 a6 c4 Nc6 Qe3 Nf6 Nc3,0.07,Be2,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6 Qe2 Bb4,0.07,Bb4,True
+e4 d5 exd5 Qxd5 Nc3 Qd6,0.07,Qa5,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 d6 Nc3 Nf6 Bd2,0.06,Bd2,True
+e4 e5 d4 exd4 Qxd4 d6 Nc3,0.06,Be3,True
+e4 e5 d4 d6 Nf3 exd4 Qxd4 Nc6 Bb5 Bd7 Bxc6,0.06,Qc4,True
+e4 c5 Nf3 d6 d4,0.06,d4,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nf6 Nc3,0.06,Bg5,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Bd7 c4 Nc6 Qe3,0.06,Qd3,True
+d4 d5? e3 c5?,0.06,Nf6,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Be7 Bd2,0.05,Bc4,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nf6 Nc3 Nc6 Bb5,0.05,Qe3,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 g3 Nf6 Bg2 c6,0.05,Nc6,True
+e4 d5 e5 c5 Nf3 Nc6 Bb5 Bg4,0.05,Bg4,True
+e4 e5 d4 Nc6 Nf3 exd4 Nxd4,0.05,Nxd4,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 a6 c4 Nc6 Qe3,0.05,Qe3,True
+d4 d5? Bf4 c5? e3 Nc6,0.05,Nc6,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Bd2 c6 Bc4 Bf5,0.04,Bf5,True
+e4 d5 exd5 Qxd5 Nf3 Bg4 Be2 Nc6,0.04,Nc6,True
+e4 d5 d4 dxe4 Nc3 Nf6 f3 exf3 Nxf3 c6,0.04,g6,True
+d4 d5? Nf3 c5? c3 Nc6 Bf4 Qb6?,0.04,Qb6,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Be7 Bd2 O-O O-O-O,0.04,O-O-O,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 g6 Nc3,0.04,Nc3,True
+e4 e5 d4 d6 Nf3 Nd7 Bc4,0.04,Bc4,True
+d4 d5? Nf3 c5? e3 Nc6,0.04,Nf6,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 d6 Nc3,0.03,Nc3,True
+e4 e5 d4 Nf6 dxe5,0.03,dxe5,True
+e4 c5 Nf3,0.03,Nf3,True
+e4 d5 exd5 Qxd5 d4 Nf6 Nf3 Bg4,0.03,Bg4,True
+e4 d5 e5 c5,0.03,c5,True
+e4 d5 d4 dxe4,0.03,dxe4,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 Nf3 Nf6,0.02,Nf6,True
+d4 d5? Bf4 c5?,0.02,e6,True
+c4 c5? Nc3 Nc6,0.02,g6,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Be7 Bd2 d5 exd5,0.02,Nxd5,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3 Nf6 Bg5 e6 O-O-O,0.02,O-O-O,True
+e4 e5 d4 d6 Nf3 exd4 Qxd4 Nc6 Bb5,0.01,Bb5,True
+e4 e5 d4 d6 Nf3 exd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3 Nf6 Bg5 Be7 O-O-O,0.01,O-O-O,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Bd7 c4,0.01,Nc3,True
+e4 e5 d4 d6 Nf3 exd4 Qxd4 Nf6 Nc3,0.01,Nc3,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6 g3 Bg4,0.01,Bg4,True
+d4 d5? Nf3 c5? dxc5 e6,0.01,Nf6,True
+e4,0.00,e4,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Bb4 Bd2 O-O O-O-O,0.00,O-O-O,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Bb4 Nc3 Nge7 Bd2 O-O O-O-O,0.00,O-O-O,True
+e4 e5 d4 d6 Nf3,0.00,Nf3,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3 Nf6 Bg5,0.00,Bg5,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3 Nf6 Bg5 e6 O-O-O Be7 Rhe1,0.00,Rhe1,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 a6 c4,0.00,h3,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Bd7 c4 Nc6 Qe3 g6 Nc3,0.00,Nc3,True
+e4 c5 Nf3 Nc6 d4,0.00,d4,True
+e4 d5 exd5 Qxd5 Nc3 Qa5,0.00,Qd8,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6,0.00,Bf5,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 O-O e6,0.00,Nbd7,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 Bc4 Nf6,0.00,Nf6,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 b4 Qxb4 Rb1 Qd6,0.00,Qd6,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6,0.00,Nf6,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6 g3 Bg4 Bg2 e6,0.00,e6,True
+e4 d5 d4 dxe4 Nc3 Nf6,0.00,Nf6,True
+d4 d5? Bf4 c5? e3 Qb6? Nc3 e6,0.00,e6,True
+d4 d5? Bf4 c5? e3 Nc6 c3 Qb6?,0.00,Nf6,True
+d4 d5? c4 c5? cxd5 Qxd5,0.00,Qxd5,True
+d4 d5? c4 c5? cxd5 Qxd5 Nf3 cxd4 Nc3 Qa5,0.00,Qa5,True
+Nf3 d5?,0.00,d5,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Bb4 Nc3 Nge7 Bd2,0.00,a3,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 g6 Nc3 Bg7 Bd2 Nf6 O-O-O,0.00,Nf3,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Be7 Nc3,0.00,Bc4,True
+e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Qf6 Nc3 Bb4 Bd2,0.00,Ne2,True
+e4 e5 d4 exd4 Qxd4 Nf6 Nc3,0.00,Nc3,True
+e4 e5 d4 d6 Nf3 exd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3 Nf6 Bg5,0.00,Bf4,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5,0.00,Bb5,True
+e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nf6 Nc3 Nc6 Bb5 Bd7 Bxc6,0.00,Bxc6,True
+e4 c5 Nf3 d6 d4 Nf6 Nc3,0.00,Nc3,True
+e4 c5 Nf3 e6 d4,0.00,d4,True
+e4 c5 Nf3 Nc6 d4 cxd4 Nxd4,0.00,Nxd4,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6,0.00,Nf6,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bd2 Bf5,0.00,Bf5,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 Nf3 Nf6,0.00,Nf6,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 g3 Nf6,0.00,Nc6,True
+e4 d5 exd5 Qxd5 Nc3 Qa5 b4 Qxb4,0.00,Qxb4,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6,0.00,g6,True
+e4 d5 exd5 Qxd5 Nc3 Qd6 Bc4 Nf6,0.00,a6,True
+e4 d5 exd5 Qxd5 Nf3 Bg4,0.00,Bg4,True
+e4 d5 e5 c5 c3 Nc6,0.00,Nc6,True
+e4 d5 d4 dxe4 Nc3 Nf6 f3 exf3,0.00,exf3,True
+d4 d5?,0.00,d5,True
+d4 d5? Bg5 c5?,0.00,c5,True
+c4 c5? Nc3 Nc6 Nf3 e5,0.00,Nf6,True

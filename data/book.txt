@@ -1,0 +1,76 @@
+# Queen-first opening lines. The first word says which side is ours.
+# A move ending in ? is only a suggestion: the search must agree it is close to best.
+# Everything else is checked with Stockfish by lab/book_check.py.
+
+# --- White: Centre Game
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Bb4 Bd2 O-O O-O-O Re8 Qg3
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Be7 Bd2 d5 exd5 Nxd5 Nxd5
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Be7 Bd2 O-O O-O-O d5 exd5 Nxd5 Qg3
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Bb4 Nc3 Nf6 Bd2 O-O O-O-O
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Bb4 Nc3 Nge7 Bd2 O-O O-O-O
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 g6 Nc3 Bg7 Bd2 Nf6 O-O-O O-O
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 d6 Nc3 Nf6 Bd2 Be7 O-O-O O-O
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Be7 Nc3 Nf6 Bd2
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Qf6 Nc3 Bb4 Bd2
+white e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nb4 Na3
+white e4 e5 d4 exd4 Qxd4 Nf6 Nc3 Nc6 Qe3
+white e4 e5 d4 exd4 Qxd4 d6 Nc3 Nc6 Qe3 Nf6 Bd2
+white e4 e5 d4 exd4 Qxd4 Qf6 Qe3
+white e4 e5 d4 d6 Nf3 exd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3 Nf6 Bg5 Be7 O-O-O
+white e4 e5 d4 d6 Nf3 exd4 Qxd4 Nf6 Nc3 Be7 Bg5
+white e4 e5 d4 d6 Nf3 Nd7 Bc4
+white e4 e5 d4 Nc6 Nf3 exd4 Nxd4
+white e4 e5 d4 Nf6 dxe5 Nxe4 Qe2
+
+# --- White: Sicilian with the queen recapture
+white e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 Bxc6 Nc3 Nf6 Bg5 e6 O-O-O Be7 Rhe1 O-O
+white e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Bd7 Bxc6 bxc6 Nc3 Nf6 e5
+white e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nc6 Bb5 Qd7 Bxc6 bxc6 c4
+white e4 c5 Nf3 d6 d4 cxd4 Qxd4 Nf6 Nc3 Nc6 Bb5 Bd7 Bxc6 Bxc6 Bg5
+white e4 c5 Nf3 d6 d4 cxd4 Qxd4 a6 c4 Nc6 Qe3 g6 Nc3 Bg7
+white e4 c5 Nf3 d6 d4 cxd4 Qxd4 a6 c4 Nc6 Qe3 Nf6 Nc3
+white e4 c5 Nf3 d6 d4 cxd4 Qxd4 Bd7 c4 Nc6 Qe3 g6 Nc3
+white e4 c5 Nf3 d6 d4 Nf6 Nc3 cxd4 Qxd4
+white e4 c5 Nf3 e6 d4 cxd4 Qxd4 Nc6 Qe3
+white e4 c5 Nf3 Nc6 d4 cxd4 Nxd4
+
+# --- Black: Scandinavian
+black e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6 Qe2 Bb4
+black e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 O-O e6
+black e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bd2 Bf5
+black e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Bc4 c6 Nf3 Bf5
+black e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Bd2 c6 Nf3 Bf5
+black e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Bd2 c6 Bc4 Bf5
+black e4 d5 exd5 Qxd5 Nc3 Qa5 Nf3 Nf6 d4 c6
+black e4 d5 exd5 Qxd5 Nc3 Qa5 Nf3 Nf6 Bc4 c6 O-O Bf5
+black e4 d5 exd5 Qxd5 Nc3 Qa5 Bc4 Nf6 d3 c6 Bd2 Bf5
+black e4 d5 exd5 Qxd5 Nc3 Qa5 Bc4 Nf6 Nf3 c6
+black e4 d5 exd5 Qxd5 Nc3 Qa5 g3 Nf6 Bg2 c6
+black e4 d5 exd5 Qxd5 Nc3 Qa5 b4 Qxb4 Rb1 Qd6
+black e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6 Ne5 Nbd7
+black e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6 Be2 Bf5
+black e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6 Bc4 Bf5
+black e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Nf3 c6 g3 Bg4 Bg2 e6
+black e4 d5 exd5 Qxd5 Nc3 Qd6 d4 Nf6 Bc4 c6 Nf3 Bf5
+black e4 d5 exd5 Qxd5 Nc3 Qd6 Nf3 Nf6 d4 c6
+black e4 d5 exd5 Qxd5 Nc3 Qd6 Bc4 Nf6 Nf3 c6
+black e4 d5 exd5 Qxd5 Nf3 Bg4 Be2 Nc6
+black e4 d5 exd5 Qxd5 d4 Nf6 Nf3 Bg4 Be2 e6
+black e4 d5 e5 c5 Nf3 Nc6 Bb5 Bg4
+black e4 d5 e5 c5 c3 Nc6 d4 Qb6
+black e4 d5 Nc3 dxe4 Nxe4 Qd5 Nc3 Qa5
+black e4 d5 d4 dxe4 Nc3 Nf6 f3 exf3 Nxf3 c6
+
+# --- Black against 1.d4 and quiet moves: only when the search agrees
+black d4 d5? Nf3 c5? c3 Nc6 Bf4 Qb6?
+black d4 d5? Nf3 c5? e3 Nc6 c3 Qb6?
+black d4 d5? Nf3 c5? dxc5 e6
+black d4 d5? Bf4 c5? e3 Qb6? Nc3 e6
+black d4 d5? Bf4 c5? e3 Nc6 c3 Qb6?
+black d4 d5? e3 c5? c3 Qb6?
+black d4 d5? c4 c5? cxd5 Qxd5 Nf3 cxd4 Nc3 Qa5
+black d4 d5? Bg5 c5?
+black d4 d5? Nc3 c5?
+black Nf3 d5? d4 c5?
+black Nf3 d5? g3 c5? Bg2 Nc6
+black c4 c5? Nc3 Nc6 Nf3 e5

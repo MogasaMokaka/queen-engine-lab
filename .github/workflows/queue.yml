@@ -1,0 +1,182 @@
+# The test queue of this engine. One run plays one test, cut into parts for up to 18 machines,
+# puts the parts together, saves the result in cloud/ and starts the next run.
+# Only GitHub's free standard machines. No secrets, and no bot: nothing here plays on Lichess.
+name: Test queue
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 * * * *" # only in case the chain ever breaks
+
+permissions:
+  contents: read
+
+concurrency:
+  group: queue
+  cancel-in-progress: false
+
+env:
+  QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      go: ${{ steps.plan.outputs.go }}
+      plan: ${{ steps.plan.outputs.plan }}
+      parts: ${{ steps.plan.outputs.parts }}
+      tables: ${{ steps.plan.outputs.tables }}
+      network: ${{ steps.plan.outputs.network }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - id: plan
+        run: python -m lab.cloud plan
+      - id: tools
+        if: steps.plan.outputs.go == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/queen-tools/*
+          key: tools-${{ hashFiles('src/**', 'Cargo.toml', 'Cargo.lock', 'scripts/cloud-tools.sh') }}
+          lookup-only: true
+      - if: steps.plan.outputs.go == 'true' && steps.tools.outputs.cache-hit != 'true'
+        run: bash scripts/cloud-tools.sh
+
+  tables:
+    needs: plan
+    if: needs.plan.outputs.tables == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - id: tables
+        uses: actions/cache@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          lookup-only: true
+      - if: steps.tables.outputs.cache-hit != 'true'
+        run: bash scripts/cloud-tables.sh
+
+  play:
+    needs: [plan, tables]
+    if: ${{ !cancelled() && needs.plan.outputs.go == 'true' && needs.tables.result != 'failure' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/*
+          key: tools-${{ hashFiles('src/**', 'Cargo.toml', 'Cargo.lock', 'scripts/cloud-tools.sh') }}
+          fail-on-cache-miss: true
+      - if: needs.plan.outputs.tables == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      # Training uses the scored positions of all rounds so far.
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-1
+          key: scored-1
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 1
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-2
+          key: scored-2
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 2
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-3
+          key: scored-3
+          fail-on-cache-miss: true
+      - name: Play part ${{ matrix.part }}
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          mkdir -p ../queen-tools/network/scored
+          for d in "$HOME"/scored-*; do [ -d "$d" ] && cp "$d"/*.bin ../queen-tools/network/scored/; done
+          python -m lab.cloud play ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.part }}
+          path: out/
+          retention-days: 1
+          if-no-files-found: ignore
+
+  combine:
+    needs: [plan, play]
+    if: ${{ !cancelled() && needs.plan.outputs.go == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # saves the results
+      actions: write # starts the next run
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/*
+          key: tools-${{ hashFiles('src/**', 'Cargo.toml', 'Cargo.lock', 'scripts/cloud-tools.sh') }}
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          path: parts
+      - name: Put the parts together
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          mkdir -p parts
+          ln -s "$HOME/queen-tools" ../queen-tools
+          python -m lab.cloud combine parts
+      - if: fromJson(needs.plan.outputs.plan).kind == 'data'
+        run: |
+          mkdir -p "$HOME/scored-${{ needs.plan.outputs.network }}"
+          find parts -name '*.bin' -exec cp {} "$HOME/scored-${{ needs.plan.outputs.network }}/" \;
+      - if: fromJson(needs.plan.outputs.plan).kind == 'data'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/scored-${{ needs.plan.outputs.network }}
+          key: scored-${{ needs.plan.outputs.network }}
+      - name: Save the results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cloud
+          git commit -qm "Results: ${{ fromJson(needs.plan.outputs.plan).name }}"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run queue.yml --ref main

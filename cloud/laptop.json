@@ -1,0 +1,10 @@
+{
+ "threads_2": {
+  "verdict": "PASSED",
+  "elo": 107.5,
+  "margin": 39.3,
+  "games": 200
+ },
+ "threads": 1,
+ "live_options": {}
+}

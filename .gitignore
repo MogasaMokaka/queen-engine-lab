@@ -1,0 +1,17 @@
+/target
+.env
+.env.*
+!.env.example
+/tools/
+/logs/
+/state/
+/games/
+__pycache__/
+*.pyc
+/lab/results/pgn/
+/lab/results/*.json
+.pytest_cache/
+.ruff_cache/
+/target-dev/
+/target-native/
+/lab/results/pgn_backup/

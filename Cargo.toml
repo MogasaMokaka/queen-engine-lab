@@ -1,0 +1,29 @@
+[package]
+name = "queen-engine"
+version = "0.1.0"
+edition = "2024"
+description = "A UCI chess engine that likes to lead with the queen"
+publish = false
+default-run = "queen-engine"
+
+[dependencies]
+cozy-chess = "0.3.4"
+# Reads endgame table files. It holds no search and no evaluation.
+pyrrhic-rs = "0.2.0"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# Tests search real positions, so they need optimised code too.
+[profile.test]
+opt-level = 3
+
+[profile.dev]
+opt-level = 2
+
+[features]
+# Faster sliding attacks on CPUs with a quick PEXT instruction (Zen 3 and newer, Intel).
+pext = ["cozy-chess/pext"]

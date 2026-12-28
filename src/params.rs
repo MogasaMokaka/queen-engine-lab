@@ -1,0 +1,121 @@
+//! Numbers and switches that tests and automatic tuning may change through UCI options
+//! named "P Something". A switch at 0 means the change is not (yet) proven.
+
+use std::sync::atomic::{AtomicI32, Ordering::Relaxed};
+
+pub struct Param {
+    pub name: &'static str,
+    pub value: AtomicI32,
+    pub min: i32,
+    pub max: i32,
+}
+
+impl Param {
+    #[inline]
+    pub fn get(&self) -> i32 {
+        self.value.load(Relaxed)
+    }
+
+    #[inline]
+    pub fn on(&self) -> bool {
+        self.get() != 0
+    }
+}
+
+macro_rules! params {
+    ($($id:ident = $value:literal in $min:literal .. $max:literal;)*) => {
+        $(pub static $id: Param = Param {
+            name: stringify!($id),
+            value: AtomicI32::new($value),
+            min: $min,
+            max: $max,
+        };)*
+        pub static ALL: &[&Param] = &[$(&$id),*];
+    };
+}
+
+params! {
+    // Clock: plan over the whole game instead of a fixed share.
+    CLOCK_PLAN = 1 in 0..1;
+    // Moves for which the delay is kept in reserve, and the least number kept later on.
+    CLOCK_RESERVE = 180 in 60..240;
+    CLOCK_LEAST = 80 in 30..120;
+    // Four places for each position in the hash table instead of one.
+    BUCKETS = 0 in 0..1;
+    // Try the stored move first in the capture search too.
+    QS_HASH = 0 in 0..1;
+    // Look one move deeper after every safe check.
+    CHECK_EXTENSION = 1 in 0..1;
+    // Fifty-move count kept apart in the hash table.
+    HASH_FIFTY = 0 in 0..1;
+    // When clearly ahead, any return to an earlier position counts as a draw.
+    NO_GOING_BACK = 0 in 0..1;
+    SINGULAR = 0 in 0..1;
+    CORRECTION = 0 in 0..1;
+    CAPTURE_HISTORY = 0 in 0..1;
+    HISTORY_PRUNING = 0 in 0..1;
+    RESEARCH_DEPTH = 0 in 0..1;
+    // Exact king and pawn against king.
+    KPK = 0 in 0..1;
+    // A passed pawn no king can catch.
+    RUNNER = 0 in 0..1;
+    // Kings near the pawns in endgames.
+    KING_PAWNS = 0 in 0..1;
+    // Look deeper when the last pieces are traded.
+    TRADE_EXTENSION = 0 in 0..1;
+
+    // No skipping of quiet moves, and less shallow search, while our king is under attack.
+    KING_CARE = 0 in 0..1;
+    // Centipawns off for a king in the centre while queens are on, most when it cannot castle.
+    KING_CENTRE = 0 in 0..120;
+
+    // Per cent of the term for weak squares beside the king and safe checks.
+    KING_THREATS = 0 in 0..250;
+
+    // Numbers for tuning.
+    KING_DANGER = 100 in 20..300;
+    KING_DANGER_MOST = 420 in 100..900;
+    // Tenths: weight of each square beside the king that a piece attacks.
+    KING_BY_KNIGHT = 30 in 0..120;
+    KING_BY_BISHOP = 30 in 0..120;
+    KING_BY_ROOK = 40 in 0..120;
+    KING_BY_QUEEN = 60 in 0..160;
+    KING_ATTACKER = 20 in 0..120;
+    // Missing pawns in front of the king: in the danger sum (tenths), and on their own.
+    KING_HOLE = 30 in 0..120;
+    KING_HOLE_ALONE = 6 in 0..40;
+    // Tenths off the danger for each defender beside the king.
+    KING_DEFENDER = 0 in 0..120;
+    // The parts of KING_THREATS.
+    WEAK_SQUARE = 14 in 0..60;
+    CHECK_KNIGHT = 22 in 0..90;
+    CHECK_BISHOP = 14 in 0..90;
+    CHECK_ROOK = 26 in 0..90;
+    CHECK_QUEEN = 24 in 0..90;
+    KING_THREATS_MOST = 350 in 50..900;
+    HISTORY_STEP = 1200 in 300..5000;
+    RFP_MARGIN = 80 in 30..150;
+    NULL_BASE = 3 in 2..5;
+    LMR_DIVISOR = 230 in 150..350;
+    LMR_BASE = 60 in 0..150;
+    LMR_HISTORY = 9000 in 3000..20000;
+    FUTILITY_BASE = 100 in 0..250;
+    FUTILITY_STEP = 90 in 40..180;
+    SEE_QUIET = 60 in 20..120;
+    SEE_CAPTURE = 110 in 40..200;
+    DELTA = 180 in 60..350;
+    ASPIRATION = 18 in 6..60;
+}
+
+/// Sets a parameter by its option name without the "P ". False when there is none.
+pub fn set(name: &str, value: i64) -> bool {
+    let Some(p) = ALL.iter().find(|p| p.name.eq_ignore_ascii_case(name)) else {
+        return false;
+    };
+    p.value
+        .store(value.clamp(p.min.into(), p.max.into()) as i32, Relaxed);
+    if p.name.starts_with("LMR_") {
+        crate::search::refresh_reductions();
+    }
+    true
+}

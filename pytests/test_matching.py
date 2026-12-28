@@ -1,0 +1,277 @@
+"""Which bots we ask, for which games, and how challenges end. Nothing is sent."""
+
+import random
+import sys
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from bot import config, matching, rules, schedule
+from bot.matching import GAMES, Memory, Offer
+from bot.settings import CLIENT
+from bot.store import Store
+
+NOW = time.time()
+
+
+def bot(name="rival", bullet=(100, 2000), blitz=(100, 2000), rapid=(100, 2000)):
+    games = {"bullet": bullet, "blitz": blitz, "rapid": rapid}
+    return {"username": name, "perfs": {k: {"games": g, "rating": r} for k, (g, r) in games.items()}}
+
+
+def remember(*offers):
+    m = Memory()
+    for name, clock, rated, answer, ago in offers:
+        m.offers.setdefault(name, []).append(Offer(clock, rated, answer, NOW - ago))
+    return m
+
+
+def test_clocks_we_accept():
+    for c in GAMES:
+        assert rules.clock_allowed(*c)
+    assert rules.clock_allowed(60, 5) and rules.clock_allowed(420, 4) and rules.clock_allowed(120, 0)
+    for c in [(60, 0), (30, 1), (601, 0), (180, 6), (None, None), (900, 5)]:
+        assert not rules.clock_allowed(*c)
+    c = config.build(rated=True)["challenge"]
+    assert set(c["modes"]) == {"rated", "casual"}
+    assert {matching.speed(*g) for g in GAMES} == set(c["time_controls"])
+
+
+def test_rated_first_and_what_a_bot_took_before():
+    assert all(c.rated for c in matching.best_games(bot(), Memory(), NOW))
+    m = remember(("rival", (600, 5), True, "yes", 100))
+    assert matching.best_games(bot(), m, NOW)[0].clock == (600, 5)
+    only_bullet = bot(blitz=(0, 0), rapid=(0, 0))
+    assert {c.clock for c in matching.best_games(only_bullet, Memory(), NOW)} == {(60, 1), (120, 1)}
+    # Refused for being rated: only casual from now on.
+    m = remember(("rival", (180, 0), True, "casual", 100))
+    assert not any(c.rated for c in matching.best_games(bot(), m, NOW))
+    # Too fast: only longer games.
+    m = remember(("rival", (180, 2), True, "toofast", 100))
+    assert (180, 0) not in {c.clock for c in matching.best_games(bot(), m, NOW)}
+
+
+def test_one_other_game_after_a_refusal():
+    def second(answer, rated=True):
+        last = ("rival", (180, 0), rated, answer, 0)
+        m = remember(last)
+        return matching.follow_up(bot(), m, m.of("rival")[-1], NOW)
+
+    assert (second("casual").clock, second("casual").rated) == ((180, 0), False)
+    other = second("timecontrol")
+    assert other.clock != (180, 0) and other.rated
+    assert not second("generic").rated
+    assert GAMES[second("tooslow").clock] < GAMES[(180, 0)]
+    assert second("later") is None and second("nobot") is None
+
+
+def test_bots_that_cost_time_are_left_alone():
+    def alone(*answers):
+        return matching.leave_alone([Offer((180, 0), True, a, NOW - ago) for a, ago in answers], NOW)
+
+    assert alone(("silent", 60)) and not alone(("silent", 4 * 3600))
+    assert alone(("silent", 50_000), ("silent", 4 * 3600))
+    assert alone(("nobot", 10 * 86_400)) and not alone(("later", 4000))
+    assert alone(("generic", 70), ("timecontrol", 60)) and not alone(("generic", 60))
+    assert not alone(("yes", 70), ("generic", 60))
+
+
+def test_range_and_choice():
+    bots = [bot("a"), bot("b", blitz=(9, 2400), bullet=(9, 2400), rapid=(9, 2400)), bot("me")]
+    near = matching.candidates(bots, Memory(), 2050, {"me"}, NOW)
+    wide = matching.candidates(bots, Memory(), 2050, {"me"}, NOW, wide=True)
+    assert [b["username"] for b, _ in near] == ["a"] and len(wide) == 2
+    assert matching.pick(wide, random.Random(1)) in wide and matching.pick([], random.Random(1)) is None
+    # Close to 23:00 only short games.
+    late = matching.candidates(bots, Memory(), 2050, {"me"}, NOW, longest=6)
+    assert GAMES[late[0][1].clock] <= 6
+
+
+def test_games_and_challenges_last_until_the_evening():
+    eleven = 12 * 3600
+    assert matching.minutes_between(72, eleven) == 10
+    assert not matching.must_wait(10, 0)
+    assert matching.must_wait(30, 60) and not matching.must_wait(30, 1801)
+    assert matching.must_wait(matching.minutes_between(0, eleven), 5000)
+    many = [NOW - i for i in range(30)]
+    assert not matching.may_send(many, 180, eleven, NOW)
+    assert matching.may_send([NOW - 5000 - i for i in range(100)], 180, eleven, NOW)
+    assert not matching.may_send([NOW - 5000] * 180, 180, eleven, NOW)
+    # With time to fill, longer games come first.
+    assert GAMES[matching.best_games(bot(), Memory(), NOW, gap=20)[0].clock] >= 13
+    assert 0 < schedule.seconds_of_play_left() <= 86_400
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    """Our hooks around the real client code, with a pretend Lichess."""
+    if not (CLIENT / "lib").exists():
+        pytest.skip("the client is not installed")
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    from bot import launch
+
+    store = Store(tmp_path / "x.db")
+    monkeypatch.setattr(launch, "Store", lambda: store)
+    monkeypatch.setattr(launch, "battery", lambda *_: (False, 100))
+    monkeypatch.setattr(launch.schedule, "training", lambda *_: False)
+    monkeypatch.setattr(launch.schedule, "seconds_of_play_left", lambda *_: 36_000)
+    sent = []
+
+    class Li:
+        def challenge(self, name, params):
+            sent.append((name, params))
+            return {"id": f"c{len(sent)}"}
+
+        def cancel(self, challenge_id):
+            sent.append(("cancel", challenge_id))
+
+        def get_profile(self):
+            return {"username": "me", "perfs": {}}
+
+    from lib.config import Configuration
+
+    hooks = launch.Hooks()
+    hooks.computer = SimpleNamespace(bots=lambda: [bot(n) for n in "abcdefghij"], busy=lambda names: {"a"})
+    originals = {}
+    cls = launch.matchmaking.Matchmaking
+    for owner in (cls, launch.lichess_bot, launch.model.Challenge):
+        originals[owner] = dict(vars(owner))
+    hooks.install()
+    conf = Configuration(config.build(rated=True))
+    conf.matchmaking.config.update(opponent_allow_list=[], block_list=[], online_block_list=[])
+    conf.matchmaking.config.update(challenge_decliner_file_name="", challenge_days=[None])
+    m = cls(Li(), conf, {"username": "me", "perfs": {}})
+    games = launch.lichess_bot.ActiveGames([], [])
+    hooks.games = games
+    past = launch.Timer()  # already over
+    m.last_game_ended_delay = m.last_challenge_created_delay = past
+    m.min_wait_time = launch.seconds(-1)
+    yield SimpleNamespace(hooks=hooks, m=m, games=games, sent=sent, store=store, launch=launch)
+    for owner, names in originals.items():
+        for name, value in names.items():
+            if vars(owner).get(name) is not value:
+                setattr(owner, name, value)
+    store.close()
+
+
+def refuse(c, reason):
+    who = {"name": "x", "title": "BOT", "id": "x"}
+    challenge = {
+        "id": c.m.challenge_id,
+        "rated": c.sent[-1][1]["rated"],
+        "variant": {"key": "standard"},
+        "perf": {"name": "Blitz"},
+        "speed": "blitz",
+        "timeControl": {"limit": 180, "increment": 0},
+        "challenger": {**who, "name": "me"},
+        "destUser": who,
+        "color": "white",
+        "declineReason": "No.",
+        "declineReasonKey": reason,
+    }
+    c.m.declined_challenge({"challenge": challenge}, c.games)
+
+
+def test_refusal_second_offer_then_another_bot(client):
+    c = client
+    c.m.challenge(c.games, [], 1)
+    name, params = c.sent[-1]
+    assert name != "a" and params["rated"]
+    refuse(c, "casual")
+    c.m.challenge(c.games, [], 1)
+    assert c.sent[-1][0] == name and not c.sent[-1][1]["rated"]
+    refuse(c, "generic")
+    c.m.challenge(c.games, [], 1)
+    assert c.sent[-1][0] not in {name, "a"} and len(c.sent) == 3
+    assert [r["answer"] for r in c.store.answers()] == ["casual", "generic"]
+
+
+def test_silence_is_taken_back_and_remembered(client):
+    c = client
+    c.m.challenge(c.games, [], 1)
+    name = c.sent[-1][0]
+    c.m.last_challenge_created_delay = c.launch.Timer(c.launch.seconds(15))
+    c.m.challenge(c.games, [], 1)
+    assert len(c.sent) == 1  # still waiting for the answer
+    c.m.last_challenge_created_delay = c.launch.Timer()
+    c.m.challenge(c.games, [], 1)
+    assert c.sent[-1] == ("cancel", "c1") and not c.games
+    c.m.challenge(c.games, [], 1)
+    assert len(c.sent) == 2  # a moment for a late acceptance
+    c.hooks.wait_until = 0
+    c.m.challenge(c.games, [], 1)
+    assert c.sent[-1][0] != name and c.store.answers()[0]["answer"] == "silent"
+
+
+def test_an_accepted_game_is_remembered(client):
+    c = client
+    c.m.challenge(c.games, [], 1)
+    c.m.accepted_challenge({"game": {"id": "c1"}}, c.games)
+    assert c.store.answers()[0]["answer"] == "yes" and c.hooks.asked is None
+
+
+def test_a_challenge_without_an_id_is_waited_for(client, monkeypatch):
+    c = client
+
+    def slow(name, params):
+        c.sent.append((name, params))
+        raise TimeoutError
+
+    monkeypatch.setattr(c.m.li, "challenge", slow)
+    c.m.challenge(c.games, [], 1)
+    c.m.challenge(c.games, [], 1)
+    assert len(c.sent) == 1
+    c.m.accepted_challenge({"game": {"id": "zz", "opponent": {"username": c.sent[0][0]}}}, c.games)
+    assert c.store.answers()[0]["answer"] == "yes"
+
+
+def test_our_own_pings_do_not_hide_a_lost_connection(client, monkeypatch):
+    h, stop = client.hooks, client.launch.stop
+    monkeypatch.setattr(stop, "restart", False)
+    monkeypatch.setattr(h, "tick", lambda queue: None)
+    queue = object()
+    h.event(lambda q: {"type": "ping"}, queue)
+    h.event(lambda q: {"type": "ping", "ours": True}, queue)
+    assert not stop.restart
+    h.last_stream -= 61
+    client.store.set("heartbeat", None)
+    h.heartbeat()
+    h.event(lambda q: {"type": "ping", "ours": True}, queue)
+    assert stop.restart and client.store.get("heartbeat") is None
+
+
+def plan(store, start, minutes=60):
+    event = {"id": "PZ99YuUb", "name": "A", "clock": [180, 0], "variant": "standard"}
+    event |= {"start": start, "end": start + 60 * minutes}
+    store.set("arenas", {event["id"]: {**event, "joined": True}})
+
+
+def test_the_client_waits_for_the_tournament(client):
+    c = client
+    # An hour before: only games that end in time.
+    plan(c.store, time.time() + 7 * 60)
+    c.m.challenge(c.games, [], 1)
+    limit, increment = c.sent[0][1]["clock.limit"], c.sent[0][1]["clock.increment"]
+    assert c.launch.matching.minutes(limit, increment) <= 7
+    # Five minutes before: the open challenge is taken back and nobody else is asked.
+    plan(c.store, time.time() + 290)
+    c.m.challenge(c.games, [], 1)
+    assert c.sent[-1] == ("cancel", "c1")
+    c.hooks.wait_until = 0
+    c.m.challenge(c.games, [], 1)
+    c.hooks.next_opponent(lambda *_: None, c.m, c.games, [], 1)
+    assert len(c.sent) == 2 and c.hooks.idle_since is None
+    # A tournament game is marked, and other challenges are declined.
+    declined = []
+    li = SimpleNamespace(decline_challenge=lambda i, reason: declined.append((i, reason)))
+    other = SimpleNamespace(id="h", challenger=SimpleNamespace(is_bot=False, name="h"), base=180, increment=0)
+    c.hooks.accept(lambda *_: None, li, [other], c.games, 1, 1)
+    assert declined == [("h", "later")]
+    c.m.accepted_challenge({"game": {"id": "t1", "tournamentId": "PZ99YuUb"}}, c.games)
+    c.hooks.game_started(lambda *_: None, c.games, "t1", "BOT x", {}, None)
+    assert c.store.game("t1")["arena"] == "PZ99YuUb"
+    # Over: back to normal.
+    plan(c.store, time.time() - 3700)
+    c.m.challenge(c.games, [], 1)
+    assert c.sent[-1][0] != "cancel" and len(c.sent) == 3
