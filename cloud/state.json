@@ -1,1 +1,11 @@
-{}
+{
+ "proved": {
+  "time": 1798477705.8680303,
+  "games": 10
+ },
+ "failures": 0,
+ "left": 33,
+ "next": "GitHub check: 2 threads instead of 1",
+ "seconds": 93.54154968261719,
+ "updated": 1798477705.8680496
+}
