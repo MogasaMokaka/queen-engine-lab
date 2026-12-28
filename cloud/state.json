@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 29,
- "next": "Search: no extra move after every check",
- "seconds": 1581.3852636814117,
- "updated": 1798479535.3280258,
+ "left": 28,
+ "next": "Search: stored move first in captures",
+ "seconds": 1860.018283367157,
+ "updated": 1798479828.2120104,
  "setups": {},
  "now": null,
  "check": {
@@ -37,6 +37,9 @@
   },
   "Y_tables": {
    "time": 1798479535.3279996
+  },
+  "S_check_extension": {
+   "time": 1798479828.2119803
   }
  },
  "problems": [
