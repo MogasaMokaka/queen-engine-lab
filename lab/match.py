@@ -111,7 +111,9 @@ def play_chunk(pgn: Path, fens: list[str], sides: list[str], tc: str) -> None:
         book = pgn.with_suffix(".epd")
         write_text(book, "\n".join(todo) + "\n")
         cmd = [str(tool("fastchess/**/fastchess.exe")), *sides]
-        cmd += ["-each", f"tc={tc}", "timemargin=0", "-rounds", str(len(todo)), "-games", "2", "-repeat"]
+        # An empty tc: each side brings its own.
+        each = [f"tc={tc}"] if tc else []
+        cmd += ["-each", *each, "timemargin=0", "-rounds", str(len(todo)), "-games", "2", "-repeat"]
         cmd += ["-openings", f"file={book}", "format=epd", "order=sequential"]
         cmd += ["-concurrency", "1", "-recover", "-pgnout", f"file={partial}", "notation=san"]
         cmd += ["-config", f"outname={pgn.with_suffix('.json')}"]

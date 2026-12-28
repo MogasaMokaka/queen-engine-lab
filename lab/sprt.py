@@ -92,18 +92,19 @@ def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--b", nargs="*", default=[])
     ap.add_argument("--a-file", type=Path, help="more options of the new side, one a line")
     ap.add_argument("--live", nargs="*", help="options for the live bot, when the test uses smaller ones")
+    ap.add_argument("--b-time", type=float, help="so many times more time for the old side")
     ap.add_argument("--part", default="", help="what kind of games these are, when not whole games")
     ap.add_argument("--title", default="", help="with a title, a passed test is put to use")
     ap.add_argument("--concurrency", type=int, default=10)
     return ap.parse_args(argv)
 
 
-def main() -> None:
-    a = arguments()
+def main(argv: list[str] | None = None) -> dict:
+    a = arguments(argv)
     if a.a_file:
         if not a.a_file.exists():
             print("Nothing to test: the step before found no improvement.")
-            return
+            return {}
         a.a += a.a_file.read_text(encoding="utf-8").split("\n")
         a.a = [x for x in a.a if x]
     for x in a.a:
@@ -118,6 +119,12 @@ def main() -> None:
     # What earlier tests have proven is on for both sides.
     plain = [*PLAIN, *options_for_tests()]
     sides = engine_args("A", frozen(a.new), [*plain, *a.a]) + engine_args("B", frozen(a.old), [*plain, *a.b])
+    tc = a.tc
+    if a.b_time:
+        base, inc = (float(x) for x in a.tc.split("+"))
+        half = sides.index("-engine", 1)
+        own_time = f"tc={base * a.b_time:.2f}+{inc * a.b_time:.3f}"
+        sides, tc = [*sides[:half], f"tc={a.tc}", *sides[half:], own_time], ""
     folder = RESULTS / "pgn" / a.name
     folder.mkdir(parents=True, exist_ok=True)
     setup = {"own": own, "sides": sides, "tc": a.tc, "gain": a.gain, "openings": a.openings}
@@ -148,7 +155,7 @@ def main() -> None:
         running = {}
         while not (answer := verdict()):
             while len(running) < at_once(a.concurrency, threads) and (job := next(todo, None)):
-                running[pool.submit(play_chunk, job[0], job[1], sides, a.tc)] = job[0]
+                running[pool.submit(play_chunk, job[0], job[1], sides, tc)] = job[0]
             if not running:
                 answer = "UNDECIDED"
                 break
@@ -175,6 +182,7 @@ def main() -> None:
         print("kept, goes live with the next version" if live else "kept already")
     for k in ("match", "verdict", "wins", "draws", "losses", "elo", "margin", "games", "problem_endings"):
         print(f"{k:16} {row[k]}")
+    return row
 
 
 if __name__ == "__main__":

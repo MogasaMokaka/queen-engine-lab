@@ -19,7 +19,7 @@ from bot.power import battery, children_die_with_me, lowest_priority, use_cores
 from bot.settings import LOGS, PLAY_FROM, PLAY_UNTIL, ROOT, STATE, TZ
 from bot.store import Store
 from bot.supervisor import NO_WINDOW, rotating_log
-from lab import jobs, promote
+from lab import jobs, power, promote
 from lab.heat import STOP, Thermometer, Thermostat
 from lab.jobs import Job
 from lab.match import RESULTS
@@ -29,6 +29,7 @@ log = logging.getLogger("lab")
 FIRST_CORE, LAST_CORE = 3, 7  # cores 0 to 2 belong to the live bot and the user
 FULL, NIGHT = 10, 14  # the most games at once by day and at night, if it stays cool
 QUIET = 60  # seconds without a live game before background work starts again
+MEASURES_HEAT = {"lab.live_heat", "lab.power_test"}  # these watch it themselves; 90 stops them too
 HEAT_EVERY = 3  # seconds between two looks at the temperature
 STALL = 45 * 60  # seconds without a word from a job: something is wrong with it
 RELEASE_AT = 7 * 60 + 5  # minutes after midnight: the night's proven changes become a version
@@ -81,9 +82,21 @@ class Worker:
         done = self.finished()
         cloud = self.store.get("cloud_on") and not self.store.get("cloud_stopped")
         mine = [j for j in jobs.JOBS if j.name not in done and not j.name.startswith("check_")]
+        # The owner's rule: without the power mode Balanced there is no speed and heat test.
+        if any(j.name.startswith("P_power") for j in mine) and power.blocked("2400 MHz"):
+            mine = [j for j in mine if not j.name.startswith("P_power")]
         return [j for j in mine if jobs.on_laptop(j.name)] if cloud else mine
 
+    def set_power(self, setting: str) -> None:
+        """Only while no test runs. A measurement that was stopped may have left another one."""
+        try:
+            if self.process is None and power.use(setting):
+                log.info("Processor setting: %s", setting)
+        except (OSError, subprocess.TimeoutExpired, StopIteration) as e:
+            log.error("Processor setting %s: %s", setting, e)
+
     def start(self, job: Job) -> None:
+        self.set_power(self.store.get("tests_power", power.OFF))
         command = [sys.executable, "-m", job.module, *job.args]
         if job.parallel:
             command += ["--concurrency", str(self.at_once)]
@@ -159,7 +172,7 @@ class Worker:
         self.heat = self.thermometer.read()
         before = self.thermostat.at_once
         running = self.process is not None
-        if running and self.current and self.current.module == "lab.live_heat" and (self.heat or 0) < STOP:
+        if running and self.current and self.current.module in MEASURES_HEAT and (self.heat or 0) < STOP:
             return ""  # it measures the heat itself
         answer = self.thermostat.step(self.heat, time.monotonic(), running)
         self.at_once = self.thermostat.at_once
@@ -177,7 +190,7 @@ class Worker:
         if answer in {"stop", "rest", "restart"}:
             self.halt(f"{self.heat:.0f} degrees, {answer}")
         # Work with a fixed number of threads only grows by starting again: not for one more.
-        alone = self.current and self.current.module in {"lab.sprt", "lab.live_heat"}
+        alone = self.current and self.current.module in {"lab.sprt", *MEASURES_HEAT}
         if self.process and not alone and self.at_once >= self.started_with + 3:
             self.halt("changing speed")
         return "resting" if self.thermostat.resting else ""
@@ -243,6 +256,8 @@ class Worker:
                 why = "cooling down"
             if why:
                 self.halt(why)
+                if why in {"playing hours", "live game"} and not live_bot_busy(self.store):
+                    self.set_power(self.store.get("live_power", power.OFF))
             else:
                 if self.process and self.process.poll() is None and self.stalled():
                     self.halt("no sign of life for 45 minutes")

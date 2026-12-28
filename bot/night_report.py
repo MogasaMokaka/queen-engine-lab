@@ -5,6 +5,7 @@ It only reads what the tests have saved, and lives in the Telegram process, so i
 slow nor stop a test.
 """
 
+import logging
 import re
 import time
 from datetime import datetime
@@ -16,7 +17,10 @@ from bot.settings import LOGS, STATE, TZ
 from bot.store import Store
 from lab.stats import Elo, elo_from_pairs
 
-EVERY = 5 * 60
+log = logging.getLogger("report")
+EVERY = 5 * 60  # at 20:00, 20:05, 20:10 and so on
+AGAIN = 60  # after an update that failed
+STABLE = 10 * 60  # a program that has run this long is fine again
 LOOK = 30  # seconds between looks for trouble
 STUCK = 20 * 60
 PGN = progress.RESULTS.parent / "pgn"
@@ -137,14 +141,53 @@ def why_not(r: dict) -> str:
     return f"{'weaker' if elo + margin < 0 else 'no gain'}, {shown}"
 
 
-def problems(store: Store, since: float) -> list[str]:
+def next_update(now: float) -> float:
+    return (now // EVERY + 1) * EVERY
+
+
+def solved(store: Store, key: str, created: float, now: float, plugged_in: bool, moved: float) -> bool:
+    """Whether a problem is over, judged by how things are now."""
+    kind, _, what = key.partition(":")
+    lab, cloud = store.get("lab", {}), store.get("cloud") or {}
+    alive, halted = now - lab.get("time", 0) < 180, str(lab.get("halted") or "")
+    if kind == "hot":
+        resting = "resting" in halted or "degrees" in halted
+        return alive and not resting and (lab.get("temperature") or 100) <= 85
+    if kind == "power":
+        return plugged_in
+    if kind == "stuck":
+        return moved > created
+    if kind == "cloud-problem":  # any later run that worked sets this to 0
+        return cloud.get("failures") == 0 and not cloud.get("stopped")
+    if kind == "cloud-stopped":
+        return not store.get("cloud_stopped")
+    if kind == "job":
+        return what in store.get("jobs_done", {})
+    # crash:<program>:<hour>, stopped:<date> <time> <program or test>
+    name = what.split(":")[0] if kind == "crash" else what.split(" ")[-1]
+    if now - created < STABLE:
+        return False
+    if name == "lab":
+        return alive
+    if name == "chess":
+        return now - store.get("heartbeat", {}).get("time", 0) < 180
+    if name == "telegram":
+        return True  # it is writing this
+    return name in store.get("jobs_done", {})
+
+
+def problems(
+    store: Store, since: float, now: float | None = None, plugged_in: bool = True, moved: float = 0
+) -> list[str]:
+    """Only what is still wrong."""
+    now = now or time.time()
     kinds = ("hot:", "power:", "stopped:", "stuck:", "job:", "crash:", "cloud-problem:", "cloud-stopped:")
     rows = store.db.execute(
         "SELECT key, text, created FROM alerts WHERE created >= ? ORDER BY created DESC", (since,)
     )
     out = []
     for r in rows:
-        if r["key"].startswith(kinds):
+        if r["key"].startswith(kinds) and not solved(store, r["key"], r["created"], now, plugged_in, moved):
             at = datetime.fromtimestamp(r["created"], TZ)
             out.append(f"• {at:%H:%M} {r['text'].splitlines()[0].split('. ')[0].lstrip('⚠️🌡🔌 ')}")
     return out[:3]
@@ -156,6 +199,7 @@ def text(
     power: tuple[bool, int],
     now: float | None = None,
     speed=lambda *_: None,
+    moved: float = 0,
 ) -> str:
     now = now or time.time()
     start = store.get("train_from") or 0
@@ -166,7 +210,7 @@ def text(
 
     lines = [
         "🔬 Training progress",
-        f"Updated: {clock(now)} (next update: {clock(now + EVERY)})",
+        f"Updated: {clock(now)} (next update: {clock(next_update(now))})",
         "",
         "▶️ NOW",
     ]
@@ -205,7 +249,7 @@ def text(
     lines += ["", "❌ REJECTED:" if lost else "❌ REJECTED: none yet", *lost]
     heat, alive = lab.get("temperature"), now - lab.get("time", 0) < 180
     unplugged, percent = power
-    trouble = problems(store, start)
+    trouble = problems(store, start, now, not unplugged, moved)
     lines += [
         "",
         f"🌡 Laptop: {f'{heat:.0f} °C' if heat and alive else 'temperature not known'}, charger "
@@ -235,7 +279,7 @@ def crashes(since: float) -> list[tuple[str, str]]:
 class NightReport:
     def __init__(self, store: Store, tg, titles) -> None:
         self.store, self.tg, self.titles = store, tg, titles
-        self.next_look = 0.0
+        self.next_look = self.next_show = 0.0
         self.seen: tuple = ()
         self.moved = time.time()
         self.pace: list[tuple[str | None, int, float]] = []
@@ -243,38 +287,49 @@ class NightReport:
     def tick(self, now: float | None = None) -> None:
         now = now or time.time()
         until = self.store.get("report_until")
-        if not until or now < self.next_look:
+        if not until:
             return
-        self.next_look = now + LOOK
         if now >= until:
-            self.finish(now)
+            if now >= self.next_show:
+                self.next_show = now + AGAIN
+                self.finish(now)
             return
         power = battery(STATE / "test-battery")
-        self.watch(now, power)
-        self.show(now, power)
-
-    def show(self, now: float, power: tuple[bool, int]) -> None:
-        shown = self.store.get("report_shown") or {}
-        if now - shown.get("time", 0) < EVERY:
+        if now >= self.next_look:
+            self.next_look = now + LOOK
+            try:
+                self.watch(now, power)
+            except Exception:  # trouble here must not keep the report from being updated
+                log.exception("Looking for trouble failed")
+        shown = (self.store.get("report_shown") or {}).get("time", 0)
+        if now < self.next_show or next_update(shown) > now:
             return
-        new = text(self.store, self.titles(), power, now, self.speed)
+        self.next_show = now + AGAIN
+        try:
+            if self.show(now, power):
+                self.next_show = 0.0
+                log.info("Pinned report updated")
+                return
+        except Exception:
+            log.exception("The pinned report failed")
+        log.warning("The pinned report was not updated, next try in %s seconds", AGAIN)
+
+    def show(self, now: float, power: tuple[bool, int]) -> bool:
+        shown = self.store.get("report_shown") or {}
+        new = text(self.store, self.titles(), power, now, self.speed, self.moved)
         outcome = self.tg.edit(shown["message"], new) if shown.get("message") else "gone"
         if outcome == "retry":
-            return
+            return False
         message = shown.get("message")
         pinned = shown.get("pinned", False)
         if outcome == "gone":
             message, pinned = self.tg.send(new, silent=True), False
             if message is None:
-                return
+                return False
         if message and not pinned:
             pinned = self.tg.pin(message)
-        # Keep the rhythm; after a long gap start a new one.
-        last = shown.get("time", 0) + EVERY
-        self.store.set(
-            "report_shown",
-            {"message": message, "pinned": pinned, "time": last if now - last < EVERY else now},
-        )
+        self.store.set("report_shown", {"message": message, "pinned": pinned, "time": now})
+        return True
 
     def speed(self, name: str | None, games: int, now: float) -> float | None:
         """Games a second in this test, from the last half hour of reports."""

@@ -188,6 +188,7 @@ def describe(count: int) -> dict:
         "games": saved_games(),
         "left_all": left_all,
         "stopped": state.get("stopped"),
+        "failures": state.get("failures", 0),
     }
 
 
@@ -197,7 +198,7 @@ def say_what_we_play(store: Store) -> bool:
     before = read("laptop.json")
     after = {
         **before,
-        "threads": store.get("cool_threads", 1),
+        "threads": store.get("live_threads", store.get("cool_threads", 1)),
         "live_options": store.get("engine_options") or {},
     }
     if after == before or not path.parent.exists():

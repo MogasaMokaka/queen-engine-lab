@@ -165,3 +165,59 @@ def test_reasons_problems_and_time_left(world):
     store.alert("proven:x", "fine")
     said = nr.problems(store, 0)
     assert len(said) == 1 and "The processor reached 92 °C" in said[0]
+
+
+def test_a_failed_update_is_tried_again_after_a_minute(world, monkeypatch):
+    store, tg, report, _, _ = world
+    report.tick(T0)
+    tried = []
+
+    def broken(*_):
+        tried.append(1)
+        raise ImportError("a file was being changed")
+
+    monkeypatch.setattr(nr, "text", broken)
+    for t in range(290, 350, 3):  # the next one is due at T0 + 290
+        report.tick(T0 + t)
+    assert len(tried) == 1
+    monkeypatch.undo()
+    monkeypatch.setattr(nr, "battery", lambda _=None: (False, 99))
+    sent = len(tg.outbox)
+    report.tick(T0 + 351)
+    assert len(tg.outbox) == sent + 1 and store.get("report_shown")["time"] == T0 + 351
+    report.tick(T0 + 580)  # the old rhythm goes on
+    assert len(tg.outbox) == sent + 1
+    report.tick(T0 + 590)
+    assert len(tg.outbox) == sent + 2
+
+
+def test_the_rhythm_survives_a_restart_and_trouble_with_looking(world, monkeypatch):
+    store, tg, report, _, _ = world
+    report.tick(T0)
+    new = nr.NightReport(store, tg, lambda: TITLES)
+    monkeypatch.setattr(new, "watch", lambda *_: 1 / 0)
+    new.tick(T0 + 280)
+    assert len(tg.outbox) == 2
+    new.tick(T0 + 291)
+    assert [m for m, _ in tg.outbox][2:] == ["editMessageText"]
+
+
+def test_solved_problems_leave_the_list(world):
+    store, *_ = world
+    now = 2_000_000_000.0
+    keys = ("hot:1", "power:1", "stuck:1", "job:KD2", "crash:lab:5", "crash:telegram:5")
+    keys += ("stopped:2026-12-28 20:00:00 T_x", "cloud-problem:1", "cloud-stopped:1")
+    for key in keys:
+        store.alert(key, f"{key} happened")
+    made = store.open_alerts()[0]["created"]
+    beat(store, now, temperature=95.0, halted="resting")
+    store.set("cloud", {"failures": 1})
+    store.set("cloud_stopped", "2 runs failed")
+    old = {k for k in keys if not nr.solved(store, k, made, now, False, 0)}
+    assert old == set(keys) - {"crash:lab:5", "crash:telegram:5"}
+    beat(store, now, temperature=70.0)
+    store.set("cloud", {"failures": 0})
+    store.set("cloud_stopped", None)
+    store.set("jobs_done", {"KD2": 1, "T_x": 1})
+    assert nr.problems(store, 0, now, True, made + 5) == []
+    assert not nr.solved(store, "crash:telegram:5", now - 60, now, True, 0)  # too fresh to say

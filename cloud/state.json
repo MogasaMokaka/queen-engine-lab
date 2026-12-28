@@ -3,7 +3,7 @@
   "time": 1798477705.8680303,
   "games": 10
  },
- "failures": 2,
+ "failures": 0,
  "left": 30,
  "next": "Endgame tables with 3 to 5 pieces",
  "seconds": 1120.5833795070648,
@@ -78,5 +78,5 @@
    "why": "SystemExit: no games arrived"
   }
  ],
- "stopped": "2 runs in a row failed: SystemExit: no games arrived"
+ "stopped": null
 }

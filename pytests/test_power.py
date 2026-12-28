@@ -1,0 +1,100 @@
+"""Processor speed settings: what is skipped, what is chosen. Nothing is changed in Windows."""
+
+import json
+
+import pytest
+
+from bot.store import Store
+from lab import power, power_test, promote, sprt, worker
+
+
+def r(speed, average, hot=False):
+    return {"speed": speed, "average": average, "highest": average + 3, "too_hot": hot, "seconds": 600}
+
+
+def test_the_fastest_cool_one_is_chosen():
+    results = {
+        "boost on / 1": r(2_100_000, 80),
+        "2400 MHz / 4": r(4_000_000, 75),
+        "2800 MHz / 4": r(5_000_000, 82),
+        "3200 MHz / 4": r(6_000_000, 84),
+        "3600 MHz / 4": r(7_000_000, 70, hot=True),
+        "mild boost / 4": {"too_hot": True, "skipped": "mild boost / 3"},
+    }
+    assert power_test.best(results) == "2800 MHz / 4"
+    text = power_test.table(results)
+    assert "2800 MHz, 4: 5.00, 82 / 85" in text and "stopped, 73 °C" in text and "not tried" in text
+    assert power_test.best({"boost on / 1": r(1, 50)}) is None
+
+
+def test_what_must_be_hotter_is_not_tried():
+    results = {"2800 MHz / 3": r(1, 90, hot=True)}
+    assert power_test.hotter(results, "2800 MHz", 4) and power_test.hotter(results, "3600 MHz", 3)
+    for setting, n in (("2800 MHz", 2), ("2400 MHz", 4), ("mild boost", 4)):
+        assert not power_test.hotter(results, setting, n)
+
+
+@pytest.mark.parametrize(
+    ("verdict", "threads", "setting"), [("PASSED", 4, "2800 MHz"), ("UNDECIDED", 1, "boost on")]
+)
+def test_only_a_clear_win_changes_the_live_bot(tmp_path, monkeypatch, verdict, threads, setting):
+    used, asked = [], []
+    monkeypatch.setattr(power, "use", used.append)
+    monkeypatch.setattr(power_test, "Store", lambda: Store(tmp_path / "s.db"))
+    monkeypatch.setattr(promote, "Store", lambda: Store(tmp_path / "s.db"))
+    monkeypatch.setattr(power_test, "NOTE", tmp_path / "power.json")
+    row = {"verdict": verdict, "elo": 50.0, "margin": 20.0, "games": 100}
+    monkeypatch.setattr(sprt, "main", lambda args: asked.append(args) or row)
+    results = {"boost on / 1": r(2_000_000, 80), "2800 MHz / 1": r(1_600_000, 70), "2800 MHz / 4": r(5e6, 80)}
+    (tmp_path / "power.json").write_text(json.dumps({"results": results, "best": "2800 MHz / 4"}))
+    power_test.match()
+    assert asked[0][asked[0].index("--b-time") + 1] == "1.250"
+    assert used == ["2800 MHz", power.OFF] and promote.live_threads() == threads
+    s = Store(tmp_path / "s.db")
+    assert s.get("live_power") == setting
+    s.close()
+
+
+def test_the_old_side_can_have_more_time(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(sprt, "RESULTS", tmp_path)
+    monkeypatch.setattr(sprt, "frozen", lambda p: p)
+    monkeypatch.setattr(sprt, "options_for_tests", list)
+
+    def play(pgn, fens, sides, tc):
+        seen.append((sides, tc))
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(sprt, "play_chunk", play)
+    with pytest.raises(KeyboardInterrupt):
+        sprt.main(["x", "a.exe", "b.exe", "--tc", "3+0.03", "--b-time", "1.5", "--max", "10"])
+    sides, tc = seen[0]
+    half = sides.index("-engine", 1)
+    assert tc == "" and "tc=3+0.03" in sides[:half] and "tc=4.50+0.045" in sides[half:]
+
+
+def test_the_old_99_percent_limit_is_removed(monkeypatch):
+    values = {"PERFBOOSTMODE": 0, "PROCFREQMAX": 0, "PROCTHROTTLEMAX": 99}
+    monkeypatch.setattr(power, "value", values.get)
+
+    def powercfg(*args):
+        if args[0] == "/setacvalueindex":
+            values[args[3]] = int(args[4])
+        return ""
+
+    monkeypatch.setattr(power, "powercfg", powercfg)
+    assert power.use(power.OFF) and values["PROCTHROTTLEMAX"] == 100
+    assert not power.use(power.OFF)
+    assert power.use("2800 MHz") and power.current() == "2800 MHz"
+
+
+@pytest.mark.parametrize("blocked", [True, False])
+def test_without_the_owners_click_the_heat_test_is_left_out(tmp_path, monkeypatch, blocked):
+    s = Store(tmp_path / "s.db")
+    s.set("cloud_on", True)
+    monkeypatch.setattr(worker, "Store", lambda: s)
+    monkeypatch.setattr(power, "blocked", lambda setting: blocked)
+    names = [j.name for j in worker.Worker().pending()]
+    assert ("P_power" in names) != blocked and ("P_power_match" in names) != blocked
+    assert "T_threads_6" in names or "C_reserve" in names  # everything else goes on
+    s.close()

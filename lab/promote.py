@@ -106,9 +106,11 @@ def cloud_final(state: dict) -> dict | None:
     day = str(datetime.now(TZ).date())
     if PRACTICE or final.get("day") != day or final.get("failed"):
         return None
-    if set(final["waiting"]) != {w["name"] for w in state["waiting"]}:
+    # Thread tests may end on the laptop alone; the number of threads itself is compared below.
+    new = {w["name"] for w in state["waiting"]} ^ set(final["waiting"])
+    if any(not name.startswith("T_threads_") for name in new):
         return None
-    threads = min(state["live_options"].get("Threads", 1), most_threads())
+    threads = min(state["live_options"].get("Threads", 1), live_threads())
     if final["options"].get("Threads", 1) != threads:
         return None
     return {k: final[k] for k in ("elo", "margin", "games")}
@@ -118,6 +120,14 @@ def most_threads() -> int:
     """What the practice run in lab/live_heat.py allows. Not measured yet: one."""
     store = Store()
     most = store.get("cool_threads", 1)
+    store.close()
+    return most
+
+
+def live_threads() -> int:
+    """What the live bot may use: only what has beaten today's setup, see lab/power_test.py."""
+    store = Store()
+    most = store.get("live_threads", store.get("cool_threads", 1))
     store.close()
     return most
 
@@ -165,7 +175,7 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
         return "nothing new"
     if "Threads" in state["live_options"] and not PRACTICE:  # the laptop must stay cool
         live = state["live_options"]
-        state["live_options"] = {**live, "Threads": min(live["Threads"], most_threads())}
+        state["live_options"] = {**live, "Threads": min(live["Threads"], live_threads())}
     try_out(state["program"], {**state["live_options"], "Hash": 64})
     row = cloud_final(state) or (check(state, minutes, concurrency, games) if minutes else None)
     if row and row["elo"] <= 0:
