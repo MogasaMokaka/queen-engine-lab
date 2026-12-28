@@ -35,7 +35,9 @@ SECONDS = 20 if PRACTICE else 600
 WARM_UP = SECONDS // 10  # not counted in the average temperature
 AVERAGE = 82
 START = 60  # degrees before each measurement, so that all begin alike
-MATCH = "P_power_match"
+# At 3 seconds a game (P_power_match, 60 games) the fixed time that is kept back made the real
+# thinking times differ 2.4 times instead of 1.74, so that one does not count.
+MATCH, MATCH_CLOCK = "P_power_match_slow", "10+0.1"
 LAST_MINUTE = 4 * 60 + 30  # the owner: the morning must not wait for this match
 SIMULATED = "speed difference simulated"
 ORDER = ("mild boost", "2400 MHz", "2800 MHz", "3200 MHz", "3600 MHz")  # limits: cooler ones first
@@ -207,7 +209,7 @@ def match() -> None:
     more_time = today / same
     power.use(setting)
     try:
-        args = [MATCH, BASE, BASE, "--tc", "3+0.03", "--b-time", f"{more_time:.3f}", "--max", "1000"]
+        args = [MATCH, BASE, BASE, "--tc", MATCH_CLOCK, "--b-time", f"{more_time:.3f}", "--max", "1000"]
         args += ["--part", SIMULATED]
         row = sprt.main([*args, "--a", f"Threads={threads}", "Hash=64", "--b", "Threads=1", "Hash=64"])
     finally:
