@@ -1,0 +1,53 @@
+{
+ "setups": {
+  "check_threads_2": {
+   "new": [
+    "Threads=2",
+    "Hash=64"
+   ],
+   "live": [
+    "Threads=2"
+   ],
+   "title": "GitHub check: 2 threads instead of 1",
+   "part": "",
+   "gain": [
+    0,
+    12
+   ],
+   "max": 1500,
+   "tc": "3+0.03",
+   "openings": "varied.epd",
+   "seed": 1,
+   "a": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "Threads=2",
+    "Hash=64"
+   ],
+   "b": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "Threads=1",
+    "Hash=64"
+   ]
+  }
+ },
+ "tries": {
+  "check_threads_2": 1
+ },
+ "problems": [
+  {
+   "time": 1798476870.2720563,
+   "name": "check_threads_2",
+   "title": "GitHub check: 2 threads instead of 1",
+   "why": "SystemExit: no games arrived",
+   "skipped": false
+  }
+ ],
+ "left": 33,
+ "next": "GitHub check: 2 threads instead of 1",
+ "seconds": 95.96030163764954,
+ "updated": 1798476870.2720802
+}
