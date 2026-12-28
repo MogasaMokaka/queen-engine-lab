@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 25,
- "next": "King defence: learning the numbers",
- "seconds": 3055.7135457992554,
- "updated": 1798481112.9929123,
+ "left": 24,
+ "next": "King defence: numbers learned from Stockfish's scores",
+ "seconds": 3092.397734642029,
+ "updated": 1798481168.908877,
  "setups": {},
  "now": null,
  "check": {
@@ -49,6 +49,9 @@
   },
   "KD_labels": {
    "time": 1798481112.9928584
+  },
+  "KD_tune": {
+   "time": 1798481168.908858
   }
  },
  "problems": [

@@ -1,0 +1,49 @@
+34898 positions to fit, 8768 kept aside
+our scores fit best multiplied by 1.2
+round 1: error 0.024132
+round 2: error 0.023556
+round 3: error 0.023398
+round 4: error 0.023345
+round 5: error 0.023311
+round 6: error 0.023302
+round 7: error 0.023295
+round 8: error 0.023292
+round 9: error 0.023287
+round 10: error 0.023285
+round 11: error 0.023273
+round 12: error 0.023272
+round 13: error 0.023271
+round 14: error 0.023271
+round 15: error 0.023269
+round 16: error 0.023268
+round 17: error 0.023268
+round 18: error 0.023268
+round 19: error 0.023268
+round 20: error 0.023268
+round 21: error 0.023267
+round 22: error 0.023267
+round 23: error 0.023267
+round 24: error 0.023267
+fitted, king attacks: error 0.015456 -> 0.014283
+fitted, other positions: error 0.009162 -> 0.008984
+kept aside, king attacks: error 0.016509 -> 0.015121
+kept aside, other positions: error 0.008923 -> 0.008703
+KING_THREATS 0 -> 90
+KING_CENTRE 0 -> 51
+KING_DANGER 100 -> 90
+KING_DANGER_MOST 420 -> 184
+KING_BY_KNIGHT 30 -> 66
+KING_BY_BISHOP 30 -> 69
+KING_BY_ROOK 40 -> 85
+KING_BY_QUEEN 60 -> 67
+KING_ATTACKER 20 -> 23
+KING_HOLE 30 -> 16
+KING_HOLE_ALONE 6 -> 6
+KING_DEFENDER 0 -> 0
+WEAK_SQUARE 14 -> 24
+CHECK_KNIGHT 22 -> 90
+CHECK_BISHOP 14 -> 19
+CHECK_ROOK 26 -> 90
+CHECK_QUEEN 24 -> 67
+KING_THREATS_MOST 350 -> 198
+saved: the positions kept aside agree
