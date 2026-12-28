@@ -199,9 +199,10 @@ JOBS: list[Job] = [
     *network_round(1),
     # 4. Search, with our own versions of known ideas.
     *network_round(2),
-    *searching(),
     *network_round(3),
     *network_round(4),
+    *network_round(5),
+    *searching(),
     *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
     switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
@@ -211,6 +212,6 @@ JOBS: list[Job] = [
     switch("NO_GOING_BACK", "Endgame: no repeating when ahead", *ENDINGS),
     switch("HASH_FIFTY", "Endgame: respect the 50-move limit", *ENDINGS),
     # 6. More of the network, and every week again how strong we are.
-    *[job for n in range(5, ROUNDS + 1) for job in network_round(n)],
+    *[job for n in range(6, ROUNDS + 1) for job in network_round(n)],
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
 ]
