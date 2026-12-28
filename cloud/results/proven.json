@@ -18,7 +18,8 @@
   "P CHECK_BISHOP": 19,
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
-  "P KING_THREATS_MOST": 198
+  "P KING_THREATS_MOST": 198,
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-1.nn"
  },
  "live_options": {
   "Threads": 4,
@@ -40,7 +41,8 @@
   "P CHECK_BISHOP": 19,
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
-  "P KING_THREATS_MOST": 198
+  "P KING_THREATS_MOST": 198,
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-1.nn"
  },
  "waiting": [
   {
@@ -77,6 +79,15 @@
    "part": "",
    "elo": 26.1,
    "margin": 11.4,
+   "games": 2160
+  },
+  {
+   "name": "N_network_1",
+   "title": "Our own network, round 1",
+   "time": 1798484536.0692065,
+   "part": "",
+   "elo": 27.9,
+   "margin": 13.2,
    "games": 2160
   }
  ],
@@ -116,8 +127,17 @@
    "elo": 26.1,
    "margin": 11.4,
    "games": 2160
+  },
+  {
+   "name": "N_network_1",
+   "title": "Our own network, round 1",
+   "time": 1798484536.0692065,
+   "part": "",
+   "elo": 27.9,
+   "margin": 13.2,
+   "games": 2160
   }
  ],
- "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-efbb81363026.exe",
+ "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-60689ec37646.exe",
  "held": ""
 }
