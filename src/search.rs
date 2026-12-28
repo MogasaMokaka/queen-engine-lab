@@ -111,6 +111,8 @@ const HISTORY_MAX: i32 = 16_384;
 const ERRORS: usize = 1 << 14;
 const ERROR_UNIT: i32 = 256;
 const PAWN_PLACES: usize = 1 << 10;
+/// Most time for one move, looking for a mate where the tables already know the result.
+const SURE_MS: u64 = 1_000;
 /// From this score on we do not go back to earlier positions.
 const AHEAD: i32 = 120;
 
@@ -606,23 +608,14 @@ impl Ctx<'_> {
     }
 
     /// Alpha-beta. `ply` is the distance from the root position.
-    fn search(
-        &mut self,
-        b: &Board,
-        mut depth: i32,
-        mut alpha: i32,
-        mut beta: i32,
-        ply: usize,
-    ) -> i32 {
+    fn search(&mut self, b: &Board, depth: i32, alpha: i32, beta: i32, ply: usize) -> i32 {
         self.w.pv[ply].clear();
-        let pv_node = beta - alpha > 1;
-        let in_check = !b.checkers().is_empty();
         if ply > 0 {
             if insufficient_material(b) || self.is_repetition(b, ply) {
                 return 0;
             }
             if b.halfmove_clock() >= 100 {
-                return if in_check && !has_legal_move(b) {
+                return if !b.checkers().is_empty() && !has_legal_move(b) {
                     mated_in(ply)
                 } else {
                     0
@@ -631,8 +624,38 @@ impl Ctx<'_> {
             if self.w.tables
                 && let Some(result) = tb::probe(b)
             {
-                return result * (TABLE_WIN - ply as i32);
+                if result == 0 {
+                    return 0;
+                }
+                // Won means at least this much: there may be a mate, which counts more. Only
+                // where that could matter is it worth looking.
+                let sure = result * (TABLE_WIN - ply as i32);
+                if (result > 0 && sure >= beta) || (result < 0 && sure <= alpha) {
+                    return sure;
+                }
+                let score = self.deeper(b, depth, alpha, beta, ply);
+                return if result > 0 {
+                    score.max(sure)
+                } else {
+                    score.min(sure)
+                };
             }
+        }
+        self.deeper(b, depth, alpha, beta, ply)
+    }
+
+    /// The search itself, after everything that needs no search.
+    fn deeper(
+        &mut self,
+        b: &Board,
+        mut depth: i32,
+        mut alpha: i32,
+        mut beta: i32,
+        ply: usize,
+    ) -> i32 {
+        let pv_node = beta - alpha > 1;
+        let in_check = !b.checkers().is_empty();
+        if ply > 0 {
             alpha = alpha.max(mated_in(ply));
             beta = beta.min(MATE - ply as i32 - 1);
             if alpha >= beta {
@@ -1269,9 +1292,10 @@ pub fn go(
         w.nodes = 0;
         w.tables = tb::most() > 0 && exact.is_none();
         w.only.clear();
-        // Drawn: only moves that keep the draw, the search picks the hardest for the opponent.
+        // Drawn or won: only moves that keep it. The search picks the hardest for the opponent,
+        // or finds the mate.
         w.only
-            .extend(exact.iter().filter(|x| x.result == 0).flat_map(|x| &x.keep));
+            .extend(exact.iter().filter(|x| x.result >= 0).flat_map(|x| &x.keep));
         w.keys.clear();
         w.keys.extend_from_slice(history);
         w.keys.push(repetition_key(board));
@@ -1303,7 +1327,22 @@ pub fn go(
                 })
                 .expect("cannot start search thread");
         }
-        let result = lead(board, first, tt, sig, limits, print, exact.as_ref());
+        // Won or lost for certain. The tables know a move that makes progress; one that brings
+        // back a position of this game does not.
+        let sure = exact.as_ref().filter(|x| x.result != 0).map(|x| {
+            let new = |m: &&Move| {
+                let mut after = board.clone();
+                after.play_unchecked(**m);
+                !history.contains(&repetition_key(&after))
+            };
+            let mv = if x.result > 0 {
+                x.keep.iter().find(new).copied()
+            } else {
+                None
+            };
+            (mv.unwrap_or(x.best), x.result * TABLE_WIN)
+        });
+        let result = lead(board, first, tt, sig, limits, print, sure);
         sig.stop.store(true, Relaxed);
         result
     })
@@ -1316,7 +1355,7 @@ fn lead(
     sig: &Signals,
     limits: Limits,
     print: bool,
-    exact: Option<&tb::Root>,
+    sure: Option<(Move, i32)>,
 ) -> SearchResult {
     let mut legal = Vec::new();
     board.generate_moves(|m| {
@@ -1347,21 +1386,19 @@ fn lead(
         .depth
         .unwrap_or(MAX_PLY as i32 - 1)
         .clamp(1, MAX_PLY as i32 - 1);
+    let forced = legal.len() == 1;
     if !c.w.only.is_empty() {
         legal.clone_from(&c.w.only);
         out.best = legal.first().copied();
         leader = out.best;
     }
-    if let Some(x) = exact.filter(|x| x.result != 0) {
-        // Won or lost for certain: the tables know the move.
-        out.best = Some(x.best);
-        out.score = x.result * TABLE_WIN;
-        out.depth = 1;
-        line.push(x.best);
-        if print {
-            report(board, &out, &line, 0, tt, sig);
-        }
-    } else if !legal.is_empty() {
+    if let Some((mv, score)) = sure {
+        // This is the answer unless the search proves a mate, see below.
+        out.best = Some(mv);
+        out.score = score;
+        line.push(mv);
+    }
+    if !legal.is_empty() {
         for depth in 1..=max_depth {
             c.w.root_depth = depth;
             let score = c.aspirate(board, depth, guess);
@@ -1370,7 +1407,7 @@ fn lead(
                 break;
             }
             if c.stopped {
-                if depth > 1 && leader != Some(c.w.pv[0][0]) {
+                if sure.is_none() && depth > 1 && leader != Some(c.w.pv[0][0]) {
                     out.best = Some(c.w.pv[0][0]);
                     line.clone_from(&c.w.pv[0]);
                     if print {
@@ -1390,11 +1427,14 @@ fn lead(
             let fall = guess - score;
             guess = score;
             c.w.ahead = p::NO_GOING_BACK.on() && score >= AHEAD;
-            out.best = Some(choice);
-            out.score = score;
             out.depth = depth;
-            line.clone_from(&c.w.pv[0]);
-            if limits.style.level > 0 {
+            // Where the tables know the result, only a proven mate is better than their move.
+            if sure.is_none_or(|(_, s)| score.abs() >= MATE_BOUND && (score > 0) == (s > 0)) {
+                out.best = Some(choice);
+                out.score = score;
+                line.clone_from(&c.w.pv[0]);
+            }
+            if limits.style.level > 0 && sure.is_none() {
                 match c.prefer(board, depth, choice, score, preferred) {
                     Some(p) => {
                         out.best = Some(p.mv);
@@ -1422,7 +1462,11 @@ fn lead(
             }
             if let Some(b) = limits.budget {
                 let mate_found = score.abs() >= MATE_BOUND && depth > 2 * (MATE - score.abs());
-                if legal.len() == 1 || mate_found {
+                if forced || mate_found || (legal.len() == 1 && sure.is_none()) {
+                    break;
+                }
+                // The game is decided and a good move is known: no need to use much time.
+                if sure.is_some() && ms >= SURE_MS {
                     break;
                 }
                 // Settled moves get less time, falling scores get more.

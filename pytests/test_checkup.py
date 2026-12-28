@@ -33,7 +33,7 @@ def state(tmp_path, monkeypatch):
 
 
 def all_fine(monkeypatch):
-    for name in ("perft", "tactics", "speed", "try_out", "games"):
+    for name in ("perft", "tactics", "endgames", "speed", "try_out", "games"):
         monkeypatch.setattr(checkup, name, lambda *_: "fine")
     monkeypatch.setattr(checkup, "complaints", lambda *_: [])
 
@@ -116,3 +116,10 @@ def test_building_comes_before_the_match():
     names = [j.name for j in jobs.JOBS]
     assert names.index("P_power") < names.index("P_build") < names.index("P_power_match")
     assert jobs.on_laptop("P_build")
+
+
+def test_the_lists_hold_enough_possible_positions():
+    text = (checkup.ROOT / "tests" / "data" / "short_mates.txt").read_text(encoding="utf-8")
+    boards = [chess.Board(x.split(";")[0]) for x in text.splitlines() if not x.startswith("#")]
+    assert all(b.is_valid() for b in boards) and all(chess.Board(f).is_valid() for f in checkup.WON)
+    assert sum(3 <= len(b.piece_map()) <= 5 for b in boards) >= 20

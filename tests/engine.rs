@@ -72,6 +72,18 @@ fn mate_in_three() {
 }
 
 #[test]
+fn short_mates_with_few_pieces() {
+    let all = include_str!("data/short_mates.txt");
+    let lines: Vec<_> = all.lines().filter(|x| !x.starts_with('#')).collect();
+    assert!(lines.len() >= 27);
+    for (fen, moves) in lines.iter().filter_map(|x| x.split_once(';')) {
+        let wanted = MATE - (2 * moves.parse::<i32>().unwrap() - 1);
+        // Deeper until the shortest one is found, as in a game.
+        assert!((4..=14).any(|d| best(fen, d).1 == wanted), "{fen}");
+    }
+}
+
+#[test]
 fn tactics_queen_sacrifice_g6() {
     finds(
         "2rr3k/pp3pp1/1nnqbN1p/3pN3/2pP4/2P3Q1/PPB4P/R4RK1 w - - 0 1",

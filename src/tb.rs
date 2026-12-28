@@ -109,7 +109,7 @@ pub struct Root {
     pub result: i32,
     /// The move that makes progress soonest when winning, or resists longest when losing.
     pub best: Move,
-    /// Every move that keeps the result.
+    /// Every move that keeps the result, the quickest progress first.
     pub keep: Vec<Move>,
 }
 
@@ -151,14 +151,15 @@ pub fn root(b: &Board) -> Option<Root> {
             to: Square::index(r.to_square.into()),
             promotion,
         };
-        b.is_legal(mv).then_some((mv, sign(r.wdl)))
+        b.is_legal(mv).then_some((mv, sign(r.wdl), r.dtz))
     };
-    let (best, result) = read(&found.root)?;
-    let keep = found.moves[..found.num_moves]
+    let (best, result, _) = read(&found.root)?;
+    let mut keep: Vec<_> = found.moves[..found.num_moves]
         .iter()
         .filter_map(read)
-        .filter(|&(_, w)| w >= result)
-        .map(|(m, _)| m)
+        .filter(|&(_, w, _)| w >= result)
         .collect();
+    keep.sort_by_key(|&(m, _, moves)| (m != best, moves));
+    let keep = keep.into_iter().map(|(m, _, _)| m).collect();
     Some(Root { result, best, keep })
 }

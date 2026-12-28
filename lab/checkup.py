@@ -36,7 +36,6 @@ NOTE = RESULTS / "checkup.json"
 SAME_MOVES = 860754  # positions in the fixed search with every new idea off
 MOST_PERFT = 200_000_000
 SLOWEST, SLOWEST_NETWORK = 0.90, 0.60  # of the live version's speed; of our own without the network
-IN_TABLES = 5  # pieces
 BAD = ("loses on time", "disconnect", "illegal", "stall", "crash")
 
 
@@ -53,6 +52,13 @@ def source_id() -> str:
         whole.update(p.relative_to(ROOT).as_posix().encode() + b"\0")
         whole.update(p.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return whole.hexdigest()[:16]
+
+
+def checks_id() -> str:
+    """Another answer is needed when the checks themselves change."""
+    files = [Path(__file__), *(ROOT / "tests" / x for x in ("engine.rs", "perft.rs", "data/short_mates.txt"))]
+    text = b"".join(p.read_bytes().replace(b"\r\n", b"\n") for p in files)
+    return hashlib.sha256(text).hexdigest()[:16]
 
 
 def network_id(options: dict) -> str:
@@ -97,41 +103,75 @@ def perft(program: str) -> str:
 
 
 def mates_on_the_board(engine: chess.engine.SimpleEngine, board: chess.Board, moves: int) -> bool:
-    """With endgame tables the engine says "won" instead of "mate in 2", so it has to show it."""
+    """Seeing the mate is not enough, it has to be played too."""
     game = object()
     for _ in range(2 * moves - 1):
-        board.push(engine.play(board, chess.engine.Limit(time=0.5), game=game).move)
+        board.push(engine.play(board, chess.engine.Limit(time=0.3), game=game).move)
         if board.is_game_over():
             break
     return board.is_checkmate()
 
 
 def tactics(program: str, options: dict) -> str:
-    """The positions of tests/engine.rs, with everything on that will be on in live games."""
+    """The positions of tests/engine.rs and tests/data/short_mates.txt, with everything on that
+    will be on in live games. Every mate must be announced with the right number of moves."""
     text = (ROOT / "tests" / "engine.rs").read_text(encoding="utf-8")
     mates = re.findall(r'mates_in\(\s*"([^"]+)",\s*(\d+),?\s*\)', text)
     moves = re.findall(r'finds\(\s*"([^"]+)",\s*"(\w+)",?\s*\)', text)
-    if len(mates) < 6 or len(moves) < 6:
+    short = (ROOT / "tests" / "data" / "short_mates.txt").read_text(encoding="utf-8").splitlines()
+    short = [x.split(";") for x in short if x and not x.startswith("#")]
+    if len(mates) < 6 or len(moves) < 6 or len(short) < 27:
         raise RuntimeError("the tactical positions were not found")
     wrong = []
     with chess.engine.SimpleEngine.popen_uci(program, timeout=60) as engine:
         engine.configure({"QueenStyle": 0, "OwnBook": False, **options})
-        for fen, n in mates:
-            board = chess.Board(fen)
-            if "Syzygy Path" in options and len(board.piece_map()) <= IN_TABLES:
-                if not mates_on_the_board(engine, board, int(n)):
-                    wrong.append(f"no mate in {n} on the board: {fen}")
-                continue
+        for fen, n in [*mates, *short]:
             info = engine.analyse(chess.Board(fen), chess.engine.Limit(time=3), game=object())
             if info["score"].relative.mate() != int(n):
                 wrong.append(f"mate in {n} not seen: {fen}")
+        for fen, n in short:
+            if not mates_on_the_board(engine, chess.Board(fen), int(n)):
+                wrong.append(f"mate in {n} not played: {fen}")
         for fen, move in moves:
             got = engine.play(chess.Board(fen), chess.engine.Limit(time=3), game=object()).move
             if got.uci() != move:
                 wrong.append(f"{got} instead of {move}: {fen}")
     if wrong:
-        raise RuntimeError("; ".join(wrong))
-    return f"{len(mates)} mates and {len(moves)} tactics solved"
+        raise RuntimeError(f"{len(wrong)} wrong: " + "; ".join(wrong))
+    return f"{len(mates)} + {len(short)} mates and {len(moves)} tactics solved"
+
+
+# Won with 3 to 6 pieces, White or Black. The engine plays both sides, with its real clock habits.
+WON = (
+    "8/8/3k4/8/8/2Q1K3/8/8 w - - 0 1",
+    "8/8/3k4/8/8/2R1K3/8/8 w - - 0 1",
+    "8/8/3k4/8/8/2B1KB2/8/8 w - - 0 1",
+    "8/8/3k4/8/8/2B1KN2/8/8 w - - 0 1",
+    "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1",
+    "8/8/8/3qk3/8/8/3R4/3K4 b - - 0 1",
+    "1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1",
+    "8/8/8/4k3/8/8/PPP5/2K5 w - - 0 1",
+    "8/5pk1/8/8/8/1Q6/5PK1/8 w - - 0 1",
+    "4k3/8/8/8/8/8/3RPP2/4K3 w - - 0 1",
+)
+
+
+def endgames(program: str, options: dict) -> str:
+    """Won endgames must end in mate: no going round in circles, no draw."""
+    most = 0
+    with chess.engine.SimpleEngine.popen_uci(program, timeout=60) as engine:
+        engine.configure({"QueenStyle": 0, "OwnBook": False, **options})
+        for fen in WON:
+            board, game = chess.Board(fen), object()
+            if not board.is_valid():
+                raise RuntimeError(f"impossible position in the list: {fen}")
+            while not board.is_game_over(claim_draw=True) and board.ply() < 240:
+                board.push(engine.play(board, chess.engine.Limit(time=0.05), game=game).move)
+            winner = chess.WHITE if " w " in fen else chess.BLACK
+            if not board.is_checkmate() or board.turn == winner:
+                raise RuntimeError(f"not won: {fen}, {board.result(claim_draw=True)} after {board.ply()}")
+            most = max(most, board.ply())
+    return f"{len(WON)} won endgames all ended in mate, the longest after {most // 2 + 1} moves"
 
 
 def speed(program: str, options: dict, live: Path) -> str:
@@ -208,11 +248,12 @@ def run(state: dict) -> dict:
         "network and options": loads,
         "perft": lambda: perft(program),
         "tactics": lambda: tactics(program, {**options, "Hash": 64}),
+        "won endgames": lambda: endgames(program, {**options, "Hash": 64}),
         "speed": lambda: speed(program, options, live),
         "trial game": trial,
         "20 fast games": lambda: games(program, options, live, live_options),
     }
-    note = {"what": what, "time": time.time(), "results": {}, "ok": False, "why": ""}
+    note = {"what": what, "checks": checks_id(), "time": time.time(), "results": {}, "ok": False, "why": ""}
     for name, step in steps.items():
         try:
             note["results"][name] = "PASS: " + step()
@@ -230,7 +271,7 @@ def run(state: dict) -> dict:
 def problem(state: dict) -> str:
     """Empty when exactly this version has passed. Checks it now if it was not checked yet."""
     note = json.loads(NOTE.read_text(encoding="utf-8")) if NOTE.exists() else {}
-    if note.get("what") != identity(state) or not note.get("ok"):
+    if note.get("checks") != checks_id() or note.get("what") != identity(state) or not note.get("ok"):
         note = run(state)
     return note["why"]
 
