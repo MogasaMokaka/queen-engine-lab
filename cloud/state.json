@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 37,
- "next": "Our own network, round 5",
- "seconds": 21816.923127412796,
- "updated": 1798500512.6272423,
+ "left": 36,
+ "next": "Our own network, round 6: playing training games",
+ "seconds": 21992.10903263092,
+ "updated": 1798500710.400651,
  "setups": {
   "S_capture_history": {
    "new": [
@@ -187,6 +187,9 @@
   },
   "nn_train_5": {
    "time": 1798500512.6272166
+  },
+  "N_network_5": {
+   "time": 1798500710.4006073
   }
  },
  "problems": [
@@ -273,6 +276,12 @@
   "N_network_4": {
    "new": [
     "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-4.nn"
+   ],
+   "live": null
+  },
+  "N_network_5": {
+   "new": [
+    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-5.nn"
    ],
    "live": null
   }
