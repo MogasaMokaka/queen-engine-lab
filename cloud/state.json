@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 28,
  "next": "King defence: comparing us with Stockfish",
- "seconds": 2121.914090156555,
- "updated": 1798480111.3674521,
+ "seconds": 2295.360490322113,
+ "updated": 1798480299.2435126,
  "setups": {
   "S_qs_hash": {
    "new": [
@@ -42,20 +42,20 @@
  "now": {
   "name": "S_qs_hash",
   "title": "Search: stored move first in captures",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   323,
-   455,
-   302,
-   6.8,
-   15.2
+   664,
+   902,
+   594,
+   11.3,
+   10.8
   ],
   "note": {
-   "evidence": 0.15,
+   "evidence": 2.07,
    "bound": 2.94
   },
-  "games_a_second": 4.123779880152571
+  "games_a_second": 6.226716448562732
  },
  "check": {
   "agrees": true,
