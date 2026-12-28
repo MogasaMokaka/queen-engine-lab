@@ -1,7 +1,10 @@
 {
- "options": {},
+ "options": {
+  "Syzygy Path": "/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz"
+ },
  "live_options": {
-  "Threads": 4
+  "Threads": 4,
+  "Syzygy Path": "/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz"
  },
  "waiting": [
   {
@@ -21,6 +24,15 @@
    "elo": 129.4,
    "margin": 45.4,
    "games": 160
+  },
+  {
+   "name": "Y_tables",
+   "title": "Endgame tables with 3 to 5 pieces",
+   "time": 1798479535.3273969,
+   "part": "endgames only",
+   "elo": 16.1,
+   "margin": 7.6,
+   "games": 1080
   }
  ],
  "history": [
@@ -41,8 +53,17 @@
    "elo": 129.4,
    "margin": 45.4,
    "games": 160
+  },
+  {
+   "name": "Y_tables",
+   "title": "Endgame tables with 3 to 5 pieces",
+   "time": 1798479535.3273969,
+   "part": "endgames only",
+   "elo": 16.1,
+   "margin": 7.6,
+   "games": 1080
   }
  ],
- "program": "base-5.exe",
+ "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-efbb81363026.exe",
  "held": ""
 }

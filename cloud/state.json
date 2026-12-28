@@ -4,39 +4,11 @@
   "games": 10
  },
  "failures": 0,
- "left": 30,
- "next": "Endgame tables with 3 to 5 pieces",
- "seconds": 1120.5833795070648,
- "updated": 1798478878.8406577,
- "setups": {
-  "Y_tables": {
-   "new": [
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz"
-   ],
-   "live": null,
-   "title": "Endgame tables with 3 to 5 pieces",
-   "part": "endgames only",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "endings.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false"
-   ]
-  }
- },
+ "left": 29,
+ "next": "Search: no extra move after every check",
+ "seconds": 1581.3852636814117,
+ "updated": 1798479535.3280258,
+ "setups": {},
  "now": null,
  "check": {
   "agrees": true,
@@ -62,6 +34,9 @@
   },
   "H_hash_4x": {
    "time": 1798478783.2733817
+  },
+  "Y_tables": {
+   "time": 1798479535.3279996
   }
  },
  "problems": [
@@ -78,5 +53,13 @@
    "why": "SystemExit: no games arrived"
   }
  ],
- "stopped": null
+ "stopped": null,
+ "passed": {
+  "Y_tables": {
+   "new": [
+    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz"
+   ],
+   "live": null
+  }
+ }
 }
