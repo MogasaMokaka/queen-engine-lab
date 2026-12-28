@@ -8,7 +8,7 @@ import pytest
 from bot import github
 from bot.settings import TZ
 from bot.store import Store
-from lab import cloud, jobs, promote, sprt
+from lab import checkup, cloud, jobs, promote, sprt
 
 
 def chunk(folder, number, results):
@@ -156,7 +156,13 @@ def test_final_match_uses_what_the_laptop_can_cool(there, monkeypatch):
     s = Store(there / "s.db")
     s.set("cool_threads", 3)
     monkeypatch.setattr(promote, "Store", lambda: Store(there / "s.db"))
+    assert promote.cloud_final(state) is None  # not known which source this laptop's program is from
+    state |= {"program": "x.exe", "built": {"program": "x.exe", "source": checkup.source_id()}}
     assert promote.cloud_final(state)["games"] == 600
+    other = {**state, "live_options": {**state["live_options"], "P SINGULAR": 1}}
+    assert promote.cloud_final(other) is None  # played with other numbers
+    other = {**state, "built": {"program": "x.exe", "source": "older"}}
+    assert promote.cloud_final(other) is None
     s.set("cool_threads", 2)  # measured again since: that match does not count
     assert promote.cloud_final(state) is None
     s.close()

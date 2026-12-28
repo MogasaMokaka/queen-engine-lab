@@ -12,18 +12,22 @@ never on in the match: its advantage is simulated, and every result says so.
 
 import argparse
 import json
+import os
+import subprocess
+import threading
 import time
+from datetime import datetime
 
 import chess
 import chess.engine
 
 from bot.power import normal_priority, use_cores
-from bot.settings import LIVE_CORES
+from bot.settings import LIVE_CORES, PLAY_FROM, TZ
 from bot.store import Store
 from lab import power, sprt
 from lab.heat import STOP, Thermometer
 from lab.jobs import BASE
-from lab.match import PRACTICE, RESULTS, openings, save
+from lab.match import PRACTICE, RESULTS, openings, save, summarise
 from lab.safe import write_text
 
 NOTE = RESULTS / "power.json"
@@ -32,6 +36,7 @@ WARM_UP = SECONDS // 10  # not counted in the average temperature
 AVERAGE = 82
 START = 60  # degrees before each measurement, so that all begin alike
 MATCH = "P_power_match"
+LAST_MINUTE = 4 * 60 + 30  # the owner: the morning must not wait for this match
 SIMULATED = "speed difference simulated"
 ORDER = ("mild boost", "2400 MHz", "2800 MHz", "3200 MHz", "3600 MHz")  # limits: cooler ones first
 
@@ -161,11 +166,42 @@ def measure_all() -> None:
     )
 
 
+def seconds_left() -> float:
+    """Until 04:30, when the match must end. Nothing between 04:30 and the start of play."""
+    t = datetime.now(TZ)
+    minute = t.hour * 60 + t.minute
+    if LAST_MINUTE <= minute < PLAY_FROM * 60:
+        return 0
+    return ((LAST_MINUTE - minute) % (24 * 60)) * 60 - t.second
+
+
+def stopped_early(store: Store) -> None:
+    """Out of time: the games stay, and so does the safe setting of now."""
+    files = sorted((RESULTS / "pgn" / MATCH).glob("chunk_*.pgn"))
+    text = "no pair of games was finished"
+    if files:
+        row = summarise(MATCH, files)
+        title = "Laptop: best setting against today's, stopped at 04:30"
+        save(row | {"verdict": "UNDECIDED", "title": title, "part": SIMULATED})
+        text = (
+            f"{row['elo']:+.0f} ± {row['margin']:.0f} Elo in {row['games']} games, SIMULATED speed difference"
+        )
+    store.alert("power-match", f"⚡ The match of the best processor setting was stopped at 04:30: {text}.")
+
+
 def match() -> None:
     note = json.loads(NOTE.read_text(encoding="utf-8"))
     results, chosen, store = note["results"], note["best"], Store()
     if not chosen:
         return
+    left = seconds_left()
+    if left <= 0:
+        return stopped_early(store)
+    # The worker then starts this again, which ends at once in the lines above.
+    end = ["taskkill", "/PID", str(os.getpid()), "/T", "/F"]
+    clock = threading.Timer(left, lambda: subprocess.run(end, capture_output=True))
+    clock.daemon = True
+    clock.start()
     setting, threads = chosen.rsplit(" / ", 1)
     today, same = results[f"{power.ON} / 1"]["speed"], results[f"{setting} / 1"]["speed"]
     more_time = today / same

@@ -75,7 +75,8 @@ def test_the_next_version_respects_the_measured_heat(tmp_path, monkeypatch, allo
     monkeypatch.setattr(promote, "Store", lambda: Store(tmp_path / "s.db"))
     monkeypatch.setattr(promote, "LIVE", tmp_path)
     monkeypatch.setattr(promote, "FILE", tmp_path / "proven.json")
-    monkeypatch.setattr(promote, "try_out", lambda *_: None)
+    monkeypatch.setattr(promote, "examine", lambda _: "")
+    monkeypatch.setattr(promote, "check", lambda *_: {"elo": 9.0, "margin": 1.0, "games": 2})
     (tmp_path / "v2.exe").write_text("")
     (tmp_path / "new.exe").write_text("")
     note = {"name": "T", "title": "Threads", "elo": 9, "margin": 1, "games": 2}
@@ -84,7 +85,7 @@ def test_the_next_version_respects_the_measured_heat(tmp_path, monkeypatch, allo
     s = Store(tmp_path / "s.db")
     if allowed:
         s.set("cool_threads", allowed)
-    promote.release(0, 1)
+    promote.release(40, 1)
     assert s.get("next_engine")["options"]["Threads"] == live
     s.close()
 

@@ -51,7 +51,7 @@ def versus(name: str, title: str, tc: str, cap: int, *more: str, games: int = 40
 
 BASE = "../queen-tools/builds/base-5.exe"
 # These need this laptop: its heat, its eight cores, its clock on Lichess. All others can run on GitHub.
-LAPTOP = ("T_threads_", "C_", "live_heat", "P_power")
+LAPTOP = ("T_threads_", "C_", "live_heat", "P_power", "P_build")
 REPORT = RESULTS / "king_defence" / "report.json"
 TABLES = ";".join((TOOLS / "syzygy" / k).as_posix() for k in ("wdl", "dtz"))
 ROUNDS = 5
@@ -97,6 +97,8 @@ def quick_gains() -> list[Job]:
         Job("live_heat", "Practice run: temperature of the live bot", "lab.live_heat", parallel=False),
         # The best processor speed and number of threads, then against today's live setup.
         Job("P_power", "Laptop: speed and heat of each setting", "lab.power_test", ["measure"]),
+        # Before the match, so that it is played by the engine that may go live.
+        Job("P_build", "Laptop: building and checking the new version", "lab.checkup", ["--build"], 0, False),
         Job("P_power_match", "Laptop: best setting against today's", "lab.power_test", ["match"]),
         switch("BUCKETS", "Hash table: four places for each position"),
         sprt("H_hash_4x", "Four times the hash table", ["Hash=4"], "--b", "Hash=1", "--live", "Hash=512"),

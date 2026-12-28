@@ -147,6 +147,8 @@ def sprt_setup(job: jobs.Job) -> dict | None:
 
 def final_setup() -> dict:
     """Everything proven together against the live version, as the laptop would play it."""
+    from lab import checkup
+
     laptop, state = read(LAPTOP), promote.read()
     new, old = dict(state["live_options"]), laptop.get("live_options", {})
     if "Threads" in new:  # never more than the laptop can cool
@@ -163,6 +165,8 @@ def final_setup() -> dict:
         "seed": 100 + int(today().replace("-", "")) % 1000,
         "a": side(new),
         "b": side(old),
+        "source": checkup.source_id(),
+        "network": checkup.network_id(new),
         "options": new,
         "waiting": [w["name"] for w in state["waiting"]],
     }
@@ -475,6 +479,7 @@ def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
         row = summarise(name, files) | {"title": "Final match", "time": round(time.time())}
         save(row)
         final = {"day": today(), "time": time.time(), "options": plan["options"], "waiting": plan["waiting"]}
+        final |= {k: plan.get(k, "") for k in ("source", "network")}
         final |= {k: row[k] for k in ("elo", "margin", "games", "wins", "draws", "losses")}
         write_text(FINAL, json.dumps(final, indent=1))
         state.pop("final_setup", None)

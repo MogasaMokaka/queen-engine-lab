@@ -47,7 +47,7 @@ def lab(tmp_path, monkeypatch):
     monkeypatch.setattr(promote, "LIVE", tmp_path)
     monkeypatch.setattr(supervisor, "LIVE", tmp_path)
     monkeypatch.setattr(promote, "Store", lambda: Store(store))
-    monkeypatch.setattr(promote, "try_out", lambda *_: None)
+    monkeypatch.setattr(promote, "examine", lambda _: "")
     monkeypatch.setattr(promote, "biggest", lambda: "saw the attack too late")
     return tmp_path
 
@@ -87,14 +87,17 @@ def test_proven_changes_become_one_new_version(lab, monkeypatch):
     store.close()
 
 
-def test_a_live_version_keeps_its_own_network_and_the_newest_build(lab):
+def test_a_live_version_keeps_its_own_network_and_the_newest_build(lab, monkeypatch):
     network = lab / "somewhere" / "network-2.nn"
     network.parent.mkdir()
     network.write_bytes(b"numbers")
     row = {"elo": 186.0, "margin": 20.0, "games": 1080}
     promote.passed("n", "Our own network", lab / "old.exe", [f"Network File={network}"], row)
     promote.rebuilt(lab / "new.exe")
-    promote.release(0, 1)
+    assert "Not live" in promote.release(0, 1)  # nobody saw it win
+    promote.rebuilt(lab / "new.exe")
+    monkeypatch.setattr(promote, "check", lambda *_: {"elo": 99.0, "margin": 9.0, "games": 600})
+    promote.release(40, 1)
     store = Store(lab / "x.db")
     note = store.get("next_engine")
     store.close()

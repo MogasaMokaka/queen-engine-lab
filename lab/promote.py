@@ -29,7 +29,6 @@ from lab.match import (
     save,
     summarise,
 )
-from lab.release import try_out
 from lab.safe import write_text
 
 FILE = RESULTS / "proven.json"
@@ -94,10 +93,12 @@ def passed(
     return True
 
 
-def rebuilt(program: Path) -> None:
-    """The same source, built again: what goes live is this file from now on."""
+def rebuilt(program: Path, source: str = "") -> None:
+    """The engine was built again: what goes live is this file from now on."""
     state = read()
     state["program"] = str(program)
+    state["built"] = {"program": str(program), "source": source}  # see lab/checkup.py
+    state["held"] = ""
     write_text(FILE, json.dumps(state, indent=1))
 
 
@@ -128,10 +129,39 @@ def cloud_final(state: dict) -> dict | None:
     new = {w["name"] for w in state["waiting"]} ^ set(final["waiting"])
     if any(not name.startswith("T_threads_") for name in new):
         return None
+    if not same_version(final, state):
+        return None
     threads = min(state["live_options"].get("Threads", 1), live_threads())
     if final["options"].get("Threads", 1) != threads:
         return None
     return {k: final[k] for k in ("elo", "margin", "games")}
+
+
+def same_version(final: dict, state: dict) -> bool:
+    """The same engine source, the same network and the same numbers as on this laptop."""
+    from lab import checkup
+
+    here = checkup.identity(state)
+
+    def numbers(options: dict) -> dict:
+        return {k: v for k, v in options.items() if k.startswith("P ")}
+
+    return (
+        bool(here["source"])
+        and final.get("source") == here["source"]
+        and final.get("network") == here["network"]
+        and numbers(final["options"]) == numbers(here["options"])
+    )
+
+
+def examine(state: dict) -> str:
+    """What is wrong with the program that would go live, if anything."""
+    from lab import checkup
+
+    try:
+        return checkup.problem(state)
+    except Exception as e:
+        return f"{type(e).__name__}: {e}"
 
 
 def most_threads() -> int:
@@ -194,9 +224,12 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
     if "Threads" in state["live_options"] and not PRACTICE:  # the laptop must stay cool
         live = state["live_options"]
         state["live_options"] = {**live, "Threads": min(live["Threads"], live_threads())}
-    try_out(state["program"], {**state["live_options"], "Hash": 64})
+    if wrong := examine(state):
+        state["held"] = f"Not live, the version of before stays: a check failed. {wrong[:300]}"
+        write_text(FILE, json.dumps(state, indent=1))
+        return state["held"]
     row = cloud_final(state) or (check(state, minutes, concurrency, games) if minutes else None)
-    if minutes and (row is None or row["elo"] <= row["margin"]):  # the owner: live only if it wins
+    if row is None or row["elo"] <= row["margin"]:  # the owner: live only if it wins
         text = "Not live: the final match could not be played."
         if row:
             result = f"{row['elo']:+.0f} ± {row['margin']:.0f} Elo in {row['games']} games"
