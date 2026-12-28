@@ -4,95 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 23,
+ "left": 22,
  "next": "King defence: castle in time",
- "seconds": 3608.0131661891937,
- "updated": 1798481739.5306172,
- "setups": {
-  "K_king_care": {
-   "new": [
-    "P KING_CARE=1"
-   ],
-   "live": null,
-   "title": "King defence: no skipped moves under attack",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "P KING_CARE=1"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198"
-   ]
-  }
- },
- "now": {
-  "name": "K_king_care",
-  "title": "King defence: no skipped moves under attack",
-  "games": 1080,
-  "most": 3000,
-  "score": [
-   331,
-   421,
-   328,
-   1.0,
-   16.5
-  ],
-  "note": {
-   "evidence": -0.85,
-   "bound": 2.94
-  },
-  "games_a_second": 6.452571531151826
- },
+ "seconds": 3792.117715358734,
+ "updated": 1798481946.8902917,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -138,6 +55,9 @@
   },
   "K_king_tuned": {
    "time": 1798481551.1054869
+  },
+  "K_king_care": {
+   "time": 1798481946.890267
   }
  },
  "problems": [
