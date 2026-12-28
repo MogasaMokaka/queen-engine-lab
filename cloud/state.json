@@ -63,7 +63,7 @@
  },
  "tries": {
   "check_threads_2": 3,
-  "S_buckets": 2
+  "S_buckets": 3
  },
  "problems": [
   {
@@ -100,16 +100,27 @@
    "title": "Hash table: four places for each position",
    "why": "SystemExit: no games arrived",
    "skipped": false
+  },
+  {
+   "time": 1798477168.7898557,
+   "name": "S_buckets",
+   "title": "Hash table: four places for each position",
+   "why": "SystemExit: no games arrived",
+   "skipped": true
   }
  ],
- "left": 32,
- "next": "Hash table: four places for each position",
- "seconds": 272.67537665367126,
- "updated": 1798477110.6647964,
+ "left": 31,
+ "next": "Four times the hash table",
+ "seconds": 315.40565156936646,
+ "updated": 1798477168.7898831,
  "now": null,
  "done": {
   "check_threads_2": {
    "time": 1798476990.194267,
+   "failed": "SystemExit: no games arrived"
+  },
+  "S_buckets": {
+   "time": 1798477168.7898602,
    "failed": "SystemExit: no games arrived"
   }
  }
