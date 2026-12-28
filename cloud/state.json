@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 27,
- "next": "King defence: comparing us with Stockfish",
- "seconds": 2475.516288280487,
- "updated": 1798480496.616219,
+ "left": 26,
+ "next": "King defence: Stockfish scores our positions",
+ "seconds": 2960.0448191165924,
+ "updated": 1798481000.963076,
  "setups": {},
  "now": null,
  "check": {
@@ -43,6 +43,9 @@
   },
   "S_qs_hash": {
    "time": 1798480496.6161897
+  },
+  "KD_study": {
+   "time": 1798481000.9630342
   }
  },
  "problems": [
