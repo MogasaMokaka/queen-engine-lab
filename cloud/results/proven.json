@@ -19,7 +19,8 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-1.nn"
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-1.nn",
+  "P SINGULAR": 1
  },
  "live_options": {
   "Threads": 4,
@@ -42,7 +43,8 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-1.nn"
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-1.nn",
+  "P SINGULAR": 1
  },
  "waiting": [
   {
@@ -88,6 +90,15 @@
    "part": "",
    "elo": 27.9,
    "margin": 13.2,
+   "games": 2160
+  },
+  {
+   "name": "S_singular",
+   "title": "Search: look deeper at the only good move",
+   "time": 1798484938.5984578,
+   "part": "",
+   "elo": 27.4,
+   "margin": 11.4,
    "games": 2160
   }
  ],
@@ -135,6 +146,15 @@
    "part": "",
    "elo": 27.9,
    "margin": 13.2,
+   "games": 2160
+  },
+  {
+   "name": "S_singular",
+   "title": "Search: look deeper at the only good move",
+   "time": 1798484938.5984578,
+   "part": "",
+   "elo": 27.4,
+   "margin": 11.4,
    "games": 2160
   }
  ],
