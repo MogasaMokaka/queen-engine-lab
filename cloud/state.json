@@ -5,11 +5,56 @@
  },
  "failures": 0,
  "left": 32,
- "next": "Hash table: four places for each position",
- "seconds": 272.5572040081024,
- "updated": 1798477902.3088715,
- "setups": {},
- "now": null,
+ "next": "Four times the hash table",
+ "seconds": 429.5466773509979,
+ "updated": 1798478085.3483434,
+ "setups": {
+  "S_buckets": {
+   "new": [
+    "P BUCKETS=1"
+   ],
+   "live": null,
+   "title": "Hash table: four places for each position",
+   "part": "",
+   "gain": [
+    0,
+    12
+   ],
+   "max": 3000,
+   "tc": "2+0.02",
+   "openings": "varied.epd",
+   "seed": 1,
+   "a": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "P BUCKETS=1"
+   ],
+   "b": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false"
+   ]
+  }
+ },
+ "now": {
+  "name": "S_buckets",
+  "title": "Hash table: four places for each position",
+  "games": 1080,
+  "most": 3000,
+  "score": [
+   307,
+   455,
+   318,
+   -3.5,
+   14.8
+  ],
+  "note": {
+   "evidence": -2.01,
+   "bound": 2.94
+  },
+  "games_a_second": 6.87944883643029
+ },
  "check": {
   "agrees": true,
   "laptop": {
