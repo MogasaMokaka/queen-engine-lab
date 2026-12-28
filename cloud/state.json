@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 37,
- "next": "Our own network, round 4, twice as wide",
- "seconds": 18438.90893650055,
- "updated": 1798497045.2504034,
+ "left": 36,
+ "next": "Our own network, round 5: playing training games",
+ "seconds": 18599.90234684944,
+ "updated": 1798497231.0782669,
  "setups": {
   "S_capture_history": {
    "new": [
@@ -178,6 +178,9 @@
   },
   "nn_train_wide_4": {
    "time": 1798497045.2503757
+  },
+  "N_wide_4": {
+   "time": 1798497231.0782247
   }
  },
  "problems": [
