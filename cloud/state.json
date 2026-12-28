@@ -59,11 +59,42 @@
     "QueenStyle=0",
     "OwnBook=false"
    ]
+  },
+  "H_hash_4x": {
+   "new": [
+    "Hash=4"
+   ],
+   "live": [
+    "Hash=512"
+   ],
+   "title": "Four times the hash table",
+   "part": "",
+   "gain": [
+    0,
+    12
+   ],
+   "max": 3000,
+   "tc": "2+0.02",
+   "openings": "varied.epd",
+   "seed": 1,
+   "a": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "Hash=4"
+   ],
+   "b": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "Hash=1"
+   ]
   }
  },
  "tries": {
   "check_threads_2": 3,
-  "S_buckets": 3
+  "S_buckets": 3,
+  "H_hash_4x": 1
  },
  "problems": [
   {
@@ -107,12 +138,19 @@
    "title": "Hash table: four places for each position",
    "why": "SystemExit: no games arrived",
    "skipped": true
+  },
+  {
+   "time": 1798477222.065358,
+   "name": "H_hash_4x",
+   "title": "Four times the hash table",
+   "why": "SystemExit: no games arrived",
+   "skipped": false
   }
  ],
  "left": 31,
  "next": "Four times the hash table",
- "seconds": 315.40565156936646,
- "updated": 1798477168.7898831,
+ "seconds": 351.57943892478943,
+ "updated": 1798477222.065388,
  "now": null,
  "done": {
   "check_threads_2": {
