@@ -149,6 +149,15 @@ def searching() -> list[Job]:
         switch("CAPTURE_HISTORY", "Search: better order of captures"),
         switch("RESEARCH_DEPTH", "Search: smarter second looks"),
         switch("HISTORY_PRUNING", "Search: skip moves that kept failing"),
+        switch("LMR_CUT", "Search: less depth where a refutation is expected"),
+        switch("CLOCK_BY_WORK", "Clock: more time for hard decisions"),
+        switch("PROBCUT", "Search: trust very good captures sooner"),
+        switch("FOLLOW_MORE", "Search: remember plans four half moves long"),
+        switch("LMR_TAKE", "Search: less depth when a capture is best"),
+        switch("PRUNE_BY_REAL_DEPTH", "Search: skip quiet moves by their real depth"),
+        switch("RAZOR", "Search: give up hopeless lines sooner"),
+        switch("RFP_HALF", "Search: careful scores far above the target"),
+        switch("FADE", "Evaluation: a lead fades without progress"),
     ]
 
 

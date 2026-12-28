@@ -2,7 +2,7 @@
 # With all switches off the engine must search exactly as before. Then each switch, alone:
 # it must change the search and must not crash.
 set -euo pipefail
-cargo build --release -q --features pext --bin queen-engine
+RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --release -q --features pext --bin queen-engine
 E=target/release/queen-engine
 nodes=$($E bench 12 | tail -1 | cut -d' ' -f1)
 echo "all off: $nodes"
