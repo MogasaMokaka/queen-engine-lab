@@ -142,6 +142,18 @@ def network_round(n: int) -> list[Job]:
     ]
 
 
+def search_numbers() -> list[Job]:
+    from lab import tuning
+
+    title = "Search: learning better numbers by playing"
+    rounds = [
+        Job(f"tuning_{n}", f"{title}, round {n}", "lab.tuning", ["numbers", "--round", str(n)])
+        for n in range(1, tuning.ROUNDS + 1)
+    ]
+    tuned = str(RESULTS / "tuning" / "tuned.txt")
+    return [*rounds, sprt("S_numbers", "Search: numbers learned by playing", [], "--a-file", tuned)]
+
+
 def searching() -> list[Job]:
     return [
         switch("SINGULAR", "Search: look deeper at the only good move"),
@@ -180,6 +192,7 @@ JOBS: list[Job] = [
     # 4. Search, with our own versions of known ideas.
     *searching(),
     *network_round(2),
+    *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
     switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
     switch("RUNNER", "Endgame: pawns nobody can catch", *ENDINGS),

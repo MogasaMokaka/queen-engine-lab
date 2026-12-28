@@ -421,6 +421,10 @@ def play_step(plan: dict, part: int) -> None:
                 shutil.copy(king.HOME / name, OUT / name)
     elif kind in {"data", "train"}:
         network_part(plan, part)
+    elif kind == "numbers":
+        from lab import tuning
+
+        tuning.play(int(plan["args"][-1]), part, OUT, frozen(TOOLS / "builds" / "base-5.exe"), AT_ONCE)
     kinds = {".pgn", ".jsonl", ".txt", ".log", ".bin", ".nn", ".gz"}
     for f in OUT.iterdir():  # only results are kept
         if f.suffix not in kinds or (f.name.startswith("chunk_") and f.suffix != ".pgn"):
@@ -524,6 +528,11 @@ def combine_other(plan: dict, new: list[Path], state: dict) -> None:
         for f in new:
             name = f"network-{number}.nn" if f.suffix == ".nn" else f"worst-{number}.txt.gz"
             shutil.copy(f, home / name)
+    elif kind == "numbers":
+        from lab import tuning
+
+        rows = [json.loads(x) for f in new for x in f.read_text(encoding="utf-8").splitlines()]
+        print(tuning.learn(int(plan["args"][-1]), rows))
     elif kind == "weekly":
         from lab import weekly
 
