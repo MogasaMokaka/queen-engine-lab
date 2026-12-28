@@ -19,7 +19,7 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-3.nn",
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-4.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1
  },
@@ -44,7 +44,7 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-3.nn",
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-4.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1
  },
@@ -129,6 +129,15 @@
    "elo": 73.8,
    "margin": 17.2,
    "games": 1080
+  },
+  {
+   "name": "N_network_4",
+   "title": "Our own network, round 4",
+   "time": 1798494723.8084857,
+   "part": "",
+   "elo": 39.4,
+   "margin": 16.4,
+   "games": 1080
   }
  ],
  "history": [
@@ -212,8 +221,17 @@
    "elo": 73.8,
    "margin": 17.2,
    "games": 1080
+  },
+  {
+   "name": "N_network_4",
+   "title": "Our own network, round 4",
+   "time": 1798494723.8084857,
+   "part": "",
+   "elo": 39.4,
+   "margin": 16.4,
+   "games": 1080
   }
  ],
- "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-31f85bdbb84a.exe",
+ "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-9277f35e727f.exe",
  "held": ""
 }
