@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 43,
- "next": "Our own network, round 2",
- "seconds": 9449.055122852325,
- "updated": 1798487833.0414739,
+ "left": 42,
+ "next": "Search: better order of captures",
+ "seconds": 9613.883318185806,
+ "updated": 1798488014.1854694,
  "setups": {
   "S_capture_history": {
    "new": [
@@ -154,6 +154,9 @@
   },
   "nn_train_2": {
    "time": 1798487833.041457
+  },
+  "N_network_2": {
+   "time": 1798488014.1854305
   }
  },
  "problems": [
@@ -222,6 +225,12 @@
   "S_correction": {
    "new": [
     "P CORRECTION=1"
+   ],
+   "live": null
+  },
+  "N_network_2": {
+   "new": [
+    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-2.nn"
    ],
    "live": null
   }
