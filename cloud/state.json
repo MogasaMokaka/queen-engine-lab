@@ -32,10 +32,38 @@
     "Threads=1",
     "Hash=64"
    ]
+  },
+  "S_buckets": {
+   "new": [
+    "P BUCKETS=1"
+   ],
+   "live": null,
+   "title": "Hash table: four places for each position",
+   "part": "",
+   "gain": [
+    0,
+    12
+   ],
+   "max": 3000,
+   "tc": "2+0.02",
+   "openings": "varied.epd",
+   "seed": 1,
+   "a": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false",
+    "P BUCKETS=1"
+   ],
+   "b": [
+    "Hash=16",
+    "QueenStyle=0",
+    "OwnBook=false"
+   ]
   }
  },
  "tries": {
-  "check_threads_2": 3
+  "check_threads_2": 3,
+  "S_buckets": 1
  },
  "problems": [
   {
@@ -58,12 +86,19 @@
    "title": "GitHub check: 2 threads instead of 1",
    "why": "SystemExit: no games arrived",
    "skipped": true
+  },
+  {
+   "time": 1798477049.7300081,
+   "name": "S_buckets",
+   "title": "Hash table: four places for each position",
+   "why": "SystemExit: no games arrived",
+   "skipped": false
   }
  ],
  "left": 32,
  "next": "Hash table: four places for each position",
- "seconds": 184.908118724823,
- "updated": 1798476990.1942856,
+ "seconds": 227.71460270881653,
+ "updated": 1798477049.7300262,
  "now": null,
  "done": {
   "check_threads_2": {
