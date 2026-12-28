@@ -5,9 +5,9 @@
  },
  "failures": 0,
  "left": 42,
- "next": "Search: better order of captures",
- "seconds": 9613.883318185806,
- "updated": 1798488014.1854694,
+ "next": "Our own network, round 3: playing training games",
+ "seconds": 9783.05905175209,
+ "updated": 1798488209.5153458,
  "setups": {
   "S_capture_history": {
    "new": [
@@ -81,7 +81,24 @@
    ]
   }
  },
- "now": null,
+ "now": {
+  "name": "S_capture_history",
+  "title": "Search: better order of captures",
+  "games": 1080,
+  "most": 3000,
+  "score": [
+   324,
+   432,
+   324,
+   -0.0,
+   15.2
+  ],
+  "note": {
+   "evidence": -1.2,
+   "bound": 2.94
+  },
+  "games_a_second": 6.383899277062194
+ },
  "check": {
   "agrees": true,
   "laptop": {
