@@ -4,60 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 31,
+ "left": 30,
  "next": "Endgame tables with 3 to 5 pieces",
- "seconds": 888.0873110294342,
- "updated": 1798478594.3657513,
- "setups": {
-  "H_hash_4x": {
-   "new": [
-    "Hash=4"
-   ],
-   "live": [
-    "Hash=512"
-   ],
-   "title": "Four times the hash table",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Hash=4"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Hash=1"
-   ]
-  }
- },
- "now": {
-  "name": "H_hash_4x",
-  "title": "Four times the hash table",
-  "games": 2160,
-  "most": 3000,
-  "score": [
-   641,
-   933,
-   586,
-   8.8,
-   11.0
-  ],
-  "note": {
-   "evidence": 1.09,
-   "bound": 2.94
-  },
-  "games_a_second": 6.78672818804553
- },
+ "seconds": 1058.9329152107239,
+ "updated": 1798478783.2734106,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -79,6 +31,9 @@
   },
   "S_buckets": {
    "time": 1798478257.93209
+  },
+  "H_hash_4x": {
+   "time": 1798478783.2733817
   }
  }
 }
