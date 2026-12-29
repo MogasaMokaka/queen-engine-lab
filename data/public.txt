@@ -3,6 +3,7 @@
 .github/workflows/book.yml
 .github/workflows/check.yml
 .github/workflows/draws.yml
+.github/workflows/exam.yml
 .github/workflows/look.yml
 .github/workflows/queue.yml
 .github/workflows/quick.yml
@@ -62,6 +63,7 @@ lab/discover.py
 lab/draw_check.py
 lab/endings.epd
 lab/endings.py
+lab/exam.py
 lab/finals.py
 lab/full.py
 lab/guard.py
@@ -150,6 +152,7 @@ pytests/test_convert.py
 pytests/test_day_report.py
 pytests/test_delay.py
 pytests/test_draws.py
+pytests/test_exam.py
 pytests/test_finals.py
 pytests/test_guard.py
 pytests/test_heat.py
