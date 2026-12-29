@@ -4,109 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 30,
+ "left": 29,
  "next": "Clock: a safer plan for 3+0",
- "seconds": 47248.53403425217,
- "updated": 1798530790.1743696,
- "setups": {
-  "N_network_7": {
-   "new": [
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-7.nn"
-   ],
-   "live": null,
-   "title": "Our own network, round 7",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-7.nn"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1"
-   ]
-  }
- },
- "now": {
-  "name": "N_network_7",
-  "title": "Our own network, round 7",
-  "games": 1080,
-  "most": 3000,
-  "score": [
-   378,
-   396,
-   306,
-   23.2,
-   16.6
-  ],
-  "note": {
-   "evidence": 2.9,
-   "bound": 2.94
-  },
-  "games_a_second": 6.4959824867725215
- },
+ "seconds": 47522.7763504982,
+ "updated": 1798531086.22788,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -311,6 +214,9 @@
   },
   "learned_7": {
    "time": 1798529053.6934369
+  },
+  "N_network_7": {
+   "time": 1798531086.227821
   }
  },
  "problems": [
@@ -433,6 +339,12 @@
   "S_net_material": {
    "new": [
     "P NET_MATERIAL=1"
+   ],
+   "live": null
+  },
+  "N_network_7": {
+   "new": [
+    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-7.nn"
    ],
    "live": null
   }
