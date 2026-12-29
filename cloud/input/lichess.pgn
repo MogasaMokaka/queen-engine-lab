@@ -11,3 +11,24 @@
 [Result "1/2-1/2"]
 
 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be7 8. f3 Be6 9. Qd2 h5 10. Be2 Nbd7 11. Nd5 Bxd5 12. exd5 O-O 13. Na5 Qc7 14. c4 Rfe8 15. Rc1 e4 16. b4 exf3 17. gxf3 Ne5 18. O-O Qd7 19. Kh1 Bf8 20. Bg5 Nh7 21. Be3 Nf6 22. Bd4 g6 23. a3 Bg7 24. Rg1 Rab8 25. Rcf1 h4 26. Bd1 b6 27. Bxe5 dxe5 28. Nc6 Rbc8 29. Qg5 Nh5 30. Qg4 Qd6 31. Bb3 Nf4 32. Qxh4 a5 33. Qf2 axb4 34. axb4 Qc7 35. Rg4 Bf6 36. Rd1 Kg7 37. Bc2 Rh8 38. Qe3 Ra8 39. Be4 Qd6 40. Qd2 Ra3 41. Rc1 Rha8 42. c5 Qd7 43. Nd4 bxc5 44. bxc5 Ra2 45. Nc2 Rc8 46. Qe3 Qb5 47. c6 Nxd5 48. Bxd5 Qxd5 49. Nb4 Qd2 50. Qxd2 Rxd2 51. c7 Be7 52. Rgc4 Bd6 53. Na6 e4 54. fxe4 Rh8 55. c8=Q Rhxh2+ 56. Kg1 Rhg2+ 57. Kh1 Rh2+ 58. Kg1 Rhg2+ 59. Kh1 Rh2+ 1/2-1/2
+
+[Event "Lichess"]
+[White "A"]
+[Black "B"]
+[Result "1/2-1/2"]
+
+1. d4 Nf6 2. Nf3 e6 3. c4 d5 4. Nc3 Bb4 5. Qa4+ Nc6 6. e3 O-O 7. Bd2 dxc4 8. Bxc4 Bd6 9. O-O e5 10. h3 exd4 11. exd4 a6 12. Rfe1 Bf5 13. Qd1 h6 14. a3 Re8 15. Rxe8+ Qxe8 16. Qf1 Qd7 17. Re1 b5 18. Ba2 Bg6 19. Nh4 Bc2 20. Nf3 Rd8 21. Be3 Bg6 22. Bc1 Qc8 23. Nh4 Bc2 24. Be3 Bh7 25. Nf3 Qd7 26. Bc1 Re8 27. Re3 Rxe3 28. Bxe3 Bf5 29. Qc1 Bxh3 30. gxh3 Qxh3 31. Bd5 Nxd4 32. Nxd4 Bh2+ 33. Kh1 Bg3+ 34. Kg1 Nxd5 35. Nxd5 Bh2+ 36. Kh1 Bg3+ 37. Kg1 Bh2+ 38. Kh1 Bf4+ 39. Kg1 Bh2+ 1/2-1/2
+
+[Event "Lichess"]
+[White "A"]
+[Black "B"]
+[Result "1/2-1/2"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. cxd5 cxd5 5. Nc3 Nc6 6. Bf4 Bf5 7. Qb3 Na5 8. Qa4+ Bd7 9. Qc2 e6 10. e3 Nh5 11. Bg5 f6 12. h4 Bd6 13. g4 fxg5 14. hxg5 Ng3 15. fxg3 Bxg3+ 16. Kd1 Rf8 17. Qg2 Bc7 18. Rxh7 Qe7 19. Nb5 Bb8 20. Nc3 Bc7 21. Nb5 Bb8 22. Nc3 Bc7 1/2-1/2
+
+[Event "Lichess"]
+[White "B"]
+[Black "A"]
+[Result "1/2-1/2"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be2 e5 7. Nb3 Be7 8. Be3 Be6 9. Nd5 Nxd5 10. exd5 Bf5 11. O-O O-O 12. a4 Nd7 13. a5 Bg5 14. Bxg5 Qxg5 15. Qd2 Qg6 16. Rfc1 Bg4 17. f3 Bf5 18. c4 h5 19. h4 Rab8 20. Ra3 Rfc8 21. Qg5 Qxg5 22. hxg5 b6 23. g4 hxg4 24. fxg4 Bg6 25. axb6 Rxb6 26. Kf2 Rcb8 27. c5 dxc5 28. Nxc5 Nxc5 29. Rxc5 Rxb2 30. Ke1 R2b6 31. Rxa6 Rb1+ 32. Kf2 R8b2 33. d6 Bd3 34. d7 Rxe2+ 35. Kg3 Rg1+ 36. Kf3 Rf1+ 37. Kg3 Rg1+ 38. Kf3 Rf1+ 39. Kg3 Bxa6 40. d8=Q+ Kh7 41. g6+ fxg6 42. Qh4+ Kg8 43. Qd8+ Kh7 44. Qh4+ Kg8 45. Qe7 Kh7 46. Rxe5 Rg1+ 47. Kh3 Rh1+ 48. Kg3 Rg1+ 49. Kf3 Rf1+ 50. Kg3 Rg1+ 1/2-1/2
