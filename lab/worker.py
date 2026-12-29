@@ -32,6 +32,7 @@ FULL, NIGHT = 10, 14  # the most games at once by day and at night, if it stays 
 QUIET = 60  # seconds without a live game before background work starts again
 MEASURES_HEAT = {"lab.live_heat", "lab.power_test"}  # these watch it themselves; 90 stops them too
 HEAT_EVERY = 3  # seconds between two looks at the temperature
+RENEW_AFTER = 600  # seconds: broken code must not make it start again and again
 STALL = 45 * 60  # seconds without a word from a job: something is wrong with it
 RELEASE_AT = 7 * 60 + 5  # minutes after midnight: the night's proven changes become a version
 FALLBACK_AT = 7 * 60 + 20  # no final match from GitHub by then: the laptop plays it
@@ -73,6 +74,7 @@ class Worker:
         self.samples: list[tuple[float, int]] = []
         self.started_with = 0
         self.output = LOGS / "none"
+        self.began, self.wants_renewal = time.monotonic(), False
         self.said = (-1, 0.0)  # how much the job has said, and since when
 
     def finished(self) -> dict:
@@ -204,6 +206,17 @@ class Worker:
             self.halt("changing speed")
         return "resting" if self.thermostat.resting else ""
 
+    def renew(self) -> bool:
+        """New code can need new versions of modules that are in memory already: then this program
+        ends, between two jobs, and the supervisor starts it again. The laptop once did nothing for
+        hours because of that (29 December 2026). Also on request: "restart_lab" in the store."""
+        if self.process or not (self.wants_renewal or self.store.get("restart_lab")):
+            return False
+        self.store.set("restart_lab", False)
+        self.store.set("planned_restarts", [time.time()])
+        log.info("Starting again with the newest code")
+        return True
+
     def report(self, job: Job | None, why: str) -> None:
         """For /status and the morning message."""
         done = games_done(job) if job and job.games else 0
@@ -240,6 +253,9 @@ class Worker:
                 importlib.reload(jobs)  # the list may have grown
             except Exception:
                 log.exception("Cannot read the job list, keeping the old one")
+                self.wants_renewal = time.monotonic() - self.began > RENEW_AFTER
+            if self.renew():
+                return
             running = self.current if self.process else None
             job = running or next((j for j in self.pending() if failures.get(j.name, 0) < 3), None)
             power_now = battery(STATE / "test-battery")

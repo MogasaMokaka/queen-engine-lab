@@ -52,3 +52,10 @@ def test_the_clock_and_the_rule():
 
 
 MOVES = list(enumerate([("Nf3", "Nf6"), ("Ng1", "Ng8")] * 6))
+
+
+def test_a_clear_answer_ends_it_early_and_decides():
+    row = {"wins": 30, "draws": 40, "losses": 30, "elo": 0.0, "margin": 40.0, "games": 100}
+    assert bt.judge(row, [], "PASSED")["keep"] and not bt.judge(row, [], "FAILED")["keep"]
+    assert not bt.judge(row, [])["keep"]  # not clear and not all games: nothing is decided
+    assert not bt.judge(row | {"games": bt.GAMES, "elo": 20.0}, [], "FAILED")["keep"]

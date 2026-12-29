@@ -57,7 +57,7 @@ def versus(name: str, title: str, tc: str, cap: int, *more: str, games: int = 40
 
 BASE = "../queen-tools/builds/base-5.exe"
 # These need this laptop: its heat, its eight cores, its clock on Lichess. All others can run on GitHub.
-LAPTOP = ("T_threads_", "C_", "live_heat", "P_power", "P_build")
+LAPTOP = ("T_threads_", "C_", "L_", "live_heat", "P_power", "P_build")
 # At 3 seconds a game (folder P_power_match, 62 games) the fixed time that is kept back made the real
 # thinking times differ 2.4 times instead of 1.74, so that match does not count. This is the second one.
 MATCH, MATCH_GAMES = "P_power_match_slow", 1_000
@@ -259,6 +259,27 @@ def searching() -> list[Job]:
     ]
 
 
+IDEAS = "../queen-tools/builds/ideas-1.exe"  # its own program, so that version 4 stays as it is
+
+
+def laptop_ideas() -> list[Job]:
+    """The owner, 29 December: the laptop is free, so it tests these one after the other. No title
+    in the command: a pass is reported, but joins a version only with the next build of the engine.
+    Without a clear answer GitHub goes on with them."""
+    ideas = (
+        ("refuted", "less depth after many refuted moves", "P REFUTED=1"),
+        ("history_danger", "learn moves to and from attacked squares apart", "P HISTORY_DANGER=1"),
+        ("keep_line", "more care where a main line once went", "P KEEP_LINE=1"),
+        ("singular_six", "test the only good move sooner", "P SINGULAR_FROM=6"),
+    )
+    if not (ROOT / IDEAS).exists():
+        return []
+    return [
+        Job(f"L_{n}", f"Search: {title}", "lab.sprt", [f"L_{n}", IDEAS, IDEAS, "--max", "3000", "--a", new])
+        for n, title, new in ideas
+    ]
+
+
 def newest_ideas() -> list[Job]:
     """The owner, 29 December: longer memory in the search, next to the bigger networks."""
     most = ("--max", "12000")
@@ -302,6 +323,7 @@ JOBS: list[Job] = [
     *own_book(),
     *bigger_hash(),
     *newest_ideas(),
+    *laptop_ideas(),
     clock_plans(),
     *searching(),
     *search_numbers(),

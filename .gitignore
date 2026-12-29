@@ -17,3 +17,4 @@ __pycache__/
 /lab/results/pgn_backup/
 lab/results/best-games/
 /cloud/state.json
+/target-ideas/

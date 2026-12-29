@@ -1,10 +1,11 @@
 """Our own opening book against no book: the same engine, everything else equal. On GitHub only.
 
-The rule was written down before the first game: exactly GAMES games, and the book is kept only
-if the gain is larger than its margin. The games begin after one or two moves of each side that
-our own books know, and both sides play every beginning with both colours. One minute for the
-whole game without extra time is 3+0 made three times shorter, so the share of the clock that the
-book saves is the same.
+The rule written down before the first game: exactly GAMES games, and the book is kept only if the
+gain is larger than its margin. Changed by the owner while the first games were played, before any
+result was known: a clear answer of the usual sequential test (lab/sprt.py) ends it early. The games
+begin after one or two moves of each side that our own books know, and both sides play every
+beginning with both colours. One minute for the whole game without extra time is 3+0 made three
+times shorter, so the share of the clock that the book saves is the same.
 """
 
 import json
@@ -18,6 +19,7 @@ from lab.safe import write_text
 
 NAME, OPTION = "B_own_book", "OwnBook=true"
 GAMES, CLOCK = 2_400, "60+0"
+GAIN = [0, 12]  # Elo: the two answers the sequential test chooses between, as in every other test
 BOOK, STARTS = ROOT / "src" / "own_book.txt", "own_book_starts.epd"
 RESULT = RESULTS / "own_book.json"
 FIRST = 12  # moves that are compared for the clock
@@ -76,7 +78,7 @@ def used(game) -> tuple[float, float] | None:
     return sum(spent[a][:FIRST]), sum(spent[not a][:FIRST])
 
 
-def judge(row: dict, games: list) -> dict:
+def judge(row: dict, games: list, answer: str = "") -> dict:
     games = [g for g in games if points_for(g, "A") is not None]
     clocks = [x for g in games if (x := used(g))]
     different = {" ".join(m.uci() for m in g.mainline_moves()) for g in games}
@@ -84,7 +86,8 @@ def judge(row: dict, games: list) -> dict:
     share = [100 * sum(x[i] for x in clocks) / max(1, len(clocks)) / whole for i in (0, 1)]
     return {
         **{k: row[k] for k in ("wins", "draws", "losses", "elo", "margin", "games")},
-        "keep": row["games"] >= GAMES and row["elo"] > row["margin"],
+        "keep": answer == "PASSED" or (not answer and row["games"] >= GAMES and row["elo"] > row["margin"]),
+        "ended_early": bool(answer),
         "different_games": len(different),
         "clock_used_with_book": round(share[0], 1),  # per cent after FIRST moves
         "clock_used_without": round(share[1], 1),
@@ -92,8 +95,8 @@ def judge(row: dict, games: list) -> dict:
     }
 
 
-def finish(row: dict, games: list) -> dict:
-    found = judge(row, games)
+def finish(row: dict, games: list, answer: str = "") -> dict:
+    found = judge(row, games, answer)
     write_text(RESULT, json.dumps(found, indent=1))
     return found
 

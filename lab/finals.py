@@ -11,7 +11,7 @@ from bot.settings import TZ
 
 FROM, UNTIL = 6 * 60 + 15, 7 * 60 + 40  # minutes after midnight, laptop time
 EVENINGS = {"2026-12-29": (19 * 60 + 45, 23 * 60 + 30)}
-BEFORE = ("B_own_book", "H_hash_")  # what may still join; the rest waits for the next version
+BEFORE = ("B_own_book",)  # what may still join; the rest waits for the next version
 EARLIEST = 16 * 60  # an evening match belongs to the time after this
 
 

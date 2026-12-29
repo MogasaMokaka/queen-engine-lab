@@ -20,10 +20,10 @@ def evening(monkeypatch):
     monkeypatch.setattr(finals, "EVENINGS", {DAY: (19 * 60 + 45, 23 * 60 + 30)})
 
 
-def test_it_starts_when_book_and_hash_are_over_or_at_the_latest_time():
-    left = ["H_hash_1024_slow", "S_triple"]
+def test_it_starts_when_the_book_is_over_or_at_the_latest_time():
+    left = ["B_own_book", "S_triple"]
     assert not finals.due(left, t(18)) and finals.due(left, t(19, 45))
-    assert finals.due(["S_triple"], t(18)) and not finals.due(["S_triple"], t(15))
+    assert finals.due(["H_hash_512_slow"], t(18)) and not finals.due(["S_triple"], t(15))
     assert not finals.due([], t(23, 31)) and finals.over(t(23, 31)) and not finals.over(t(22))
 
 

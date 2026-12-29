@@ -85,3 +85,16 @@ def test_the_laptop_waits_for_the_final_match_on_github(night, monkeypatch):
     monkeypatch.setattr(promote, "final_played", lambda: True)
     assert w.release_due(True)
     assert all(jobs.on_laptop(j.name) for j in w.pending())
+
+
+def test_it_starts_again_for_new_code_but_never_during_a_job(night):
+    w, *_ = night
+    assert not w.renew()
+    w.store.set("restart_lab", True)
+    w.process = object()
+    assert not w.renew()
+    w.process = None
+    assert w.renew() and not w.store.get("restart_lab") and w.store.get("planned_restarts")
+    assert not w.renew()
+    w.wants_renewal = True
+    assert w.renew()

@@ -5,6 +5,7 @@ python bot/plan.py                                   prints the lines (the statu
 python bot/plan.py phase "Network" working 40        status, and how much is done in per cent
 python bot/plan.py now KEY "what is happening" 16:05     without a time: "no time known"
 python bot/plan.py now KEY                           this is over
+python bot/plan.py next github "the hash tests"      what kaggle, github or laptop does after this
 python bot/plan.py end 23:30                         the end of the whole plan; without a time: unknown
 python bot/plan.py fresh                             looked, and all of it is still true
 
@@ -77,7 +78,7 @@ def countdown(item: dict, now: float) -> str:
     return f"{item['text']}: late by {late} min" if late else f"{item['text']}: should be ready now"
 
 
-def kaggle_line(jobs: dict, now: float) -> list[str]:
+def kaggle_jobs(jobs: dict, now: float) -> list[str]:
     name = lambda n: NAMES.get(n, n.removeprefix("queen-"))  # noqa: E731
     out = [
         f"{name(n)}: running {length(now - j['since'])}" for n, j in jobs.items() if j["state"] == "running"
@@ -87,7 +88,11 @@ def kaggle_line(jobs: dict, now: float) -> list[str]:
         more = f" ({len(queued)} jobs)" if len(queued) > 1 else ""
         out.append(f"GPU queue: waiting {length(now - min(queued))}{more}")
     failed = [n for n, j in jobs.items() if j["state"] == "failed" and now - j["since"] < 3600]
-    return out + [f"❌ {name(n)} failed on Kaggle" for n in failed]
+    return out + [f"❌ {name(n)} failed" for n in failed]
+
+
+def kaggle_line(live: dict, now: float) -> str:
+    return "Kaggle: " + (" · ".join(kaggle_jobs(live["kaggle"], now)) or "free")
 
 
 def github_line(g: dict) -> str:
@@ -131,25 +136,26 @@ def lines(plan: dict, live: dict, now: float | None = None, icons: bool = False)
     out = [" · ".join(head)]
     if icons:
         out.append("  ".join(f"{SIGNS[p['status']]} {p['name']}" for p in phases))
-    items = list(plan.get("now", {}).values())
-    timed = sorted((x for x in items if x.get("until")), key=lambda x: x["until"])[:SHOWN]
-    second = [countdown(x, now) for x in timed] + kaggle_line(live.get("kaggle", {}), now)
-    second += [f"{x['text']}, no time known" for x in items if not x.get("until")][
-        : max(0, SHOWN - len(second))
-    ]
-    if second:
-        out.append(" · ".join(second))
-    if "github" in live:
-        out.append(github_line(live["github"]))
+    items, coming = dict(plan.get("now", {})), plan.get("next", {})
+    for machine, line in (("kaggle", kaggle_line), ("github", None), ("laptop", None)):
+        mine = items.pop(machine, None)
+        if machine not in live:
+            continue
+        text = (
+            line(live, now) if line else (github_line if machine == "github" else laptop_line)(live[machine])
+        )
+        if mine:
+            text += f", {countdown(mine, now)}" if mine.get("until") else f", {mine['text']}, no time known"
+        out.append(text + (f" → next: {coming[machine]}" if coming.get(machine) else ""))
+    timed = sorted((x for x in items.values() if x.get("until")), key=lambda x: x["until"])
+    others = [f"{x['text']}, no time known" for x in items.values() if not x.get("until")]
+    if more := ([countdown(x, now) for x in timed] + others)[:SHOWN]:
+        out.append(" · ".join(more))
     age = now - live.get("time", 0)
-    last = [laptop_line(live["laptop"])] if "laptop" in live else []
-    last.append(
-        f"Last check: {length(age, True) if age >= 60 else f'{int(max(0, age))}s'} ago" if live else ""
-    )
+    last = [f"Last check: {length(age, True) if age >= 60 else f'{int(max(0, age))}s'} ago"] if live else []
     if age > STOPPED:
         last.append("⚠ helper stopped")
-    for name in live.get("problems", {}):
-        last.append(f"⚠ no answer from {name.capitalize()}")
+    last += [f"⚠ no answer from {name.capitalize()}" for name in live.get("problems", {})]
     out.append(" · ".join(x for x in last if x))
     return out
 
@@ -182,6 +188,9 @@ def change(plan: dict, args: list[str], now: float) -> dict:
             plan.setdefault("now", {})[key] = item
         else:
             plan.get("now", {}).pop(key, None)
+    elif what == "next":
+        machine, *rest = more
+        plan.setdefault("next", {})[machine] = rest[0] if rest else ""
     elif what == "end":
         plan["end"] = clock(more[0], now) if more else None
     elif what != "fresh":

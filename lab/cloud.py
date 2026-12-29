@@ -269,7 +269,7 @@ def next_plan(state: dict) -> dict | None:
     if rating_due():
         return rating_plan()
     # The final match must be on time: until then no network steps, and no tests that need one.
-    late = finals.near(now())
+    late = finals.near(now()) and read(FINAL).get("day") != finals.name(now())
     missing = {j.name for j in pending(state) if j.module in LONG}
     for job in pending(state):
         kind = kind_of(job)
@@ -717,9 +717,14 @@ def show_games(plan: dict, new: list[Path], state: dict, each: int) -> tuple[lis
 
 def combine_book(plan: dict, new: list[Path], state: dict) -> bool:
     files, row = show_games(plan, new, state, CHUNK)
-    if row["games"] < plan["max"]:
+    # The owner, 29 December, during the match: a clear answer ends it early, by the rule all our
+    # tests have. Without one it goes on to the last game and the rule of lab/book_test.py.
+    answer, _, value = ordered_verdict(files, book_test.GAIN)
+    state["now"]["note"] = {"evidence": round(value, 2), "bound": round(sprt.BOUND, 2)}
+    print(f"evidence {value:+.2f} {answer}")
+    if not answer and row["games"] < plan["max"]:
         return False
-    found = book_test.finish(row, list(read_games(files)))
+    found = book_test.finish(row, list(read_games(files)), answer)
     print(found)
     verdict = "PASSED" if found["keep"] else "FAILED"
     save(row | {"verdict": verdict, "title": plan["title"], "part": "openings", "time": round(time.time())})

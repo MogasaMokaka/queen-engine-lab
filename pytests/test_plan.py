@@ -30,12 +30,15 @@ TWO = (["phase", "Research", "done"], ["phase", "Network", "working", "40"])
 
 
 def test_all_lines():
-    p = made(*TWO, ["now", "a", "Data", "16:05"], ["end", "16:40"])
+    p = made(*TWO, ["now", "kaggle", "result", "16:05"], ["now", "x", "Match"], ["end", "16:40"])
+    p = plan.change(p, ["next", "github", "final match"], NOW)
     assert plan.lines(p, LIVE, NOW) == [
         "15:32:08 · Phase 2 of 2 · 70% · about 1h 07m left",
-        "Data: ready in 32m 52s · GPU queue: waiting 1h 07m",
-        "GitHub: Our own book, 640 of 1,080 games, +4.2 ± 16",
-        "Laptop: free, 61 °C, battery 98% · Last check: 20s ago",
+        "Kaggle: GPU queue: waiting 1h 07m, result: ready in 32m 52s",
+        "GitHub: Our own book, 640 of 1,080 games, +4.2 ± 16 → next: final match",
+        "Laptop: free, 61 °C, battery 98%",
+        "Match, no time known",
+        "Last check: 20s ago",
     ]
     assert plan.lines(p, LIVE, NOW, icons=True)[1] == "✅ Research  🔄 Network"
 
@@ -57,7 +60,7 @@ def test_what_runs_fails_or_does_not_answer():
     jobs = {"queen-train-test": {"state": "running", "since": NOW - 300}}
     jobs["queen-x"] = {"state": "failed", "since": NOW - 10}
     text = "\n".join(plan.lines(made(*TWO), LIVE | {"kaggle": jobs, "problems": {"kaggle": "Timeout"}}, NOW))
-    assert "practice training: running 5m" in text and "❌ x failed on Kaggle" in text
+    assert "practice training: running 5m" in text and "❌ x failed" in text
     assert "⚠ no answer from Kaggle" in text
 
 
