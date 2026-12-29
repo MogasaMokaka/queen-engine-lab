@@ -32,5 +32,22 @@
    "network_id": "e3e8d2c87bc16e52"
   },
   "run": "52514832500"
+ },
+ "S_early_history": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "e81fb7680385abbc",
+   "bench": 860754,
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "e81fb7680385abbc",
+   "bench": 860754,
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
+  },
+  "run": "52515777319"
  }
 }
