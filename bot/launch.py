@@ -32,6 +32,7 @@ from bot.settings import (  # noqa: E402
     BOT_GAMES_PER_DAY,
     CHALLENGES_PER_DAY,
     COMPUTER_LEVEL,
+    COMPUTERS_IN_A_ROW,
     RECENT_BOTS,
     SECONDS_AFTER_GAME,
     SECONDS_BETWEEN_CHALLENGES,
@@ -53,6 +54,8 @@ class Hooks:
         self.ticking = None  # the queue our own pings go to
         self.second_try = False  # the open challenge follows a refusal by the same bot
         self.nobody = False  # no bot fits at this moment
+        self.answered = False  # Lichess refused our last challenge at once
+        self.free_bots = 0  # how many we could ask, when we last looked
         self.bots: list[dict] = []
         self.bots_time = -1e9
         self.dice = random.Random()
@@ -98,6 +101,7 @@ class Hooks:
         self.wrap(cls, "declined_challenge", self.declined)
         self.wrap(cls, "accepted_challenge", self.accepted)
         self.wrap(cls, "create_challenge", self.sent_challenge)
+        self.wrap(cls, "handle_challenge_error_response", self.not_possible)
 
     @staticmethod
     def wrap(owner, name: str, hook) -> None:
@@ -219,7 +223,12 @@ class Hooks:
 
     def gap(self) -> float:
         """Minutes from one bot game to the next that make our daily games last until the evening."""
-        return matching.minutes_between(self.bot_games_left(), schedule.seconds_of_play_left())
+        left = schedule.seconds_of_play_left()
+        back = matching.coming_back(self.store.bot_game_times(), left)
+        return matching.minutes_between(self.bot_games_left() + back, left)
+
+    def in_a_row(self) -> int:
+        return rules.computers_in_a_row(self.store.recent_opponents(5))
 
     def bot_games_left(self) -> int:
         """Today's games against bots, without those kept for tournaments."""
@@ -232,9 +241,15 @@ class Hooks:
         last = self.store.where("computer=0 ORDER BY started_at DESC LIMIT 1")
         since = time.time() - last[0]["started_at"] if last else 1e9
         left = schedule.seconds_of_play_left()
-        return matching.may_send(
-            self.store.challenges_last_day(), CHALLENGES_PER_DAY, left
-        ) and not matching.must_wait(self.gap(), since)
+        if not matching.may_send(self.store.challenges_last_day(), CHALLENGES_PER_DAY, left):
+            return False
+        # After two computer games a bot comes next, even when that is a little early.
+        return self.in_a_row() >= COMPUTERS_IN_A_ROW or not matching.must_wait(self.gap(), since)
+
+    def bots_to_ask(self) -> int:
+        """Free bots that Lichess's daily limits still let us ask."""
+        used_up = len(self.store.challenges_last_day()) >= CHALLENGES_PER_DAY
+        return 0 if used_up or not self.bot_games_left() else self.free_bots
 
     def next_opponent(self, original, matchmaker, active_games, queue, max_bot_games):
         """Runs on every pass of the client's loop: maybe the computer, otherwise a bot."""
@@ -244,7 +259,11 @@ class Hooks:
         elif self.idle_since is None:
             self.idle_since = time.monotonic()
         if self.idle_since is not None and rules.time_for_computer(
-            time.monotonic() - self.idle_since, self.store.computer_games_last_day()
+            time.monotonic() - self.idle_since,
+            self.store.computer_games_last_day(),
+            self.in_a_row(),
+            self.bots_to_ask(),
+            matching.FEW,
         ):
             if matchmaker.challenge_id:
                 self.take_back(matchmaker, active_games)
@@ -305,17 +324,19 @@ class Hooks:
         skip |= {matchmaker.username().lower()}
         skip |= {b["username"].lower() for b in self.bots if matchmaker.in_block_list(b["username"])}
         found = []
-        for wide in (False, True):
-            found = matching.candidates(
-                self.bots, memory, strength, skip, now, self.longest(), self.gap(), wide, self.dice
-            )[:100]
+        for first in (True, False):  # rated games of the usual clocks, then any game
+            gap = 0 if first else self.gap()
+            found = matching.candidates(self.bots, memory, skip, now, self.longest(), gap, first, self.dice)[
+                :100
+            ]
             if found:
                 busy = self.computer.busy([b["username"] for b, _ in found])
                 found = [x for x in found if x[0]["username"].lower() not in busy]
-            log.info("%s bots are free, wide range: %s", len(found), wide)
-            if len(found) >= matching.FEW:
+            log.info("%s bots are free, %s", len(found), "rated blitz" if first else "any game")
+            if found:
                 break
-        return matching.pick(found, self.dice)
+        self.free_bots = len(found)
+        return matching.pick(found, self.dice, strength)
 
     def declined(self, original, matchmaker, event, active_games):
         c = event["challenge"]
@@ -344,11 +365,22 @@ class Hooks:
             self.tournament_games[game["id"]] = tournament
         return original(matchmaker, event, active_games)
 
+    def not_possible(self, original, matchmaker, response, username):
+        """Lichess said no at once, mostly because that bot has played its 100 games for today."""
+        self.answered = True
+        if self.asked and response.get("opponent_is_rate_limited"):
+            bot, choice = self.asked
+            log.info("%s has no games left today", bot["username"])
+            self.store.add_answer(bot["username"], choice.clock, choice.rated, "full")
+        self.asked = None
+        return original(matchmaker, response, username)
+
     def sent_challenge(self, original, matchmaker, username, *args, **kw):
         self.store.challenge_sent()
+        self.answered = False
         model.Player.bot_names.add(username)  # opponents come from the list of online bots
         challenge_id = original(matchmaker, username, *args, **kw)
-        if not challenge_id:
+        if not challenge_id and not self.answered:
             # Lichess was slow to answer: the challenge may be open all the same. Give it time
             # to be accepted or to end, so that two bots never accept at once.
             self.wait_until = time.monotonic() + SECONDS_FOR_ANSWER

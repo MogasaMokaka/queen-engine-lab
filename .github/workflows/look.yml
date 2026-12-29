@@ -1,0 +1,26 @@
+# Looks into lost games with Stockfish, when a list of games is pushed to the branch "look".
+name: Look
+on:
+  push:
+    branches: [look]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          python -m lab.look look.json

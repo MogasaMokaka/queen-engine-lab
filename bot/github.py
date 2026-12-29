@@ -293,6 +293,9 @@ def wake_up() -> None:
     )
 
 
+IDLE = 20 * 60
+
+
 class GitHub:
     """A thread of its own: a slow connection never delays a Telegram message."""
 
@@ -300,6 +303,21 @@ class GitHub:
         self.next_pull = self.next_question = self.next_share = 0.0
         self.count, self.page = 0, None
         self.woken = 0.0
+        self.idle_since: float | None = None  # when no machine worked any more
+
+    def watch(self, store: Store, now: float) -> None:
+        """An alarm when tests wait on GitHub and no machine has worked for 20 minutes."""
+        state = read("state.json")
+        if self.count or state.get("stopped") or not state.get("left"):
+            self.idle_since = None
+        elif self.idle_since is None:
+            self.idle_since = now
+        elif now - self.idle_since >= IDLE:
+            title = (state.get("now") or {}).get("title") or state.get("next")
+            store.alert(
+                f"cloud-stuck:{self.idle_since:.0f}",
+                f"⚠️ GitHub: no progress for 20 minutes.\nTest: {title}",
+            )
 
     def tick(self, store: Store) -> None:
         now = time.time()
@@ -313,8 +331,12 @@ class GitHub:
                 share_lost_games(store)
         if now >= self.next_question:
             self.next_question = now + ASK_EVERY
-            if answer := machines():
+            answer = machines()
+            if not answer:
+                self.idle_since = None  # no internet here says nothing about GitHub
+            else:
                 self.count, self.page = answer
+                self.watch(store, now)
                 t = datetime.now(TZ)
                 final = 6 * 60 + 16 <= t.hour * 60 + t.minute < 7 * 60 + 30
                 missing = read("final.json").get("day") != str(t.date())

@@ -19,12 +19,13 @@ GAMES = {
     (600, 0): 14.0,
     (600, 5): 22.0,
 }
-BELOW, ABOVE = 150, 300  # rating points around our strength
-WIDE_BELOW, WIDE_ABOVE = 400, 600
+# Rated ones of these are asked for first. 3+0 comes back when the engine uses its clock better there.
+FIRST_GAMES = {(180, 2), (300, 0), (300, 3)}
+LOWEST, HIGHEST = 2000, 2800  # the owner, 29 December
 FEW_GAMES = 15  # Lichess gives new bots 3000; that says nothing yet
-FEW = 8  # fewer free bots than this: use the wide range
+FEW = 8  # fewer free bots than this: a quiet hour
 HOUR, DAY = 3600, 86_400
-NO_FOLLOW_UP = {"later", "nobot", "onlybot", "standard", "variant"}
+NO_FOLLOW_UP = {"later", "full", "nobot", "onlybot", "standard", "variant"}
 
 
 def clock_name(base: int, increment: int) -> str:
@@ -71,7 +72,12 @@ class Memory:
 
     def popularity(self, clock: tuple[int, int]) -> float:
         """Share of all our offers of this game that were accepted, careful with few."""
-        seen = [o for v in self.offers.values() for o in v if o.clock == clock and o.answer != "silent"]
+        seen = [
+            o
+            for v in self.offers.values()
+            for o in v
+            if o.clock == clock and o.answer not in {"silent", "full"}
+        ]
         return (2 + sum(o.answer == "yes" for o in seen)) / (4 + len(seen))
 
 
@@ -85,6 +91,8 @@ def leave_alone(offers: Sequence[Offer], now: float) -> bool:
         return age < 30 * DAY
     if last.answer == "later":
         return age < HOUR
+    if last.answer == "full":  # it has played its 100 games against bots for today
+        return age < 3 * HOUR
     if last.answer == "silent":
         twice = len(offers) > 1 and offers[-2].answer == "silent"
         return age < (DAY if twice else 3 * HOUR)
@@ -94,7 +102,7 @@ def leave_alone(offers: Sequence[Offer], now: float) -> bool:
 def refused(offers: Sequence[Offer], clock: tuple[int, int], rated: bool, now: float) -> bool:
     """Has this bot, in the last two weeks, said something that rules this game out?"""
     for o in offers:
-        if now - o.time > 14 * DAY or o.answer in {"yes", "silent", "later"}:
+        if now - o.time > 14 * DAY or o.answer in {"yes", "silent", "later", "full"}:
             continue
         if o.answer == "casual" and rated or o.answer == "rated" and not rated:
             return True
@@ -167,23 +175,23 @@ def in_range(bot: dict, clock: tuple[int, int], low: int, high: int) -> bool:
 def candidates(
     bots: Sequence[dict],
     memory: Memory,
-    strength: int,
     skip: set[str],
     now: float,
     longest: float = 99,
     gap: float = 0,
-    wide: bool = False,
+    first: bool = False,
     dice: random.Random | None = None,
 ) -> list[tuple[dict, Choice]]:
-    below, above = (WIDE_BELOW, WIDE_ABOVE) if wide else (BELOW, ABOVE)
-    low, high = strength - below, strength + above
+    """Bots in our range and a game for each. `first`: only rated games of the usual blitz clocks."""
     out = []
     for bot in bots:
         name = bot["username"]
         if name.lower() in skip or leave_alone(memory.of(name), now):
             continue
         choices = best_games(bot, memory, now, longest, gap)
-        fitting = [c for c in choices if in_range(bot, c.clock, low, high)]
+        fitting = [c for c in choices if in_range(bot, c.clock, LOWEST, HIGHEST)]
+        if first:
+            fitting = [c for c in fitting if c.rated and c.clock in FIRST_GAMES]
         if fitting:
             # Mostly the likeliest game, but others too: that is how we learn what bots accept.
             chosen = dice.choices(fitting, [c.score for c in fitting])[0] if dice else fitting[0]
@@ -191,9 +199,17 @@ def candidates(
     return sorted(out, key=lambda x: -x[1].score)
 
 
-def pick(found: Sequence[tuple[dict, Choice]], dice: random.Random) -> tuple[dict, Choice] | None:
-    """Mostly the likeliest, but not always the same bots."""
-    return dice.choices(found, [c.score**2 for _, c in found])[0] if found else None
+def pick(
+    found: Sequence[tuple[dict, Choice]], dice: random.Random, strength: int = 2400
+) -> tuple[dict, Choice] | None:
+    """Mostly the likeliest and those near our strength, but not always the same bots."""
+    aim = min(max(strength, LOWEST), HIGHEST)
+
+    def weight(bot: dict, c: Choice) -> float:
+        far = abs(bot["perfs"][speed(*c.clock)]["rating"] - aim)
+        return c.score**2 * 0.5 ** (far / 200)
+
+    return dice.choices(found, [weight(*x) for x in found])[0] if found else None
 
 
 def minutes_between(games_left: int, seconds_left: float) -> float:
@@ -206,9 +222,17 @@ def must_wait(gap: float, since_last_start: float) -> bool:
     return gap > max(GAMES.values()) and since_last_start < 60 * gap
 
 
+def coming_back(times: Sequence[float], seconds_left: float, now: float | None = None) -> int:
+    """Lichess counts the last 24 hours. What we did yesterday leaves that window during today,
+    and may be done again before the evening."""
+    now = now or time.time()
+    return sum(now - DAY < t <= now - DAY + seconds_left for t in times)
+
+
 def may_send(sent: Sequence[float], per_day: int, seconds_left: float, now: float | None = None) -> bool:
     """Spreads the challenges we may send over the rest of the day, in bursts when needed."""
     now = now or time.time()
     left = per_day - len(sent)
     quarter = sum(t > now - 900 for t in sent)
-    return left > 0 and quarter < 5 + 2 * 900 * left / max(seconds_left, 900)
+    until_evening = left + coming_back(sent, seconds_left, now)
+    return left > 0 and quarter < 5 + 2 * 900 * until_evening / max(seconds_left, 900)

@@ -170,6 +170,8 @@ def solved(store: Store, key: str, created: float, now: float, plugged_in: bool,
         return plugged_in
     if kind == "stuck":
         return moved > created
+    if kind == "cloud-stuck":
+        return bool(cloud.get("machines"))
     if kind == "cloud-problem":  # any later run that worked sets this to 0
         return cloud.get("failures") == 0 and not cloud.get("stopped")
     if kind == "cloud-stopped":
@@ -194,7 +196,8 @@ def problems(
 ) -> list[str]:
     """Only what is still wrong."""
     now = now or time.time()
-    kinds = ("hot:", "power:", "stopped:", "stuck:", "job:", "crash:", "cloud-problem:", "cloud-stopped:")
+    kinds = ("hot:", "power:", "stopped:", "stuck:", "job:", "crash:")
+    kinds += ("cloud-problem:", "cloud-stopped:", "cloud-stuck:")
     rows = store.db.execute(
         "SELECT key, text, created FROM alerts WHERE created >= ? ORDER BY created DESC", (since,)
     )
@@ -323,6 +326,9 @@ class NightReport:
         now = now or time.time()
         until = self.store.get("report_until")
         if not until:
+            if now >= self.next_look:  # by day too: tests run while the bot is paused
+                self.next_look = now + LOOK
+                self.watch_progress(now, not tests_may_run(battery(STATE / "test-battery")))
             return
         if now >= until:
             if now >= self.next_show:
@@ -408,11 +414,18 @@ class NightReport:
                     f"🔌 No power from the charger, battery {percent}%. Tests have stopped.",
                 )
 
-        lab = self.store.get("lab", {})
         # Heat is watched in lab/worker.py, which also acts on it.
-        # A silent job is stuck; without the charger it is only waiting.
+        self.watch_progress(now, stopped)
+
+    def watch_progress(self, now: float, stopped: bool) -> None:
+        """A silent job is stuck, but not while it waits on purpose: for the schedule, a live
+        game, the charger or a cooler processor. After such a pause the 20 minutes begin again."""
+        lab = self.store.get("lab", {})
+        if stopped or lab.get("halted"):
+            self.seen, self.moved = (), now
+            return
         seen = self.signs(lab)
-        if seen != self.seen or stopped:
+        if seen != self.seen:
             self.seen, self.moved = seen, now
         elif now - self.moved >= STUCK and lab.get("job"):
             self.store.alert(f"stuck:{self.moved:.0f}", f"⚠️ No progress for 20 minutes.\nTest: {lab['job']}")

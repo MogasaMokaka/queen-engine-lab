@@ -150,6 +150,11 @@ class Store:
         day_ago = (time.time() - 86_400,)
         return len(self.where("opponent_is_bot=1 AND computer=0 AND started_at > ?", day_ago))
 
+    def bot_game_times(self) -> list[float]:
+        day_ago = (time.time() - 86_400,)
+        rows = self.where("opponent_is_bot=1 AND computer=0 AND started_at > ?", day_ago)
+        return [r["started_at"] for r in rows]
+
     def computer_games_last_day(self) -> int:
         return len(self.where("computer>0 AND started_at > ?", (time.time() - 86_400,)))
 

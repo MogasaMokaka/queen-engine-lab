@@ -22,7 +22,6 @@ import chess
 import chess.engine
 import chess.pgn
 
-from bot.power import use_cores
 from lab.match import PRACTICE, RESULTS, finished, frozen, openings, save, summarise
 from lab.promote import as_options, options_for_tests, passed
 from lab.safe import write_text
@@ -149,6 +148,8 @@ def main() -> None:
     ap.add_argument("--openings", default="varied.epd")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
+    from bot.power import use_cores
+
     use_cores(*a.cores)
     if a.build:
         program = frozen(a.build)

@@ -185,6 +185,15 @@ def full_strength(version: str) -> Job:
     return Job(f"F_stockfish_{version}", title, "lab.full", ["full", version], 100)
 
 
+def clock_plans() -> list[Job]:
+    from lab import clock_test as c
+
+    return [
+        Job(c.name(n), f"Clock in 3+0: {text}", "lab.clock_test", ["clock", n], c.MOST)
+        for n, (text, _) in c.PLANS.items()
+    ]
+
+
 def bigger_hash() -> list[Job]:
     from lab import hash_test as h
 
@@ -272,6 +281,7 @@ JOBS: list[Job] = [
     # The owner, 29 December: full-strength Stockfish, then learn from the lost games.
     full_strength("3"),
     *learning_round(7),
+    *clock_plans(),
     *bigger_hash(),
     *searching(),
     *search_numbers(),

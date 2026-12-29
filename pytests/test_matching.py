@@ -78,14 +78,45 @@ def test_bots_that_cost_time_are_left_alone():
 
 
 def test_range_and_choice():
-    bots = [bot("a"), bot("b", blitz=(9, 2400), bullet=(9, 2400), rapid=(9, 2400)), bot("me")]
-    near = matching.candidates(bots, Memory(), 2050, {"me"}, NOW)
-    wide = matching.candidates(bots, Memory(), 2050, {"me"}, NOW, wide=True)
-    assert [b["username"] for b, _ in near] == ["a"] and len(wide) == 2
-    assert matching.pick(wide, random.Random(1)) in wide and matching.pick([], random.Random(1)) is None
+    def rated(name, r):
+        return bot(name, (100, r), (100, r), (100, r))
+
+    bots = [rated("low", 1990), rated("a", 2010), rated("b", 2790), rated("high", 2810), rated("me", 2300)]
+    found = matching.candidates(bots, Memory(), {"me"}, NOW)
+    assert {b["username"] for b, _ in found} == {"a", "b"}
+    # First only rated games with the clocks the owner likes best.
+    memory = remember(("a", (180, 0), True, "casual", 90_000))
+    first = matching.candidates(bots, memory, {"me"}, NOW, first=True)
+    assert [b["username"] for b, _ in first] == ["b"]
+    assert first[0][1].rated and first[0][1].clock in matching.FIRST_GAMES
+    # The nearer to our own strength, the more often.
+    dice = random.Random(1)
+    names = [matching.pick(found, dice, 2700)[0]["username"] for _ in range(200)]
+    assert 150 < names.count("b") < 200 and matching.pick([], dice) is None
     # Close to 23:00 only short games.
-    late = matching.candidates(bots, Memory(), 2050, {"me"}, NOW, longest=6)
+    late = matching.candidates(bots, Memory(), {"me"}, NOW, longest=6)
     assert GAMES[late[0][1].clock] <= 6
+
+
+def test_yesterdays_games_come_back():
+    fifteen = 15 * 3600
+    times = [NOW - 86_400 + 4 * 3600] * 40 + [NOW - 60]
+    assert matching.coming_back(times, fifteen, NOW) == 40
+    assert matching.coming_back(times, 3 * 3600, NOW) == 0
+    # This morning: 30 left now and 40 more later is one every 13 minutes, not every 30.
+    assert not matching.must_wait(matching.minutes_between(30 + 40, fifteen), 0)
+
+
+def test_after_two_computer_games_a_bot_comes_first(client):
+    c = client
+    for i in range(2):
+        c.store.add_game(f"k{i}", "Computer level 8", opponent_is_bot=1, computer=8)
+    played = []
+    c.hooks.play_computer = lambda games: played.append(1)
+    c.hooks.idle_since = time.monotonic() - 9_999
+    c.hooks.free_bots = 5
+    c.m.challenge(c.games, [], 1)
+    assert not played and len(c.sent) == 1 and c.sent[0][1]["rated"]
 
 
 def test_games_and_challenges_last_until_the_evening():
@@ -224,6 +255,25 @@ def test_a_challenge_without_an_id_is_waited_for(client, monkeypatch):
     assert len(c.sent) == 1
     c.m.accepted_challenge({"game": {"id": "zz", "opponent": {"username": c.sent[0][0]}}}, c.games)
     assert c.store.answers()[0]["answer"] == "yes"
+
+
+def test_a_bot_without_games_left_costs_no_time(client, monkeypatch):
+    from datetime import timedelta
+
+    c = client
+
+    def full(name, params):
+        c.sent.append((name, params))
+        limit = {"opponent_is_rate_limited": True, "rate_limit_timeout": timedelta(seconds=9_000)}
+        return {"error": f"{name} played 100 games", "bot_is_rate_limited": False, **limit}
+
+    monkeypatch.setattr(c.m.li, "challenge", full)
+    c.m.challenge(c.games, [], 1)
+    c.m.challenge(c.games, [], 1)
+    first, second = (name for name, _ in c.sent)
+    assert first != second and [r["answer"] for r in c.store.answers()] == ["full", "full"]
+    offer = [Offer((180, 0), True, "full", NOW)]
+    assert matching.leave_alone(offer, NOW) and not matching.leave_alone(offer, NOW + 4 * 3600)
 
 
 def test_our_own_pings_do_not_hide_a_lost_connection(client, monkeypatch):

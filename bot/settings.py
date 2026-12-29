@@ -28,7 +28,8 @@ CHALLENGES_PER_DAY = 180
 SECONDS_BETWEEN_CHALLENGES = 3
 SECONDS_FOR_ANSWER = 15  # then the challenge is taken back and the next bot is asked
 SECONDS_AFTER_GAME = 1
-SECONDS_BEFORE_COMPUTER = 60  # no bot accepted for this long: play the computer
+SECONDS_BEFORE_COMPUTER = 120  # no bot accepted for this long: play the computer
+COMPUTERS_IN_A_ROW = 2  # then only bots, as long as one can be asked; 1 when many bots are free
 COMPUTER_LEVEL = 8  # the strongest
 # 0 plays for strength only; 100 brings the queen out first.
 QUEEN_STYLE = 0

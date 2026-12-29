@@ -54,11 +54,12 @@ pub fn budget(c: Clock, overhead: u64, cap: u64) -> Option<Budget> {
             } else {
                 let moves = (c.at_start.unwrap_or(time) * 4 / 5 / overhead.max(1))
                     .min(params::CLOCK_RESERVE.get() as u64);
-                let least = (params::CLOCK_LEAST.get() as u64).min(moves * 9 / 20);
+                let floor = params::CLOCK_FLOOR.get() as u64;
+                let least = (params::CLOCK_LEAST.get() as u64).min(moves * floor / 20);
                 overhead * moves.saturating_sub(c.played).max(least)
             };
             // The first moves are the easiest, so they get a smaller share.
-            let share = 26 + 10u64.saturating_sub(c.played);
+            let share = params::CLOCK_SHARE.get() as u64 + 10u64.saturating_sub(c.played);
             let free = usable.saturating_sub(reserve);
             let extra = extra.min(free / 4); // near the reserve the clock fills up again first
             let most = usable * 3 / 10;

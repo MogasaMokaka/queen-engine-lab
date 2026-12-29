@@ -7,6 +7,7 @@ from bot.settings import (
     BASE,
     BOT_GAMES_PER_DAY,
     COMPUTER_GAMES_PER_DAY,
+    COMPUTERS_IN_A_ROW,
     EXTRA,
     FIRST_STRENGTH,
     HUMAN_STREAK,
@@ -89,9 +90,21 @@ def may_play_bot(bot_games_last_day: int) -> bool:
     return bot_games_last_day < BOT_GAMES_PER_DAY
 
 
-def time_for_computer(idle_seconds: float, computer_games_last_day: int) -> bool:
-    """The computer steps in when no bot plays with us."""
-    return idle_seconds >= SECONDS_BEFORE_COMPUTER and computer_games_last_day < COMPUTER_GAMES_PER_DAY
+def computers_in_a_row(recent: Sequence) -> int:
+    """How many of our last games, newest first, were against the computer without a break."""
+    return next((n for n, r in enumerate(recent) if not r["computer"]), len(recent))
+
+
+def time_for_computer(
+    idle_seconds: float, computer_games_last_day: int, in_a_row: int = 0, free_bots: int = 0, few: int = 8
+) -> bool:
+    """The computer steps in when no bot plays with us. Its few games a day are kept for quiet
+    hours: while many bots are free it plays once, then a bot must come first.
+    `free_bots`: how many we could still ask now."""
+    if idle_seconds < SECONDS_BEFORE_COMPUTER or computer_games_last_day >= COMPUTER_GAMES_PER_DAY:
+        return False
+    most = 1 if free_bots >= few else COMPUTERS_IN_A_ROW
+    return not free_bots or in_a_row < most
 
 
 def strength(played: Sequence, start: int | None = None) -> int:

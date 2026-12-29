@@ -389,3 +389,44 @@ def test_the_chosen_hash_goes_into_the_next_version_only(there, monkeypatch):
     assert promote.fits_in_memory({"Hash": 1024}, 8000)["Hash"] == 1024
     assert promote.fits_in_memory({"Hash": 1024}, 3600)["Hash"] == 512
     assert promote.fits_in_memory({"Threads": 4}, 3600) == {"Threads": 4}
+
+
+def test_a_better_clock_plan_must_win_and_never_flag(there):
+    from lab import clock_test
+
+    plan = plan_for("K_clock_1")
+    assert plan["machines"] == 18 and len(plan["chunks"]) == 90
+    extra = set(plan["a"]) - set(plan["b"])
+    assert (
+        extra
+        == set(plan["new"])
+        == {
+            "P CLOCK_RESERVE=130",
+            "P CLOCK_LEAST=100",
+            "P CLOCK_FLOOR=16",
+            "P CLOCK_SHARE=20",
+        }
+    )
+
+    def play(folder, wins, ending="normal"):
+        folder.mkdir()
+        for i in range(90):
+            a, b = ("1-0", "0-1") if i < wins else ("0-1", "1-0")
+            text = ""
+            for white, black, result in (("A", "B", a), ("B", "A", b)):
+                text += (
+                    f'[White "{white}"]\n[Black "{black}"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 {i + 1}"]\n'
+                )
+                text += f'[Result "{result}"]\n[Termination "{ending}"]\n\n{result}\n\n'
+            (folder / f"chunk_{i:04}.pgn").write_text(text)
+        return sorted(folder.iterdir())
+
+    late = play(there / "late", 60, "time forfeit")
+    assert clock_test.lost_on_time(late)
+    state = {}
+    assert cloud.combine_clock(plan, play(there / "good", 80), state)
+    assert cloud.saved[-1]["verdict"] == "PASSED" and state["passed"]["K_clock_1"]["new"] == plan["new"]
+    assert promote.read()["options"]["P CLOCK_SHARE"] == 20
+    # The second plan is then played against the first one.
+    assert "P CLOCK_SHARE=20" in clock_test.setup("2")["b"]
+    assert clock_test.setup("2")["a"][-1] == "P CLOCK_SHARE=16"

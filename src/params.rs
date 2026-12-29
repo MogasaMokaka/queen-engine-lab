@@ -40,6 +40,10 @@ params! {
     // Moves for which the delay is kept in reserve, and the least number kept later on.
     CLOCK_RESERVE = 180 in 60..240;
     CLOCK_LEAST = 80 in 30..120;
+    // That least number is at most this many twentieths of the reserve.
+    CLOCK_FLOOR = 9 in 5..18;
+    // One move gets one part in so many of the free time.
+    CLOCK_SHARE = 26 in 12..40;
     // Four places for each position in the hash table instead of one.
     BUCKETS = 0 in 0..1;
     // Try the stored move first in the capture search too.

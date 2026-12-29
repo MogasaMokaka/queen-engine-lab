@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from bot.settings import TZ
-from lab import full, hard, hash_test, jobs, promote, rating, sprt
+from lab import clock_test, full, hard, hash_test, jobs, promote, rating, sprt
 from lab.match import (
     CHUNK,
     RESULTS,
@@ -48,7 +48,13 @@ RATING = CLOUD / "rating.json"
 OUT = ROOT / "out"
 MACHINES = 18  # GitHub allows 20 jobs at once on a free account
 AT_ONCE = 3  # games side by side on one machine, which has 4 threads
-LONG = {"lab.nn", "lab.hard", "lab.full", "lab.hash_test"}  # may take more than half an hour
+LONG = {
+    "lab.nn",
+    "lab.hard",
+    "lab.full",
+    "lab.hash_test",
+    "lab.clock_test",
+}  # may take more than half an hour
 EACH = 2  # chunks one after the other in one run
 CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with the laptop
 FINAL_FROM, FINAL_UNTIL = 6 * 60 + 15, 7 * 60 + 40  # minutes after midnight, laptop time
@@ -268,6 +274,8 @@ def next_plan(state: dict) -> dict | None:
             plan |= setup
         if kind == "full":
             plan |= full_setup()
+        if kind == "clock":
+            plan |= clock_test.setup(job.args[-1], (state.get("clocks") or {}).get(job.name))
         if kind == "hash":
             plan |= hash_setup(int(job.args[-1]))
         return plan
@@ -307,10 +315,11 @@ def parts_for(plan: dict) -> dict:
         return {"chunks": chunks, "at_once": side_by_side, "machines": min(MACHINES, max(1, len(chunks)))}
     if kind == "proof":
         return {"chunks": [0], "at_once": 1, "machines": 1}
-    if kind == "hash":
+    if kind in {"hash", "clock"}:
         known = known_chunks(plan["name"])
         left = [i for i in range(plan["max"] // 2) if i not in known]
-        chunks = left[: MACHINES * hash_test.PAIRS_EACH]
+        each = hash_test.PAIRS_EACH if kind == "hash" else clock_test.PAIRS_EACH
+        chunks = left[: MACHINES * each]
         return {"chunks": chunks, "machines": min(MACHINES, max(1, len(chunks)))}
     machines = {
         "choose": 1,
@@ -555,6 +564,8 @@ def play_step(plan: dict, part: int) -> None:
         play_full(plan, part)
     elif kind == "hash":
         play_hash(plan, part)
+    elif kind == "clock":
+        clock_test.play(plan, part, OUT)
     elif kind == "hard":
         hard.work(network_number(plan), part, plan["machines"], lost_games(), OUT)
     elif kind == "learned":
@@ -672,6 +683,42 @@ def combine_hash(plan: dict, new: list[Path], state: dict) -> bool:
     return True
 
 
+def combine_clock(plan: dict, new: list[Path], state: dict) -> bool:
+    """As every other test: over when the evidence is clear. One game lost on time is the end."""
+    new = [f for f in new if finished(f, 2)]
+    if not new:
+        raise SystemExit("no games arrived")
+    store_games(plan["name"], new)
+    state.setdefault("clocks", {})[plan["name"]] = {k: plan[k] for k in ("a", "b")}
+    files = saved_games(plan["name"], ROOT / "all-games")
+    answer, counts, value = ordered_verdict(files, clock_test.GAIN)
+    row = summarise(plan["name"], files)
+    if clock_test.lost_on_time(files):
+        answer = "FAILED"
+    if not answer and 2 * len(files) >= plan["max"]:
+        answer = "UNDECIDED"
+    state["now"] = {
+        "name": plan["name"],
+        "title": plan["title"],
+        "games": row["games"],
+        "most": plan["max"],
+        "score": [row["wins"], row["draws"], row["losses"], row["elo"], row["margin"]],
+        "note": {"evidence": round(value, 2), "bound": round(sprt.BOUND, 2)},
+        "games_a_second": 2 * len(new) / max(1, time.time() - plan["began"]),
+    }
+    print(f"{row['games']} games, pairs {counts}, evidence {value:+.2f} {answer}")
+    if not answer:
+        return False
+    row |= {"verdict": answer, "title": plan["title"], "part": "3+0", "time": round(time.time())}
+    save(row)
+    state["clocks"].pop(plan["name"])
+    if answer == "PASSED":
+        engine = frozen(TOOLS / "builds" / "base-5.exe")
+        promote.passed(plan["name"], plan["title"], engine, plan["new"], row)
+        state.setdefault("passed", {})[plan["name"]] = {"new": plan["new"], "live": None}
+    return True
+
+
 def choose_hash(plan: dict, state: dict) -> None:
     rows = hash_test.results()
     size = hash_test.choose(rows)
@@ -779,6 +826,8 @@ def combine_step(plan: dict, folder: Path) -> None:
                 setups.pop(name, None)
         elif plan["kind"] == "hash":
             over = combine_hash(plan, new, state)
+        elif plan["kind"] == "clock":
+            over = combine_clock(plan, new, state)
         elif plan["kind"] == "choose":
             choose_hash(plan, state)
             over = True

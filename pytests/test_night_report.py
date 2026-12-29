@@ -288,3 +288,50 @@ def test_a_match_with_another_folder_shows_its_own_games(tmp_path, monkeypatch):
     folder = nr.folder_of(job.title, {j.name: j.title for j in jobs.JOBS})
     games, r = nr.score(folder)
     assert folder.name == jobs.MATCH and (games, r.wins, r.losses) == (2, 2, 0)
+
+
+@pytest.mark.parametrize("why", ["playing hours", "live game", "on battery", "cooling down"])
+def test_a_pause_on_purpose_is_no_standstill(world, why):
+    store, _, report, _, _ = world
+    for night in (True, False):
+        if not night:
+            store.set("report_until", None)
+        for t in range(0, 4000, 60):
+            beat(store, T0 + t, halted=why)
+            report.tick(T0 + t)
+            assert nr.laptop_now(store, TITLES, T0 + t, lambda *_: None) is None
+        assert alerts(store) == []
+        report.next_look = 0.0
+    # The test should run again: from now on 20 silent minutes are too many, also by day.
+    for t in range(4000, 5100, 60):
+        beat(store, T0 + t)
+        report.tick(T0 + t)
+    assert alerts(store) == []
+    for t in range(5100, 5400, 60):
+        beat(store, T0 + t)
+        report.tick(T0 + t)
+    assert alerts(store) == ["stuck"]
+    made = store.open_alerts()[0]["created"]
+    beat(store, made + 60, halted=why)
+    assert nr.problems(store, 0, made + 60, True, made + 60) == []
+
+
+def test_github_standing_still_gives_an_alarm(world, monkeypatch):
+    from bot import github
+
+    store, state = world[0], {"left": 5, "next": "Search: x"}
+    monkeypatch.setattr(github, "read", lambda name: state)
+    g = github.GitHub()
+    g.count = 12
+    g.watch(store, 0)
+    g.count = 0
+    for t in range(60, 1260, 60):
+        g.watch(store, t)
+    assert alerts(store) == []
+    g.watch(store, 1300)
+    assert alerts(store) == ["cloud-stuck"] and "Search: x" in store.open_alerts()[0]["text"]
+    store.set("cloud", {"machines": 3})
+    assert nr.problems(store, 0) == []
+    state["left"] = 0  # nothing to do is no problem
+    g.watch(store, 9_000)
+    assert g.idle_since is None

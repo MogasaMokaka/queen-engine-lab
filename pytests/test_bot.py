@@ -322,8 +322,14 @@ def test_computer_games_are_shown_apart(store):
 
 
 def test_when_the_computer_steps_in():
-    assert not rules.time_for_computer(59, 0)
-    assert rules.time_for_computer(60, 0)
+    assert not rules.time_for_computer(119, 0)
+    assert rules.time_for_computer(120, 0)
+    # Twice in a row at most while bots can be asked, once while many are free.
+    assert rules.time_for_computer(120, 0, 1, 3) and not rules.time_for_computer(9_999, 0, 2, 3)
+    assert rules.time_for_computer(120, 0, 0, 30) and not rules.time_for_computer(9_999, 0, 1, 30)
+    assert rules.time_for_computer(120, 0, 5, 0)
+    rows = [{"computer": 8}, {"computer": 8}, {"computer": 0}, {"computer": 8}]
+    assert rules.computers_in_a_row(rows) == 2 and rules.computers_in_a_row(rows[:1]) == 1
     assert not rules.time_for_computer(9_999, 18)
 
 

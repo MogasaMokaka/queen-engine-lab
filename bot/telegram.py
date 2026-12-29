@@ -28,7 +28,7 @@ from bot.settings import (
 from bot.store import Store, day_bounds, local_day
 
 log = logging.getLogger("telegram")
-LOUD = {"hot", "stuck", "power"}  # sent even while the owner sleeps: overheating, or all stops
+LOUD = {"hot", "stuck", "cloud-stuck", "power"}  # sent even while the owner sleeps: overheating, or all stops
 IN_THE_MORNING_REPORT = {"proven", "stopped", "crash", "cloud-problem", "cloud-stopped", "job", "schedule"}
 OLD_NEWS = 3 * 3600  # do not announce games that ended longer ago than this
 
