@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 34,
- "next": "Version 3 against full-strength Stockfish",
- "seconds": 38134.823784828186,
- "updated": 1798519811.9845579,
+ "left": 33,
+ "next": "Our own network, round 7: learning from lost games",
+ "seconds": 39865.6853992939,
+ "updated": 1798521566.9727755,
  "setups": {},
  "now": null,
  "check": {
@@ -196,6 +196,9 @@
   },
   "tuning_3": {
    "time": 1798519811.9845238
+  },
+  "F_stockfish_3": {
+   "time": 1798521566.9727297
   }
  },
  "problems": [

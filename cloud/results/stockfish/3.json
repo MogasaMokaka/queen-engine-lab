@@ -1,0 +1,14 @@
+{
+ "version": "3",
+ "games": 100,
+ "wins": 0,
+ "draws": 24,
+ "losses": 76,
+ "causes": {
+  "slowly": 59,
+  "tactics": 13,
+  "opening": 2,
+  "king": 2
+ },
+ "elo": -346
+}
