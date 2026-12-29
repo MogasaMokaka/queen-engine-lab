@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 30,
  "next": "Wider opening book against the current one",
- "seconds": 84098.97770738602,
- "updated": 1798572770.967234,
+ "seconds": 84304.03473997116,
+ "updated": 1798572995.4171166,
  "setups": {
   "S_numbers_leela": {
    "new": [
@@ -112,20 +112,20 @@
  "now": {
   "name": "S_numbers_leela",
   "title": "Search: numbers learned with the new network",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   240,
-   600,
-   240,
-   -0.0,
-   12.8
+   495,
+   1186,
+   479,
+   2.6,
+   9.3
   ],
   "note": {
-   "evidence": -1.68,
+   "evidence": -1.81,
    "bound": 2.94
   },
-  "games_a_second": 5.638670274872597
+  "games_a_second": 5.266869174839486
  },
  "check": {
   "agrees": true,
