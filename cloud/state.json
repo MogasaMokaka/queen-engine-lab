@@ -4,12 +4,29 @@
   "games": 10
  },
  "failures": 0,
- "left": 34,
+ "left": 33,
  "next": "Leela network 2: 512 wide, game result 25%",
- "seconds": 71923.56503081322,
- "updated": 1798560254.952956,
+ "seconds": 74331.61131191254,
+ "updated": 1798562686.5147736,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "Z_long_2026-12-29-late",
+  "title": "Long match of the new version",
+  "games": 414,
+  "most": 600,
+  "score": [
+   227,
+   175,
+   12,
+   199.9,
+   24.6
+  ],
+  "note": {
+   "evidence": 0.0,
+   "bound": 2.94
+  },
+  "games_a_second": 0.17192373796321447
+ },
  "check": {
   "agrees": true,
   "laptop": {
