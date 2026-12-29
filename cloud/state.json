@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 34,
- "next": "Search: learning numbers for the new network, round 2",
- "seconds": 80703.53877282143,
- "updated": 1798569259.513931,
+ "left": 33,
+ "next": "Search: learning numbers for the new network, round 3",
+ "seconds": 81505.02632021904,
+ "updated": 1798570090.2310085,
  "setups": {},
  "now": null,
  "check": {
@@ -247,6 +247,9 @@
   },
   "tuning_11": {
    "time": 1798569259.513871
+  },
+  "tuning_12": {
+   "time": 1798570090.23097
   }
  },
  "problems": [
