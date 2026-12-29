@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 34,
+ "left": 32,
  "next": "Our own network, round 7: playing training games",
- "seconds": 40772.488852739334,
- "updated": 1798522503.6999626,
+ "seconds": 42476.136452674866,
+ "updated": 1798524363.2926598,
  "setups": {},
  "now": null,
  "check": {
@@ -202,6 +202,9 @@
   },
   "hard_7": {
    "time": 1798522503.69993
+  },
+  "K_clock_3_0": {
+   "time": 1798524363.2926192
   }
  },
  "problems": [

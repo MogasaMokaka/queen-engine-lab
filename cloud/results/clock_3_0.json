@@ -1,0 +1,46 @@
+{
+ "1": {
+  "wins": 13,
+  "draws": 56,
+  "losses": 3,
+  "elo": 48.6,
+  "margin": 38.3,
+  "games": 72,
+  "title": "more time for the first 60 moves",
+  "options": [
+   "P CLOCK_RESERVE=130",
+   "P CLOCK_LEAST=100",
+   "P CLOCK_FLOOR=16",
+   "P CLOCK_SHARE=20"
+  ],
+  "evidence": 1.34,
+  "flags": 1,
+  "old_flags": 0,
+  "long": 45,
+  "least_left": -0.0,
+  "time": 1798524363,
+  "errors": 0
+ },
+ "2": {
+  "wins": 7,
+  "draws": 56,
+  "losses": 9,
+  "elo": -9.7,
+  "margin": 33.2,
+  "games": 72,
+  "title": "even more time for the first 60 moves",
+  "options": [
+   "P CLOCK_RESERVE=110",
+   "P CLOCK_LEAST=90",
+   "P CLOCK_FLOOR=17",
+   "P CLOCK_SHARE=16"
+  ],
+  "evidence": -0.63,
+  "flags": 28,
+  "old_flags": 0,
+  "long": 41,
+  "least_left": -0.6,
+  "time": 1798524363,
+  "errors": 0
+ }
+}
