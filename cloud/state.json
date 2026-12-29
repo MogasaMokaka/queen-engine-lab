@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 25,
- "next": "Search: learning better numbers by playing, round 1",
- "seconds": 35377.6500453949,
- "updated": 1798516979.2804174,
+ "left": 24,
+ "next": "Search: learning better numbers by playing, round 2",
+ "seconds": 36180.30445623398,
+ "updated": 1798517804.580465,
  "setups": {},
  "now": null,
  "check": {
@@ -187,6 +187,9 @@
   },
   "S_fade": {
    "time": 1798516979.2803683
+  },
+  "tuning_1": {
+   "time": 1798517804.5804238
   }
  },
  "problems": [
