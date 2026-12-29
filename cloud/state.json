@@ -4,103 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 38,
+ "left": 37,
  "next": "Search: skip quiet moves by their real depth",
- "seconds": 29147.227565288544,
- "updated": 1798508760.0658295,
- "setups": {
-  "S_lmr_take": {
-   "new": [
-    "P LMR_TAKE=1"
-   ],
-   "live": null,
-   "title": "Search: less depth when a capture is best",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1"
-   ]
-  }
- },
- "now": {
-  "name": "S_lmr_take",
-  "title": "Search: less depth when a capture is best",
-  "games": 2160,
-  "most": 3000,
-  "score": [
-   573,
-   1050,
-   537,
-   5.8,
-   10.0
-  ],
-  "note": {
-   "evidence": -0.1,
-   "bound": 2.94
-  },
-  "games_a_second": 5.647233627432741
- },
+ "seconds": 29348.18939971924,
+ "updated": 1798508981.601839,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -239,6 +148,9 @@
   },
   "S_follow_more": {
    "time": 1798508300.3404562
+  },
+  "S_lmr_take": {
+   "time": 1798508981.601791
   }
  },
  "problems": [
@@ -343,6 +255,12 @@
   "S_history_pruning": {
    "new": [
     "P HISTORY_PRUNING=1"
+   ],
+   "live": null
+  },
+  "S_lmr_take": {
+   "new": [
+    "P LMR_TAKE=1"
    ],
    "live": null
   }

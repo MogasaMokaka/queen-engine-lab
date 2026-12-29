@@ -22,7 +22,8 @@
   "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
-  "P HISTORY_PRUNING": 1
+  "P HISTORY_PRUNING": 1,
+  "P LMR_TAKE": 1
  },
  "live_options": {
   "Threads": 4,
@@ -48,7 +49,8 @@
   "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
-  "P HISTORY_PRUNING": 1
+  "P HISTORY_PRUNING": 1,
+  "P LMR_TAKE": 1
  },
  "waiting": [
   {
@@ -165,6 +167,15 @@
    "time": 1798505933.6336594,
    "part": "",
    "elo": 9.8,
+   "margin": 8.5,
+   "games": 3000
+  },
+  {
+   "name": "S_lmr_take",
+   "title": "Search: less depth when a capture is best",
+   "time": 1798508981.6006653,
+   "part": "",
+   "elo": 10.0,
    "margin": 8.5,
    "games": 3000
   }
@@ -286,8 +297,17 @@
    "elo": 9.8,
    "margin": 8.5,
    "games": 3000
+  },
+  {
+   "name": "S_lmr_take",
+   "title": "Search: less depth when a capture is best",
+   "time": 1798508981.6006653,
+   "part": "",
+   "elo": 10.0,
+   "margin": 8.5,
+   "games": 3000
   }
  ],
- "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-9277f35e727f.exe",
+ "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-172c35b0e122.exe",
  "held": ""
 }
