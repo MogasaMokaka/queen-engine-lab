@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 32,
- "next": "Hash table: 1024 MB instead of 128, 3-minute games",
- "seconds": 71392.89167785645,
- "updated": 1798558145.5488117,
+ "left": 34,
+ "next": "Leela network 2: 512 wide, game result 25%",
+ "seconds": 71571.54220414162,
+ "updated": 1798559878.2433913,
  "setups": {},
  "now": null,
  "check": {
@@ -235,6 +235,9 @@
   },
   "H_hash_512_slow": {
    "time": 1798558145.5487695
+  },
+  "N_leela_1": {
+   "time": 1798559878.24333
   }
  },
  "problems": [
@@ -379,7 +382,13 @@
    "live": [
     "OwnBook=true"
    ]
+  },
+  "N_leela_1": {
+   "new": [
+    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-1-512-10.nn"
+   ],
+   "live": null
   }
  },
- "left_leela": 0
+ "left_leela": 1
 }

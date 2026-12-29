@@ -19,7 +19,7 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-7.nn",
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-1-512-10.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
@@ -49,7 +49,7 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-7.nn",
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-1-512-10.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
@@ -230,6 +230,15 @@
    "elo": 10.6,
    "margin": 9.3,
    "games": 1080
+  },
+  {
+   "name": "N_leela_1",
+   "title": "Leela network 1: 512 wide, game result 10%",
+   "time": 1798559878.240424,
+   "part": "",
+   "elo": 279.6,
+   "margin": 20.8,
+   "games": 1080
   }
  ],
  "history": [
@@ -403,8 +412,17 @@
    "elo": 10.6,
    "margin": 9.3,
    "games": 1080
+  },
+  {
+   "name": "N_leela_1",
+   "title": "Leela network 1: 512 wide, game result 10%",
+   "time": 1798559878.240424,
+   "part": "",
+   "elo": 279.6,
+   "margin": 20.8,
+   "games": 1080
   }
  ],
- "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-0e2e99cb7117.exe",
+ "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-782634b40b27.exe",
  "held": ""
 }
