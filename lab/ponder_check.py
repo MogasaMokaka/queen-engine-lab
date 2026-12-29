@@ -49,6 +49,10 @@ class Ours:
         self.p = subprocess.Popen([program], stdin=pipe, stdout=pipe, text=True, bufsize=1)
         for k, v in options.items():
             self.say(f"setoption name {k} value {str(v).lower() if isinstance(v, bool) else v}")
+        self.say("isready")
+        wrong = [x for x in self.until("readyok") if "not loaded" in x or "unknown option" in x]
+        if wrong:
+            raise RuntimeError("; ".join(wrong))
 
     def say(self, text: str) -> None:
         self.p.stdin.write(text + "\n")
@@ -119,7 +123,7 @@ def value(sf, board: chess.Board, move: str, known: dict) -> int:
 def play(part: int, parts: int, minutes: float, out: Path) -> None:
     end = time.time() + 60 * minutes
     items = json.loads(INPUT.read_text(encoding="utf-8"))[part::parts]
-    options = cloud.live_options() | {"Threads": 4, "Hash": 128, "QueenStyle": 0, "OwnBook": False}
+    options = cloud.live_engine() | {"Threads": 4, "Hash": 128, "QueenStyle": 0, "OwnBook": False}
     ours = Ours(str(frozen(TOOLS / "builds" / "base-5.exe")), options | {"Move Overhead": 435})
     with (
         chess.engine.SimpleEngine.popen_uci(str(tool("stockfish/**/stockfish*.exe"))) as sf,

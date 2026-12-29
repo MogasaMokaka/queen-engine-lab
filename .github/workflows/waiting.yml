@@ -9,6 +9,8 @@ jobs:
   play:
     runs-on: ubuntu-24.04
     timeout-minutes: 200
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
     strategy:
       fail-fast: false
       matrix:
@@ -27,7 +29,8 @@ jobs:
       - run: bash scripts/cloud-tools.sh | tail -3
       - run: |
           ln -s "$HOME/queen-tools" ../queen-tools
-          python -m lab.replay ${{ matrix.part }} 45 waiting-${{ matrix.part }}.jsonl
+          python -m lab.replay ${{ matrix.part }} 50 waiting-replay-${{ matrix.part }}.jsonl
+          python -m lab.ponder_check play ${{ matrix.part }} 2 80 waiting-check-${{ matrix.part }}.jsonl
       - if: always()
         uses: actions/upload-artifact@v7
         with:

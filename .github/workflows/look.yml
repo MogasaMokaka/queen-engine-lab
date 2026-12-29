@@ -9,6 +9,8 @@ jobs:
   look:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
     strategy:
       fail-fast: false
       matrix:

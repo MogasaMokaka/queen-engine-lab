@@ -169,6 +169,19 @@ def live_options() -> dict:
     return for_github(read(LAPTOP).get("live_options", {}))
 
 
+def live_engine() -> dict:
+    """The live version's options for a check outside the queue. A missing file would let the engine
+    play on without its network, and the check would look at another engine."""
+    options = live_options()
+    if "Network File" not in options:
+        raise SystemExit("nobody knows which network is live")
+    for name in ("Network File", "Syzygy Path"):
+        for file in str(options.get(name, "")).split(";"):
+            if file and not Path(file).exists():
+                raise SystemExit(f"{file} does not exist: this would not be the live engine")
+    return options
+
+
 def waiting() -> list[str]:
     """Proven changes that are not live yet. The laptop knows what is live."""
     live = set(read(LAPTOP).get("live_changes", []))

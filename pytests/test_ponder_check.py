@@ -37,3 +37,29 @@ def test_a_replay_shows_the_clocks_of_the_game():
     assert replay.clock_text(game, 4) == "wtime 177000 btime 179000 winc 2000 binc 2000"
     assert replay.clock_text(game, 5) == "wtime 170000 btime 179000 winc 2000 binc 2000"
     assert replay.clock_text(game, 0).startswith("wtime 180000 btime 180000")
+
+
+def test_a_check_without_the_live_network_stops(tmp_path, monkeypatch):
+    import pytest
+
+    from lab import cloud
+
+    monkeypatch.setattr(cloud, "RESULTS", tmp_path)
+    monkeypatch.setattr(cloud, "read", lambda *_: {"live_options": {"Network File": "network-6.nn"}})
+    with pytest.raises(SystemExit):
+        cloud.live_engine()
+    (tmp_path / "network").mkdir()
+    (tmp_path / "network" / "network-6.nn").write_bytes(b"x")
+    assert cloud.live_engine()["Network File"].endswith("network/network-6.nn")
+    monkeypatch.setattr(cloud, "read", lambda *_: {})
+    with pytest.raises(SystemExit):
+        cloud.live_engine()
+
+
+def test_every_check_with_our_engine_knows_where_the_networks_are():
+    from lab.match import ROOT
+
+    for f in (ROOT / ".github" / "workflows").glob("*.yml"):
+        text = f.read_text(encoding="utf-8")
+        if any(x in text for x in ("lab.ponder_check", "lab.replay", "lab.look", "lab.cloud play")):
+            assert "QUEEN_RESULTS:" in text, f.name

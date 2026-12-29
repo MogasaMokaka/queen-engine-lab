@@ -84,6 +84,10 @@ def draws(game: dict, sf, ours) -> None:
             shown = ", ".join(f"{here.san(x['pv'][0])} {score(x, us) / 100:+.2f}" for x in best)
             print(f"\nMove {here.fullmove_number}, before {here.san(move)}: {here.fen()}")
             print(f"  Stockfish: {shown}; the move of the game {score(played, us) / 100:+.2f}")
+            for other in game.get("also", {}).get(str(ply), ()):
+                info = sf.analyse(here, deep, root_moves=[chess.Move.from_uci(other)], game=object())
+                line = here.variation_san(info["pv"][:9])
+                print(f"  Stockfish about another move: {info['score'].pov(us)}  {line}")
             for seconds in TIMES:
                 r = think(ours, board, seconds)
                 said = score(r.info, us) / 100
@@ -101,7 +105,7 @@ def main() -> None:
         chess.engine.SimpleEngine.popen_uci(str(frozen(TOOLS / "builds" / "base-5.exe"))) as ours,
     ):
         sf.configure({"Threads": 4, "Hash": 512})
-        options = {**as_options([f"{k}={v}" for k, v in cloud.live_options().items()]), "Threads": 4}
+        options = {**as_options([f"{k}={v}" for k, v in cloud.live_engine().items()]), "Threads": 4}
         ours.configure({"Hash": 128, "QueenStyle": 0, "OwnBook": False, **options})
         for g in games:
             (draws if g.get("at") else look)(g, sf, ours)

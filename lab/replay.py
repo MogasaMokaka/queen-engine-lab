@@ -76,7 +76,7 @@ def main() -> None:
     part, minutes, out = int(sys.argv[1]), float(sys.argv[2]), Path(sys.argv[3])
     end = time.time() + 60 * minutes
     games = [g for g in json.loads(INPUT.read_text(encoding="utf-8")) for _ in range(g["times"])]
-    options = cloud.live_options() | {"Threads": 4, "Hash": 128, "QueenStyle": 0, "OwnBook": False}
+    options = cloud.live_engine() | {"Threads": 4, "Hash": 128, "QueenStyle": 0, "OwnBook": False}
     ours = Ours(str(frozen(TOOLS / "builds" / "base-5.exe")), options | {"Move Overhead": 435})
     n = part
     with out.open("w", encoding="utf-8") as f:
