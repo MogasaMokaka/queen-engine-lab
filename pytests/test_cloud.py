@@ -41,6 +41,7 @@ def there(tmp_path, monkeypatch):
         ("LAPTOP", "laptop.json"),
         ("FINAL", "final.json"),
         ("RATING", "rating.json"),
+        ("LONG_FINAL", "long.json"),
     ):
         monkeypatch.setattr(cloud, name, home / file)
     monkeypatch.setattr(cloud, "CLOUD", home)
@@ -50,7 +51,7 @@ def there(tmp_path, monkeypatch):
     monkeypatch.setattr(cloud, "frozen", lambda p: p)
     monkeypatch.setattr(promote, "FILE", home / "proven.json")
     monkeypatch.setattr(cloud, "now", at(0))
-    monkeypatch.setattr(finals, "EVENINGS", {})
+    monkeypatch.setattr(finals, "SPECIAL", {})
     (home / "laptop.json").write_text(
         json.dumps({"threads_2": {"verdict": "PASSED", "elo": 107.5, "margin": 39.3}, "threads": 3})
     )
@@ -161,6 +162,7 @@ def test_final_match_uses_what_the_laptop_can_cool(there, monkeypatch):
     cloud.combine_step(plan, there / "f")
     final = cloud.read(cloud.FINAL)
     assert final["games"] == 600 and final["elo"] > 0 and final["options"]["Threads"] == 3
+    assert cloud.read(cloud.STATE)["long_setup"]["a"] == plan["a"]  # it won: now the long match
     all_done = READY | {"done": {j.name: {} for j in cloud.queue()}}
     plan = cloud.next_plan(all_done)  # then the rating, with the options of the final match
     assert plan["kind"] == "rating" and "Threads=3" in plan["a"]
@@ -252,7 +254,7 @@ def test_a_new_win_waits_until_the_version_of_the_final_match_is_live(there, mon
 
     assert arrive("S_first") == ["S_first"]
     today = datetime.now(TZ)
-    cloud.FINAL.write_text(json.dumps({"day": str(today.date()), "elo": 50}))
+    cloud.FINAL.write_text(json.dumps({"day": str(today.date()), "elo": 50, "margin": 9}))
     assert github.release_pending(today.replace(hour=6)) and not github.release_pending(today.replace(hour=8))
     real = github.release_pending
     monkeypatch.setattr(github, "release_pending", lambda: real(today.replace(hour=6)))
@@ -266,7 +268,7 @@ def test_a_new_win_waits_until_the_version_of_the_final_match_is_live(there, mon
 def test_long_training_never_delays_the_final_match(there, monkeypatch):
     others = {j.name: {} for j in cloud.queue() if not j.name.startswith("nn_")}
     assert cloud.next_plan(READY | {"done": others})["kind"] == "data"
-    monkeypatch.setattr(cloud, "now", at(4 * 60 + 5))
+    monkeypatch.setattr(cloud, "now", at(finals.FROM - 30))
     assert cloud.next_plan(READY | {"done": others}) is None
 
 

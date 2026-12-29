@@ -66,7 +66,7 @@ def test_proven_changes_become_one_new_version(lab, monkeypatch):
     store = Store(lab / "x.db")
     store.set("version", {"file": "v2.exe", "name": "2", "gain": 115, "title": "version 2"})
     store.set("cool_threads", 4)
-    monkeypatch.setattr(promote, "check", lambda *_: {"elo": 31.0, "margin": 9.0, "games": 600})
+    monkeypatch.setattr(promote, "cloud_final", lambda *_: {"elo": 31.0, "margin": 9.0, "games": 600})
     assert promote.release(40, 10) == "version 3 goes live"
     assert promote.release(40, 10) == "nothing new"
     supervisor.swap_engine(store)
@@ -82,7 +82,7 @@ def test_proven_changes_become_one_new_version(lab, monkeypatch):
 
     # A version that loses to the live one stays out.
     promote.passed("d", "Eval: z", new, ["P RUNNER=1"], row)
-    monkeypatch.setattr(promote, "check", lambda *_: {"elo": -3.0, "margin": 9.0, "games": 600})
+    monkeypatch.setattr(promote, "cloud_final", lambda *_: {"elo": -3.0, "margin": 9.0, "games": 600})
     assert "Not live" in promote.release(40, 10) and not store.get("next_engine")
     store.close()
 
@@ -96,7 +96,7 @@ def test_a_live_version_keeps_its_own_network_and_the_newest_build(lab, monkeypa
     promote.rebuilt(lab / "new.exe")
     assert "Not live" in promote.release(0, 1)  # nobody saw it win
     promote.rebuilt(lab / "new.exe")
-    monkeypatch.setattr(promote, "check", lambda *_: {"elo": 99.0, "margin": 9.0, "games": 600})
+    monkeypatch.setattr(promote, "cloud_final", lambda *_: {"elo": 99.0, "margin": 9.0, "games": 600})
     promote.release(40, 1)
     store = Store(lab / "x.db")
     note = store.get("next_engine")
@@ -108,7 +108,7 @@ def test_a_live_version_keeps_its_own_network_and_the_newest_build(lab, monkeypa
 
 def test_the_old_version_uses_the_new_setting_too(lab, monkeypatch):
     monkeypatch.setattr(release, "try_out", lambda *_: None)
-    monkeypatch.setattr(promote, "check", lambda *_: {"elo": -5.0, "margin": 9.0, "games": 600})
+    monkeypatch.setattr(promote, "cloud_final", lambda *_: {"elo": -5.0, "margin": 9.0, "games": 600})
     store = Store(lab / "x.db")
     store.set("engine", "v2.exe")
     store.set("live_threads", 4)

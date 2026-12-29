@@ -1,55 +1,65 @@
-"""When the final match of a new version is played, and what it is called.
+"""When the matches of a new version are played, and what they are called.
 
-Normally once a night, in time for the morning. EVENINGS holds the days on which the owner wants
-a second one, in the evening: it starts when the tests in BEFORE are over, or at the first time
-given here at the latest, so that a version is not held up by a test that takes longer.
+The owner, 29 December: every new version needs two matches against the live one on GitHub. First
+the fast final match, which it must win. Then a long one (lab/long_match.py), with the clock and
+the thinking power of real games, in which it must be ahead. The long one takes about two hours and
+must be over before 07:00, so the night's fast match starts at 03:45. Whatever is not ready by
+then waits for the next night.
+
+SPECIAL holds times in which the owner wants a version as soon as there is a reason for one: a
+network from the Leela data that won its test.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from bot.settings import TZ
 
-FROM, UNTIL = 6 * 60 + 15, 7 * 60 + 40  # minutes after midnight, laptop time
-EVENINGS = {"2026-12-29": (19 * 60 + 45, 23 * 60 + 30)}
-BEFORE = ("B_own_book",)  # what may still join; the rest waits for the next version
-EARLIEST = 16 * 60  # an evening match belongs to the time after this
+FROM, UNTIL = 3 * 60 + 45, 5 * 60  # minutes after midnight, laptop time: the fast match starts
+LONG_UNTIL = 7 * 60  # the long match is over, or the version waits
+SPECIAL = {
+    "2026-12-29-late": (datetime(2026, 12, 29, 17, tzinfo=TZ), datetime(2026, 12, 30, 7, 55, tzinfo=TZ)),
+}
+REASON = "N_leela"
 
 
 def minute_of(t: datetime) -> int:
     return t.hour * 60 + t.minute
 
 
-def evening(t: datetime | None = None) -> bool:
+def special(t: datetime | None = None) -> str:
     t = t or datetime.now(TZ)
-    return str(t.date()) in EVENINGS and minute_of(t) >= EARLIEST
+    return next((n for n, (start, end) in SPECIAL.items() if start <= t < end), "")
 
 
 def name(t: datetime | None = None) -> str:
-    """Of the match that belongs to this time: "2026-12-29", or "2026-12-29-evening"."""
+    """Of the matches that belong to this time: "2026-12-30", or "2026-12-29-late"."""
     t = t or datetime.now(TZ)
-    return f"{t.date()}-evening" if evening(t) else str(t.date())
+    return special(t) or str(t.date())
 
 
-def due(left: list[str], t: datetime | None = None) -> bool:
-    """Is it time to play? `left`: the names of the tests that are not over."""
+def due(waiting: list[str], left: list[str], t: datetime | None = None) -> bool:
+    """Is it time for the fast match? `waiting`: proven, but not live yet. `left`: tests to come."""
     t = t or datetime.now(TZ)
-    if not evening(t):
-        return FROM <= minute_of(t) < UNTIL
-    latest, until = EVENINGS[str(t.date())]
-    ready = not any(x.startswith(BEFORE) for x in left)
-    return minute_of(t) < until and (ready or minute_of(t) >= latest)
+    if not waiting:
+        return False
+    if FROM <= minute_of(t) < UNTIL:
+        return True
+    ready = any(x.startswith(REASON) for x in waiting) and not any(x.startswith(REASON) for x in left)
+    return bool(special(t)) and ready and not UNTIL <= minute_of(t) < 12 * 60
 
 
 def near(t: datetime | None = None) -> bool:
     """No long steps now: they would hold up the match."""
-    t = t or datetime.now(TZ)
-    if evening(t):
-        latest, until = EVENINGS[str(t.date())]
-        return latest - 60 <= minute_of(t) < until
-    return 4 * 60 <= minute_of(t) < UNTIL
+    return FROM - 60 <= minute_of(t or datetime.now(TZ)) < UNTIL
 
 
 def over(t: datetime | None = None) -> bool:
-    """Too late to play on: what was played has to do."""
+    """Too late to play the fast match on: what was played has to do."""
+    return UNTIL <= minute_of(t or datetime.now(TZ)) < 12 * 60
+
+
+def deadline(t: datetime | None = None) -> datetime:
+    """The next 07:00."""
     t = t or datetime.now(TZ)
-    return minute_of(t) >= (EVENINGS[str(t.date())][1] if evening(t) else UNTIL)
+    end = t.replace(hour=LONG_UNTIL // 60, minute=LONG_UNTIL % 60, second=0, microsecond=0)
+    return end if t < end else end + timedelta(days=1)

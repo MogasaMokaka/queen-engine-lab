@@ -23,7 +23,21 @@ from datetime import datetime
 from pathlib import Path
 
 from bot.settings import TZ
-from lab import book_test, clock_test, finals, full, hard, hash_test, jobs, promote, rating, sprt, stamp
+from lab import (
+    book_test,
+    clock_test,
+    finals,
+    full,
+    hard,
+    hash_test,
+    jobs,
+    laptop_speed,
+    long_match,
+    promote,
+    rating,
+    sprt,
+    stamp,
+)
 from lab.match import (
     CHUNK,
     RESULTS,
@@ -45,6 +59,7 @@ from lab.stats import points_for, read_games
 CLOUD = ROOT / "cloud"
 STATE, LAPTOP, FINAL = CLOUD / "state.json", CLOUD / "laptop.json", CLOUD / "final.json"
 RATING = CLOUD / "rating.json"
+LONG_FINAL = CLOUD / "long.json"
 OUT = ROOT / "out"
 MACHINES = 18  # GitHub allows 20 jobs at once on a free account
 AT_ONCE = 3  # games side by side on one machine, which has 4 threads
@@ -203,20 +218,31 @@ def final_setup() -> dict:
         "max": FINAL_GAMES,
         "tc": "3+0.03",
         "openings": "varied.epd",
-        "seed": 100 + int(today().replace("-", "")) % 1000 + 500 * finals.evening(now()),
+        "seed": 100 + int(today().replace("-", "")) % 1000 + 500 * bool(finals.special(now())),
         "a": side(new),
         "b": side(old),
         "source": checkup.source_id(),
         "network": checkup.network_id(new),
         "options": new,
         "waiting": waiting(),
+        "day": finals.name(now()),
     }
 
 
 def final_due(state: dict) -> bool:
-    if not waiting() or read(FINAL).get("day") == finals.name(now()):
+    if read(FINAL).get("day") == finals.name(now()):
         return False
-    return finals.due([j.name for j in pending(state)], now())
+    return finals.due(waiting(), [j.name for j in pending(state)], now())
+
+
+def long_due(state: dict) -> bool:
+    """After a won fast match. The Leela networks go first, unless a version waits for this."""
+    setup = state.get("long_setup")
+    if not setup:
+        return False
+    if setup["until"]:
+        return time.time() < setup["until"]
+    return not any(j.name.startswith(finals.REASON) for j in pending(state))
 
 
 def rating_due() -> bool:
@@ -266,6 +292,10 @@ def next_plan(state: dict) -> dict | None:
         setup = state.get("final_setup") or final_setup()
         name = f"Z_final_{finals.name(now())}"
         return {"kind": "final", "name": name, "title": "Final match of the new version", **setup}
+    if long_due(state):
+        setup = state["long_setup"]
+        title = "Long match of the new version"
+        return {"kind": "long", "name": long_match.name(setup["day"]), "title": title, **setup}
     if rating_due():
         return rating_plan()
     # The final match must be on time: until then no network steps, and no tests that need one.
@@ -341,6 +371,10 @@ def parts_for(plan: dict) -> dict:
         return {"chunks": [0], "at_once": 1, "machines": 1}
     if kind == "clock":
         chunks = clock_test.chunks(known_chunks(plan["name"]), MACHINES)
+        return {"chunks": chunks, "machines": min(MACHINES, max(1, len(chunks)))}
+    if kind == "long":  # a chunk is one opening with both colours
+        known = known_chunks(plan["name"])
+        chunks = [i for i in range(plan["max"] // 2) if i not in known]
         return {"chunks": chunks, "machines": min(MACHINES, max(1, len(chunks)))}
     if kind == "hash":
         known = known_chunks(plan["name"])
@@ -447,6 +481,20 @@ def play_hash(plan: dict, part: int) -> None:
     fens = openings(plan["max"] // 2, 400, "varied.epd")
     for i in plan["chunks"][part :: plan["machines"]]:
         play_chunk(OUT / f"chunk_{i:04}.pgn", [fens[i]], sides, plan["tc"])
+
+
+def play_long(plan: dict, part: int) -> None:
+    """One game at a time, with as much time as the laptop would need for the same thinking."""
+    engine = frozen(TOOLS / "builds" / "base-5.exe")
+    sides = engine_args("A", engine, plan["a"]) + engine_args("B", engine, plan["b"])
+    here = laptop_speed.measure(engine, plan["b"])
+    tc = laptop_speed.clock(long_match.BASE, long_match.MORE, here)
+    print(f"SPEED {here} positions a second, the laptop {laptop_speed.LAPTOP}: clock {tc}", flush=True)
+    fens = openings(plan["max"] // 2, plan["seed"], plan["openings"])
+    until = min(time.time() + 60 * long_match.MINUTES, plan["until"] or float("inf"))
+    for i in plan["chunks"][part :: plan["machines"]]:
+        if time.time() < until:
+            play_chunk(OUT / f"chunk_{i:04}.pgn", [fens[i]], sides, tc)
 
 
 def lost_games() -> list:
@@ -592,6 +640,8 @@ def play_step(plan: dict, part: int) -> None:
         play_full(plan, part)
     elif kind == "hash":
         play_hash(plan, part)
+    elif kind == "long":
+        play_long(plan, part)
     elif kind == "clock":
         clock_test.play(plan, part, OUT)
     elif kind == "hard":
@@ -658,7 +708,7 @@ def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
         row = summarise(name, files) | {"title": "Final match", "time": round(time.time())}
         save(row)
         final = {
-            "day": finals.name(now()),
+            "day": plan.get("day", finals.name(now())),
             "time": time.time(),
             "options": plan["options"],
             "waiting": plan["waiting"],
@@ -667,6 +717,8 @@ def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
         final |= {k: row[k] for k in ("elo", "margin", "games", "wins", "draws", "losses")}
         write_text(FINAL, json.dumps(final, indent=1))
         state.pop("final_setup", None)
+        if row["elo"] > row["margin"]:
+            state["long_setup"] = long_match.setup(plan, finals.deadline(now()).timestamp())
         return True
     answer, counts, value = ordered_verdict(files, plan["gain"])
     if not answer and len(files) * CHUNK >= plan["max"]:
@@ -713,6 +765,20 @@ def show_games(plan: dict, new: list[Path], state: dict, each: int) -> tuple[lis
         "games_a_second": each * len(new) / max(1, time.time() - plan["began"]),
     }
     return files, row
+
+
+def combine_long(plan: dict, new: list[Path], state: dict) -> bool:
+    _, row = show_games(plan, new, state, 2)
+    late = bool(plan["until"]) and time.time() >= plan["until"]
+    if row["games"] < plan["max"] and not late:
+        return False
+    save(row | {"title": plan["title"], "time": round(time.time())})
+    keep = ("day", "options", "waiting", "source", "network")
+    found = {k: plan[k] for k in keep} | {"time": time.time(), "complete": row["games"] >= plan["max"]}
+    found |= {k: row[k] for k in ("elo", "margin", "games", "wins", "draws", "losses")}
+    write_text(LONG_FINAL, json.dumps(found, indent=1))
+    state.pop("long_setup", None)
+    return True
 
 
 def combine_book(plan: dict, new: list[Path], state: dict) -> bool:
@@ -884,7 +950,13 @@ def result_files(plan: dict) -> list[Path]:
         return [RESULTS / "stockfish" / f"{plan['args'][1]}.json"]
     if kind == "learned":
         return [hard.HOME / f"learned-{network_number(plan)}.log"]
-    known = {"rating": RATING, "final": FINAL, "clock": clock_test.FILE, "book": book_test.RESULT}
+    known = {
+        "rating": RATING,
+        "final": FINAL,
+        "clock": clock_test.FILE,
+        "book": book_test.RESULT,
+        "long": LONG_FINAL,
+    }
     return [known[kind]] if kind in known else []
 
 
@@ -915,6 +987,8 @@ def combine_step(plan: dict, folder: Path) -> None:
                 setups.pop(name, None)
         elif plan["kind"] == "hash":
             over = combine_hash(plan, new, state)
+        elif plan["kind"] == "long":
+            over = combine_long(plan, new, state)
         elif plan["kind"] == "book":
             over = combine_book(plan, new, state)
         elif plan["kind"] == "clock":
@@ -941,10 +1015,11 @@ def combine_step(plan: dict, folder: Path) -> None:
             state["stopped"] = f"{state['failures']} runs in a row failed: {why[:120]}"
     if over:
         state["now"] = None
-        if plan["kind"] not in {"final", "rating"}:
+        if plan["kind"] not in {"final", "long", "rating"}:
             state.setdefault("done", {})[name] = {"time": time.time()}
     left = pending(state)
     state["left"] = len(left)
+    state["left_leela"] = sum(j.name.startswith(finals.REASON) for j in left)
     state["next"] = next((j.title for j in left if j.name != (state.get("now") or {}).get("name")), None)
     state["seconds"] = state.get("seconds", 0) + time.time() - plan["began"]
     state["updated"] = time.time()

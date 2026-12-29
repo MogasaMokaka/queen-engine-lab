@@ -7,14 +7,6 @@ def nothing_is_sent(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def before_the_last_final(monkeypatch):
-    """Tests of a release must not depend on the time of day: after 07:50 no final match is played."""
-    from lab import promote
-
-    monkeypatch.setattr(promote, "minutes_until", lambda minute: 60)
-
-
-@pytest.fixture(autouse=True)
 def nothing_is_built(monkeypatch):
     """A release first rebuilds the engine when its source has changed. A test must never touch the
     real programs, and must not take minutes."""

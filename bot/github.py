@@ -22,7 +22,7 @@ import requests
 from bot import draws, losses
 from bot.settings import GAMES, PLAY_FROM, ROOT, TZ, USER_AGENT
 from bot.store import Store
-from lab import finals
+from lab import finals, long_match
 
 log = logging.getLogger("github")
 REPO = "MogasaMokaka/queen-engine-lab"
@@ -75,9 +75,40 @@ def release_pending(now: datetime | None = None) -> bool:
     from lab import promote
 
     t = now or datetime.now(TZ)
-    if (t.hour >= PLAY_FROM and not finals.evening(t)) or read("final.json").get("day") != finals.name(t):
+    final, long = read("final.json"), read("long.json")
+    if (t.hour >= PLAY_FROM and not finals.special(t)) or final.get("day") != finals.name(t):
         return False
+    if final["elo"] <= final["margin"] or long.get("day") == final["day"] and not long_match.good(long):
+        return False  # it did not win: nothing goes live
     return bool(promote.read()["waiting"])  # also after a failed try: it may be tried again
+
+
+def waiting() -> list[str]:
+    """What GitHub has proven and the laptop does not play yet."""
+    live = set(read("laptop.json").get("live_changes", []))
+    return [w["name"] for w in read("results/proven.json").get("waiting", []) if w["name"] not in live]
+
+
+def final_coming(t: datetime) -> bool:
+    left = [] if read("state.json").get("left_leela") == 0 else [finals.REASON]
+    return finals.due(waiting(), left, t) and read("final.json").get("day") != finals.name(t)
+
+
+def tell_long_match(store: Store) -> None:
+    """The result as soon as it is here; and by 07:00 at the latest that a version has to wait."""
+    long, final, t = read("long.json"), read("final.json"), datetime.now(TZ)
+    if long.get("complete"):
+        word = "✅ Ahead in long games too" if long_match.good(long) else "⚠️ Not ahead in long games"
+        if abs(long["elo"]) <= long["margin"]:
+            word += ", but within the margin"
+        about = "60 seconds + 0.6 a side, 4 threads, the laptop's speed simulated"
+        store.alert(f"long:{long['day']}", f"{word}\n{long_match.text(long)}\n{about}")
+    if final.get("day") != finals.name(t) or long.get("day") == final["day"] and long.get("complete"):
+        return
+    if final["elo"] > final["margin"] and finals.LONG_UNTIL <= finals.minute_of(t) < PLAY_FROM * 60:
+        store.alert(
+            f"long-late:{final['day']}", "⚠️ The long match was not over by 07:00. The new version waits."
+        )
 
 
 def take_over(store: Store) -> None:
@@ -193,11 +224,10 @@ def describe(count: int) -> dict:
         shown |= {"where": "GitHub", "left": left / speed if left and speed else None}
     elif count and state.get("next"):
         title, t = state["next"], datetime.now(TZ)
-        coming = finals.due([finals.BEFORE[0]], t)  # at the latest time: nobody here knows more
-        if coming and read("final.json").get("day") != finals.name(t):
+        if final_coming(t):
             title = "Final match of the new version"
-        elif coming and not finals.evening(t) and read("rating.json").get("day") != str(t.date()):
-            title = "Rating of the new version, against Stockfish's levels"
+        elif state.get("long_setup") and (state["long_setup"]["until"] or not state.get("left_leela")):
+            title = "Long match of the new version"
         shown = {
             "title": title,
             "where": "GitHub",
@@ -386,6 +416,7 @@ class GitHub:
             self.next_pull = now + PULL_EVERY
             if git("pull", "-q", "--rebase"):
                 take_over(store)
+                tell_long_match(store)
                 say_what_we_play(store)
                 share_draws(store)
                 share_losses(store)
@@ -401,9 +432,7 @@ class GitHub:
                 self.count, self.page = answer
                 self.watch(store, now)
                 t = datetime.now(TZ)
-                final = finals.due([finals.BEFORE[0]], t)
-                missing = read("final.json").get("day") != finals.name(t)
-                if not self.count and final and missing and now - self.woken > 900:
+                if not self.count and final_coming(t) and now - self.woken > 900:
                     self.woken = now
                     wake_up()
             store.set("cloud", describe(self.count))

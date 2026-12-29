@@ -67,9 +67,11 @@ lab/hash_test.py
 lab/heat.py
 lab/jobs.py
 lab/king_defence.py
+lab/laptop_speed.py
 lab/line_trial.py
 lab/live_heat.py
 lab/live_report.py
+lab/long_match.py
 lab/look.py
 lab/loss_check.py
 lab/lost_wins.py

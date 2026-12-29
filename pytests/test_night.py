@@ -21,7 +21,8 @@ def night(tmp_path, monkeypatch):
     state = {"waiting": [{"name": "x"}], "held": ""}
     monkeypatch.setattr(worker, "Store", lambda: Store(tmp_path / "s.db"))
     monkeypatch.setattr(worker, "datetime", Clock)
-    monkeypatch.setattr(finals, "EVENINGS", {})
+    monkeypatch.setattr(finals, "SPECIAL", {})
+    monkeypatch.setattr(promote, "final_played", lambda: True)
     monkeypatch.setattr(promote, "read", lambda: state)
     return worker.Worker(), clock, state
 
@@ -29,11 +30,7 @@ def night(tmp_path, monkeypatch):
 def test_proven_changes_go_live_before_eight(night):
     w, clock, state = night
     job = w.release_due(True)
-    assert job.module == "lab.promote" and job.args == ["--minutes", "40"]
-    clock[0] = datetime(2026, 12, 29, 7, 45, tzinfo=TZ)
-    assert w.release_due(True).args == ["--minutes", "5"]
-    clock[0] = datetime(2026, 12, 29, 3, 0, tzinfo=TZ)
-    assert w.release_due(True) is None
+    assert job.module == "lab.promote" and job.args == []
     # Never by day, and never at night while games are played because of /resume.
     for hour in (9, 14, 22):
         clock[0] = datetime(2026, 12, 29, hour, 0, tzinfo=TZ)
@@ -74,16 +71,13 @@ def test_threads_share_the_cores(tmp_path, monkeypatch):
     assert places == sorted(places)
 
 
-def test_the_laptop_waits_for_the_final_match_on_github(night, monkeypatch):
+def test_no_version_without_both_matches_on_github(night, monkeypatch):
     w, clock, _ = night
     w.store.set("cloud_on", True)
     monkeypatch.setattr(promote, "final_played", lambda: False)
-    assert w.release_due(True) is None
-    clock[0] = datetime(2026, 12, 29, 7, 21, tzinfo=TZ)
-    assert w.release_due(True).args == ["--minutes", "29"]  # it did not come: play it here
-    clock[0] = datetime(2026, 12, 29, 7, 6, tzinfo=TZ)
-    monkeypatch.setattr(promote, "final_played", lambda: True)
-    assert w.release_due(True)
+    for minute in (6, 21, 54):
+        clock[0] = datetime(2026, 12, 29, 7, minute, tzinfo=TZ)
+        assert w.release_due(True) is None
     assert all(jobs.on_laptop(j.name) for j in w.pending())
 
 

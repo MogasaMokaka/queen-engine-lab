@@ -76,7 +76,7 @@ def test_the_next_version_respects_the_measured_heat(tmp_path, monkeypatch, allo
     monkeypatch.setattr(promote, "LIVE", tmp_path)
     monkeypatch.setattr(promote, "FILE", tmp_path / "proven.json")
     monkeypatch.setattr(promote, "examine", lambda _: "")
-    monkeypatch.setattr(promote, "check", lambda *_: {"elo": 9.0, "margin": 1.0, "games": 2})
+    monkeypatch.setattr(promote, "cloud_final", lambda *_: {"elo": 9.0, "margin": 1.0, "games": 2})
     (tmp_path / "v2.exe").write_text("")
     (tmp_path / "new.exe").write_text("")
     note = {"name": "T", "title": "Threads", "elo": 9, "margin": 1, "games": 2}

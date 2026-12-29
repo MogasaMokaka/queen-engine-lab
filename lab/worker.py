@@ -17,7 +17,7 @@ from datetime import datetime
 from bot import schedule
 from bot.power import battery, children_die_with_me, lowest_priority, use_cores
 from bot.rules import tests_may_run
-from bot.settings import LOGS, PLAY_FROM, PLAY_UNTIL, ROOT, STATE, TZ
+from bot.settings import LOGS, PLAY_FROM, ROOT, STATE, TZ
 from bot.store import Store
 from bot.supervisor import NO_WINDOW, rotating_log
 from lab import finals, jobs, power, promote
@@ -34,9 +34,6 @@ MEASURES_HEAT = {"lab.live_heat", "lab.power_test"}  # these watch it themselves
 HEAT_EVERY = 3  # seconds between two looks at the temperature
 RENEW_AFTER = 600  # seconds: broken code must not make it start again and again
 STALL = 45 * 60  # seconds without a word from a job: something is wrong with it
-RELEASE_AT = 7 * 60 + 5  # minutes after midnight: the night's proven changes become a version
-FALLBACK_AT = 7 * 60 + 20  # no final match from GitHub by then: the laptop plays it
-RELEASE_MINUTES = 40  # games of the new version against the live one
 
 
 def live_bot_busy(store: Store) -> bool:
@@ -139,8 +136,8 @@ class Worker:
         return time.monotonic() - self.said[1] > STALL
 
     def release_due(self, night: bool) -> Job | None:
-        """Near the end of the night everything proven becomes the next live version, if it wins
-        the final match. Never by day: what was not ready waits for the next night."""
+        """Everything proven becomes the next live version once GitHub has played both matches,
+        the fast one and the long one. By day only in the times given in lab/finals.py."""
         waiting = promote.read()
         if not waiting["waiting"] or waiting.get("held"):
             return None
@@ -148,19 +145,11 @@ class Worker:
         minute = t.hour * 60 + t.minute
         if self.store.get("released") == finals.name(t):
             return None  # one new version for each final match: the one that played it
-        if finals.evening(t):  # a day on which the owner wants one in the evening too, from GitHub
-            if minute >= PLAY_UNTIL * 60 + 45 or not promote.final_played():
-                return None
-            return Job(f"release_{finals.name(t)}", "Making the next version", "lab.promote", [])
-        if not night or not RELEASE_AT <= minute < PLAY_FROM * 60:
+        if not finals.special(t) and not (night and minute < PLAY_FROM * 60 - 5):
             return None
-        if minute < FALLBACK_AT and self.store.get("cloud_on") and not promote.final_played():
-            return None  # the final match is still being played on GitHub
-        left = PLAY_FROM * 60 - 10 - minute
-        minutes = max(0, min(RELEASE_MINUTES, left))
-        return Job(
-            f"release_{t.date()}", "Making the next version", "lab.promote", ["--minutes", str(minutes)]
-        )
+        if not promote.final_played():  # both matches; without them the version waits
+            return None
+        return Job(f"release_{finals.name(t)}", "Making the next version", "lab.promote", [])
 
     def full_power(self, night: bool) -> None:
         """All cores at night. By day three stay free for the user, even while paused."""

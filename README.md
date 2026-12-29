@@ -74,9 +74,10 @@ The bot also plays the arenas of the team
 between 08:00 and 23:00. Other games stop five minutes before, and enough of the day's 90 bot
 games are kept for them, because Lichess counts tournament games too.
 
-At night the queue in `lab/jobs.py` runs by itself, one change per test. Near 07:05 everything
-that passed is put together and must also beat the live version before it goes live at 08:00
-(`lab/promote.py`). `python -m lab.practice FOLDER` runs the whole queue once with tiny numbers.
+At night the queue in `lab/jobs.py` runs by itself, one change per test. At 03:45 everything
+that passed is put together and must beat the live version twice before it goes live at 08:00: in
+600 fast games, and in 600 long ones with 60 seconds + 0.6 a side at the laptop's speed
+(`lab/finals.py`, `lab/long_match.py`, `lab/promote.py`). `python -m lab.practice FOLDER` runs the whole queue once with tiny numbers.
 `python -m lab.build NAME` builds the engine in two steps: same moves, about 17% faster.
 
 ## Where things are

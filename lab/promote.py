@@ -16,7 +16,7 @@ from pathlib import Path
 
 from bot.settings import LIVE, TZ
 from bot.store import Store
-from lab import finals
+from lab import finals, long_match
 from lab.king_defence import biggest
 from lab.match import (
     CHUNK,
@@ -33,7 +33,6 @@ from lab.match import (
 from lab.safe import write_text
 
 FILE = RESULTS / "proven.json"
-LAST_GAME = 7 * 60 + 50  # minutes after midnight: then the final match on the laptop ends
 ONLY_LIVE = {"Threads", "Hash", "OwnBook"}  # would make later tests slower or tell nothing more
 
 
@@ -61,7 +60,7 @@ def more_threads(name: str, threads: int) -> bool:
     return name.startswith("T_threads_") and int(name.removeprefix("T_threads_")) > threads
 
 
-def message(waiting: list[dict], check: dict | None, threads: int = 99) -> str:
+def message(waiting: list[dict], check: dict | None, threads: int = 99, long: dict | None = None) -> str:
     """Thread tests with more threads than go live are left out."""
     waiting = [w for w in waiting if not more_threads(w["name"], threads)]
     lines = []
@@ -78,6 +77,11 @@ def message(waiting: list[dict], check: dict | None, threads: int = 99) -> str:
         )
     else:
         lines.append("Each was tested alone. There was no time to test them together.")
+    if long:
+        lines.append(
+            f"And in long games, 60 seconds a side at the laptop's speed: {long['elo']:+.0f} ±"
+            f" {long['margin']:.0f} Elo in {long['games']} games."
+        )
     return "\n".join(lines)
 
 
@@ -125,11 +129,13 @@ def threads_so_far() -> int:
     return int(read()["live_options"].get("Threads", 1))
 
 
-def cloud_final(state: dict) -> dict | None:
-    """The final match, if it was played on GitHub with exactly what would go live now."""
+def cloud_final(state: dict, file: str = "final.json") -> dict | None:
+    """The fast or the long match, if GitHub played it with exactly what would go live now."""
     from bot import github
 
-    final = github.read("final.json")
+    final = github.read(file)
+    if final.get("complete") is False:  # the long match did not end in time
+        return None
     if PRACTICE or final.get("day") != finals.name() or final.get("failed"):
         return None
     # Thread tests may end on the laptop alone; the number of threads itself is compared below.
@@ -145,10 +151,11 @@ def cloud_final(state: dict) -> dict | None:
 
 
 def final_played() -> bool:
+    """Both matches of this version are over: the fast one and the long one."""
     from bot import github
 
-    final = github.read("final.json")
-    return final.get("day") == finals.name() and "elo" in final
+    files = (github.read(x) for x in ("final.json", "long.json"))
+    return all(x.get("day") == finals.name() and "elo" in x for x in files)
 
 
 def same_version(final: dict, state: dict) -> bool:
@@ -230,11 +237,6 @@ def check(state: dict, minutes: float, concurrency: int, games: int) -> dict | N
     return row
 
 
-def minutes_until(minute: int) -> float:
-    t = datetime.now(TZ)
-    return minute - (t.hour * 60 + t.minute)
-
-
 def up_to_date(state: dict) -> dict:
     """Builds the engine if its source changed since the last build. Here, because no test runs
     now: at any other time building would slow the games of a test."""
@@ -312,7 +314,7 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
     if not PRACTICE:
         state["live_options"] = fits_in_memory(state["live_options"])
         state = up_to_date(state)
-        minutes = max(0.0, min(minutes, minutes_until(LAST_GAME)))
+        minutes = 0  # since 29 December both matches are played on GitHub; without them it waits
     if wrong := examine(state):
         state["held"] = f"Not live, the version of before stays: a check failed. {wrong[:300]}"
         write_text(FILE, json.dumps(state, indent=1))
@@ -324,6 +326,15 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
         if row:
             result = f"{row['elo']:+.0f} ± {row['margin']:.0f} Elo in {row['games']} games"
             text = f"Not live, no clear win: {result}."
+        state["held"] = text
+        write_text(FILE, json.dumps(state, indent=1))
+        old_engine_new_setting()
+        return text
+    long = None if PRACTICE else cloud_final(state, "long.json")
+    if not PRACTICE and not (long and long_match.good(long)):
+        text = "Not live: the long match was not over in time."
+        if long:
+            text = f"Not live, not ahead in the long match: {long['elo']:+.0f} ± {long['margin']:.0f} Elo."
         state["held"] = text
         write_text(FILE, json.dumps(state, indent=1))
         old_engine_new_setting()
@@ -341,7 +352,7 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
                 "name": str(number),
                 "gain": version["gain"] + round(row["elo"] if row else 0),
                 "title": f"version {number}",
-                "why": message(state["waiting"], row, int(state["live_options"].get("Threads", 1))),
+                "why": message(state["waiting"], row, int(state["live_options"].get("Threads", 1)), long),
                 "options": own_copy(state["live_options"]),
             },
         )
