@@ -1076,5 +1076,34 @@
 "other_move": "Kf5",
 "fen": "5b2/8/6k1/1B6/8/8/8/1K6 b - - 0 112"
 }
+],
+"7bcc15772b": [
+{
+"move": 140,
+"played": "Kc4",
+"best": 0,
+"best_move": "Kc4",
+"other": 0,
+"other_move": "Kc3",
+"fen": "8/8/8/4kp1p/5p1P/3K1P2/8/8 w - - 0 140"
+},
+{
+"move": 141,
+"played": "Kc5",
+"best": 0,
+"best_move": "Kc5",
+"other": 0,
+"other_move": "Kd3",
+"fen": "8/8/4k3/5p1p/2K2p1P/5P2/8/8 w - - 0 141"
+},
+{
+"move": 142,
+"played": "Kc4",
+"best": 0,
+"best_move": "Kc4",
+"other": -2985,
+"other_move": "Kc6",
+"fen": "8/8/8/2K1kp1p/5p1P/5P2/8/8 w - - 0 142"
+}
 ]
 }
