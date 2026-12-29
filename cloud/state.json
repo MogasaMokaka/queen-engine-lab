@@ -4,103 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 29,
+ "left": 28,
  "next": "Search: trust very good captures sooner",
- "seconds": 27975.822456121445,
- "updated": 1798507466.5841594,
- "setups": {
-  "S_clock_by_work": {
-   "new": [
-    "P CLOCK_BY_WORK=1"
-   ],
-   "live": null,
-   "title": "Clock: more time for hard decisions",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P CLOCK_BY_WORK=1"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1"
-   ]
-  }
- },
- "now": {
-  "name": "S_clock_by_work",
-  "title": "Clock: more time for hard decisions",
-  "games": 2160,
-  "most": 3000,
-  "score": [
-   569,
-   1073,
-   518,
-   8.2,
-   10.1
-  ],
-  "note": {
-   "evidence": 1.0,
-   "bound": 2.94
-  },
-  "games_a_second": 5.873078431967071
- },
+ "seconds": 28172.91868829727,
+ "updated": 1798507681.0687833,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -230,6 +139,9 @@
   },
   "S_lmr_cut": {
    "time": 1798507049.7476223
+  },
+  "S_clock_by_work": {
+   "time": 1798507681.0687442
   }
  },
  "problems": [
