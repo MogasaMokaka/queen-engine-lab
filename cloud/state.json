@@ -4,103 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 30,
+ "left": 29,
  "next": "Clock: more time for hard decisions",
- "seconds": 27353.002182483673,
- "updated": 1798506772.106734,
- "setups": {
-  "S_lmr_cut": {
-   "new": [
-    "P LMR_CUT=1"
-   ],
-   "live": null,
-   "title": "Search: less depth where a refutation is expected",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_CUT=1"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1"
-   ]
-  }
- },
- "now": {
-  "name": "S_lmr_cut",
-  "title": "Search: less depth where a refutation is expected",
-  "games": 2160,
-  "most": 3000,
-  "score": [
-   573,
-   1068,
-   519,
-   8.7,
-   10.2
-  ],
-  "note": {
-   "evidence": 1.18,
-   "bound": 2.94
-  },
-  "games_a_second": 5.734527345790912
- },
+ "seconds": 27612.639230251312,
+ "updated": 1798507049.747664,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -227,6 +136,9 @@
   },
   "S_history_pruning": {
    "time": 1798505933.6347172
+  },
+  "S_lmr_cut": {
+   "time": 1798507049.7476223
   }
  },
  "problems": [
