@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 34,
  "next": "Search: remember moves by pawn structure",
- "seconds": 30404.225085258484,
- "updated": 1798510120.737272,
+ "seconds": 30601.930723190308,
+ "updated": 1798510340.181004,
  "setups": {
   "S_correction_moves": {
    "new": [
@@ -88,20 +88,20 @@
  "now": {
   "name": "S_correction_moves",
   "title": "Search: learn wrong scores by the last moves too",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   253,
-   560,
-   267,
-   -4.5,
-   14.2
+   558,
+   1069,
+   533,
+   4.0,
+   10.2
   ],
   "note": {
-   "evidence": -2.41,
+   "evidence": -0.87,
    "bound": 2.94
   },
-  "games_a_second": 6.074600914322151
+  "games_a_second": 5.462674047572505
  },
  "check": {
   "agrees": true,
