@@ -5,9 +5,9 @@
  },
  "failures": 0,
  "left": 29,
- "next": "Search: reward stored refutations",
- "seconds": 32741.125373840332,
- "updated": 1798514153.8185518,
+ "next": "Search: less depth for late captures",
+ "seconds": 33037.4415409565,
+ "updated": 1798514474.2779884,
  "setups": {
   "S_lmr_captures": {
    "new": [
@@ -87,24 +87,7 @@
    ]
   }
  },
- "now": {
-  "name": "S_lmr_captures",
-  "title": "Search: less depth for late captures",
-  "games": 1080,
-  "most": 3000,
-  "score": [
-   290,
-   494,
-   296,
-   -1.9,
-   15.4
-  ],
-  "note": {
-   "evidence": -1.54,
-   "bound": 2.94
-  },
-  "games_a_second": 6.035249145611931
- },
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
