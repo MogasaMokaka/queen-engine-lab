@@ -6,10 +6,27 @@
  "failures": 0,
  "left": 29,
  "next": "Search: learn wrong scores by the last moves too",
- "seconds": 87679.51193523407,
- "updated": 1798576564.9946437,
+ "seconds": 90104.24821257591,
+ "updated": 1798579014.6100936,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "Z_long_2026-12-30-night",
+  "title": "Long match of the new version",
+  "games": 426,
+  "most": 600,
+  "score": [
+   59,
+   336,
+   31,
+   22.9,
+   13.5
+  ],
+  "note": {
+   "evidence": 0.0,
+   "bound": 2.94
+  },
+  "games_a_second": 0.17568936249682274
+ },
  "check": {
   "agrees": true,
   "laptop": {
