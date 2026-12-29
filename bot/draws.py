@@ -118,8 +118,9 @@ def note(row: sqlite3.Row) -> dict | None:
     }
 
 
-def key(game_id: str) -> str:
-    return hashlib.sha1(game_id.encode()).hexdigest()[:10]
+def key(game_id: str, why: str | None = None) -> str:
+    """A name for GitHub. The 50-move games are judged with the real count since 29 December."""
+    return hashlib.sha1(game_id.encode()).hexdigest()[:10] + ("-count" if why == "fifty" else "")
 
 
 def kind(found: dict, seen: list[dict]) -> str:
@@ -151,7 +152,7 @@ def update(store: Store, verdicts: dict) -> list[dict]:
         if r["id"] not in notes and (found := note(r)):
             notes[r["id"]] = found
     for game_id, n in notes.items():
-        if "kind" in n or not (seen := verdicts.get(key(game_id))):
+        if "kind" in n or not (seen := verdicts.get(key(game_id, n.get("why")))):
             continue
         n["seen"], n["kind"] = seen, kind(n, seen)
         if n["kind"] == "threw":
@@ -166,7 +167,7 @@ def update(store: Store, verdicts: dict) -> list[dict]:
             )
     store.set("draw_notes", notes)
     return [
-        {"key": key(i), **{k: n.get(k) for k in ("us", "moves", "at", "checks", "why")}}
+        {"key": key(i, n.get("why")), **{k: n.get(k) for k in ("us", "moves", "at", "checks", "why")}}
         for i, n in notes.items()
     ]
 

@@ -68,9 +68,11 @@ def test_the_fifty_moves_begin_after_the_last_pawn_move():
 def test_only_a_deep_look_proves_a_missed_win(monkeypatch):
     from lab import draw_check as c
 
+    late = False
+
     class Fake:
         def analyse(self, board, limit, root_moves=None, game=None):
-            value = 300 if limit.nodes == c.QUICK else 20
+            value = 300 if limit.nodes == c.QUICK or late and not board.halfmove_clock else 20
             score = chess.engine.PovScore(chess.engine.Cp(value), board.turn)
             return {"score": score, "pv": [next(iter(board.legal_moves))]}
 
@@ -82,3 +84,6 @@ def test_only_a_deep_look_proves_a_missed_win(monkeypatch):
     }
     seen = c.look(Fake(), item | {"checks": False})
     assert len(seen) == 3 and draws.kind({"ours": None}, seen) == "equal"
+    late = True  # won, if only the 50-move limit were not so near
+    seen = c.look(Fake(), item | {"checks": False, "why": "fifty", "at": [4, 6]})
+    assert seen[-1]["best"] == 20 and draws.kind({"ours": None}, [seen[0]]) == "equal"

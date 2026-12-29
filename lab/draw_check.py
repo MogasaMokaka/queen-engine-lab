@@ -42,7 +42,8 @@ def look(sf, item: dict) -> list[dict]:
     if item.get("why") == "fifty":
         for ply, move in enumerate(moves):
             if ply in item["at"]:
-                here = fresh(board)
+                # With the real count: an advantage that comes too late to be used is none.
+                here = chess.Board(board.fen())
                 best, _ = value(here, nodes=QUICK)
                 out.append({"move": here.fullmove_number, "played": here.san(move), "best": best})
                 out[-1] |= {"other": None, "fen": here.fen(), "uci": move.uci()}
@@ -53,6 +54,7 @@ def look(sf, item: dict) -> list[dict]:
             here = chess.Board(x["fen"])
             x["quick"] = x["best"]
             x["best"], x["best_move"] = value(here)
+            x["without_count"], _ = value(fresh(here))
             x["played_value"], _ = value(here, [chess.Move.from_uci(x["uci"])])
         print(*out, sep="\n", flush=True)
         for x in out:
