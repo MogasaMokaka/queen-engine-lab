@@ -60,3 +60,15 @@ def test_a_move_sent_twice_is_no_error(handlers):
     for code, text in [(400, "Piece on a1 cannot move to a9"), (500, "Not your turn")]:
         with pytest.raises(RuntimeError):
             meter.send_move(refuse(code, text), None, "g", None)
+
+
+def test_a_dropped_connection_is_noticed_and_replaced_soon(handlers):
+    asked = []
+    li = SimpleNamespace(api_get=lambda *a, **kw: asked.append((a, kw)))
+    handlers.quick_stream(None, li, "g")
+    assert asked == [(("stream", "g"), {"stream": True, "timeout": (3, 10)})]
+    pause = handlers.short_pause(lambda *_: timedelta(seconds=30), timedelta(seconds=16), None)
+    assert pause == timedelta(seconds=2)
+    from lib import lichess, lichess_bot
+
+    assert callable(lichess_bot.game_stream_reopen_delay) and callable(lichess.Lichess.get_game_stream)

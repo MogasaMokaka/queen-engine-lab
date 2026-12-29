@@ -3,7 +3,8 @@
 What Lichess expects of a bot (checked on 28 December 2026 in its documentation and source):
 - Every bot game counts towards the 100 a day, tournament games too, so games are kept for them.
 - A bot is only paired while it asks for a game: POST join with pairMeAsap, valid for about a
-  minute. At most 30 joins in 10 minutes.
+  minute. At most 30 joins in 10 minutes. Seen on 29 December 2026: as long as we have joined we
+  can be paired without asking, even during another game. So we step out until that game ends.
 - The first move must come within 16 seconds (bullet) to 25 seconds (rapid).
 
 `Arena.run` is a thread inside the Lichess client's process. The plan is kept in the store,
@@ -28,6 +29,7 @@ REMIND = 30 * 60
 LOOK = 30 * 60  # how often to look for new tournaments
 ASK_AGAIN = 45  # seconds; a request to be paired is valid for about a minute
 ASK_LEAST = 21  # never more than 30 requests in 10 minutes
+STEP_OUT = 60  # before the start, if a game from before is still going on
 LAST_GAMES = 15 * 60  # a game may end this long after the tournament
 
 
@@ -171,9 +173,10 @@ def final_text(store: Store, event: dict, place: dict | None) -> str:
     lines = [f"🏁 Tournament over: {event['name']}"]
     if place:
         lines += [f"Final place: {place['rank']} of {place['players']}", f"Points: {place['score']}"]
-    else:
-        lines.append("I am not in the final table, because I did not play.")
     rows = store.where("arena=? ORDER BY ended_at", (event["id"],))
+    if not place:
+        why = "Lichess did not show me our final place." if rows else "I did not play, so I have no place."
+        lines.append(why)
     lines.append(results(store, event))
     if best := best_win(rows):
         lines += ["", f"🥇 Best win: {opponent(best)}", f"{LICHESS}/{best['id']}"]
@@ -250,6 +253,9 @@ class Arena:
             if event["start"] - REMIND <= now < event["start"] and not event.get("reminded"):
                 self.change(event, reminded=True)
                 self.store.alert(f"arena:{event['id']}:soon", reminder(event, now, health(self.store, now)))
+        event = quiet(self.store, now)
+        if event and now >= event["start"] - STEP_OUT and not self.away and self.other_game(event):
+            self.leave(event)
         if event := running(self.store, now):
             self.play(event, now)
         for event in planned(self.store):
@@ -259,6 +265,11 @@ class Arena:
             self.next_look = now + 300  # sooner again if this fails
             self.look(now)
             self.next_look = now + LOOK
+
+    def other_game(self, event: dict) -> bool:
+        """A game of ours that began before the tournament is still going on."""
+        rows = [self.store.game(g) for g in self.games()]
+        return any(r and not r["arena"] and r["started_at"] < event["start"] for r in rows)
 
     def play(self, event: dict, now: float) -> None:
         playing = bool(self.games())
@@ -276,10 +287,20 @@ class Arena:
                 self.asked, self.away = now, False
         if now - self.seen >= 60 or (self.was_playing and not playing):
             self.seen = now
-            if place := standing(self.li.request("GET", f"/api/tournament/{event['id']}").json(), self.name):
+            if place := self.place(event)[1]:
                 text = live_text(self.store, event, place)
                 self.store.set("arena_live", {"id": event["id"], **place, "text": text})
         self.was_playing = playing
+
+    def place(self, event: dict) -> tuple[dict, dict | None]:
+        """Lichess's answer and our line in it. The table comes in pages of ten."""
+        path = f"/api/tournament/{event['id']}"
+        data = self.li.request("GET", path).json()
+        ours, page = standing(data, self.name), 2
+        while not ours and (page - 1) * 10 < data["nbPlayers"] and page <= 10:
+            ours = standing(self.li.request("GET", path, params={"page": page}).json(), self.name)
+            page += 1
+        return data, ours
 
     def time_to_ask(self, now: float) -> bool:
         return now - self.asked >= ASK_AGAIN and now - self.last_asked >= ASK_LEAST
@@ -290,12 +311,12 @@ class Arena:
         open_games = self.store.where("arena=? AND result IS NULL", (event["id"],))
         if not late and (self.games() or open_games):
             return
-        data = self.li.request("GET", f"/api/tournament/{event['id']}").json()
+        data, place = self.place(event)
         if not data.get("isFinished") and not late:
             return
         self.change(event, over=True)
         self.away = False
-        self.store.alert(f"arena:{event['id']}:end", final_text(self.store, event, standing(data, self.name)))
+        self.store.alert(f"arena:{event['id']}:end", final_text(self.store, event, place))
 
     def run(self) -> None:
         while True:

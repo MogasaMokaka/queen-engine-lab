@@ -34,6 +34,7 @@ def at(hour, minute=0):
 class Lichess:
     def __init__(self):
         self.asked, self.listed, self.finished, self.refuse = [], [RAW], False, False
+        self.second_page = False
 
     def request(self, method, path, **kw):
         self.asked.append((method, path, kw.get("data")))
@@ -49,6 +50,10 @@ class Lichess:
             "nbPlayers": 12,
             "standing": {"players": [{"name": "Me", "rank": 4, "score": 7}]},
         }
+        if self.second_page:
+            page = (kw.get("params") or {}).get("page", 1)
+            who = {"name": "Me" if page == 2 else "Other", "rank": 10 * page - 9, "score": 6}
+            data["standing"]["players"] = [who]
         return SimpleNamespace(json=lambda: data)
 
     def posts(self, end):
@@ -157,3 +162,34 @@ def test_position_is_one_message(world):
     n.tournament()
     assert sent == ["a", (5, "b"), "c"]
     assert "tournament" in telegram.status_text(world.store) or not arena.planned(world.store)
+
+
+def test_no_tournament_game_next_to_an_older_one(world):
+    w, a = world, world.arena
+    a.step(START - 7200)
+    w.store.add_game("old", "Slow", opponent_is_bot=1, started_at=START - 1500)
+    w.playing = ["old"]
+    a.step(START - 200)
+    assert not w.li.posts("/withdraw")  # it may still end in time
+    for t in (-50, -20, 10, 60, 300):
+        a.step(START + t)
+    assert len(w.li.posts("/withdraw")) == 1 and len(w.li.posts("PZ99YuUb/join")) == 1
+    w.playing = []
+    a.step(START + 400)
+    assert len(w.li.posts("PZ99YuUb/join")) == 2  # back in
+    w.store.add_game("new", "Fast", opponent_is_bot=1, started_at=START + 410, arena="PZ99YuUb")
+    w.playing = ["new"]
+    a.step(START + 420)
+    assert len(w.li.posts("/withdraw")) == 1  # its own games are no reason to leave
+
+
+def test_our_place_below_the_first_ten(world):
+    w, a = world, world.arena
+    event = arena.read(RAW)
+    w.li.second_page = True
+    assert a.place(event)[1] == {"rank": 11, "score": 6, "players": 12}
+    a.name = "nobody"
+    assert a.place(event)[1] is None and len(w.li.asked) == 4  # two pages each time, then it stops
+    assert "I did not play" in arena.final_text(w.store, event, None)
+    w.store.add_game("g", "Bot", opponent_is_bot=1, arena="PZ99YuUb")
+    assert "I did not play" not in arena.final_text(w.store, event, None)

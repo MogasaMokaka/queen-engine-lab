@@ -333,8 +333,8 @@ def plan(store, start, minutes=60):
 
 def test_the_client_waits_for_the_tournament(client):
     c = client
-    # An hour before: only games that end in time.
-    plan(c.store, time.time() + 7 * 60)
+    # Some time before: only games that end in time, even if they take twice as long as usual.
+    plan(c.store, time.time() + 14 * 60)
     c.m.challenge(c.games, [], 1)
     limit, increment = c.sent[0][1]["clock.limit"], c.sent[0][1]["clock.increment"]
     assert c.launch.matching.minutes(limit, increment) <= 7

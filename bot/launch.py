@@ -168,7 +168,7 @@ class Hooks:
         keep = []
         for c in list(queue) if why != "restarting" else []:
             limit = c.challenger.is_bot and not self.bot_games_left()
-            long = matching.minutes(c.base, c.increment) > arena.minutes_free(self.store)
+            long = 2 * matching.minutes(c.base, c.increment) > arena.minutes_free(self.store)
             if why or limit or event or long:
                 reason = "a tournament" if event or long else "enough bot games today"
                 log.info("Declining %s: %s", c, why or reason)
@@ -316,8 +316,9 @@ class Hooks:
         active_games.add_queued_game(game_id, name)
 
     def longest(self) -> float:
-        """Minutes a game may take: it must end before a tournament, and nearly by 23:00."""
-        return min(schedule.seconds_of_play_left() / 60 + 5, arena.minutes_free(self.store))
+        """Minutes a game may take: it must end before a tournament, even if it takes twice as
+        long as usual, and nearly by 23:00."""
+        return min(schedule.seconds_of_play_left() / 60 + 5, arena.minutes_free(self.store) / 2)
 
     def choose(self, original, matchmaker):
         """A free bot, and the game it will most likely accept."""

@@ -21,6 +21,8 @@ if str(ROOT) not in sys.path:
 log = logging.getLogger("queen-timing")
 FILE = ROOT / "state" / "delay.json"
 SEARCHES = ROOT / "logs" / "searches.jsonl"  # one line for each move we thought about
+STREAM_WAIT = (3, 10)  # seconds to connect, and of silence; Lichess sends a sign of life every 7
+LONGEST_PAUSE = 2  # seconds before the next try to get back into a game
 FIRST_GUESS = 450  # milliseconds, measured in our first game
 
 
@@ -113,7 +115,7 @@ def note_search(original, engine, move, board):
 def install() -> None:
     """Once in each process, when its first game starts. The client imports this file
     while it is still loading itself, so its parts can only be reached later."""
-    from lib import engine_wrapper, lichess
+    from lib import engine_wrapper, lichess, lichess_bot
 
     if hasattr(engine_wrapper, "queen_meter"):
         return
@@ -130,8 +132,21 @@ def install() -> None:
 
     wrap(engine_wrapper, "game_clock_time", meter.clock_seen)
     wrap(lichess.Lichess, "make_move", meter.send_move)
+    wrap(lichess.Lichess, "get_game_stream", quick_stream)
+    wrap(lichess_bot, "game_stream_reopen_delay", short_pause)
     wrap(engine_wrapper, "first_move_time", first_move)
     wrap(engine_wrapper.EngineWrapper, "add_comment", note_search)
+
+
+def quick_stream(original, li, game_id):
+    """The client waits 15 seconds for a dead connection, and 15 more for each new try. On
+    29 December that cost three times 20 to 40 seconds and a game."""
+    return li.api_get("stream", game_id, stream=True, timeout=STREAM_WAIT)
+
+
+def short_pause(original, previous_delay, last_reopen):
+    """Up to 30 seconds in the client: too long while our clock runs."""
+    return min(original(previous_delay, last_reopen), timedelta(seconds=LONGEST_PAUSE))
 
 
 def first_move(original, game):
