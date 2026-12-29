@@ -15,5 +15,22 @@
    "network_id": "2fdf2bc379a459f5"
   },
   "run": "52503902706"
+ },
+ "S_follow_long": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "e81fb7680385abbc",
+   "bench": 860754,
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "e81fb7680385abbc",
+   "bench": 860754,
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
+  },
+  "run": "52514832500"
  }
 }
