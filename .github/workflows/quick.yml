@@ -1,0 +1,45 @@
+# Which quick moves of today's games were bad (lab/quick_moves.py), and one game replayed exactly
+# as it was played (lab/replay.py). Runs when the branch "quick" is pushed.
+name: Quick moves
+on:
+  push:
+    branches: [quick]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [judge 0, judge 1, judge 2, replay 0, replay 1, replay 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          set -- ${{ matrix.what }}
+          echo "NAME=$1-$2" >> "$GITHUB_ENV"
+          if [ "$1" = judge ]; then
+            python -m lab.quick_moves judge cloud/input/quick.json "$2" 3 "judge-$2.jsonl"
+          else
+            python -m lab.replay "$2" 50 "replay-$2.jsonl"
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quick-${{ env.NAME }}
+          path: "*-?.jsonl"
+          retention-days: 5
