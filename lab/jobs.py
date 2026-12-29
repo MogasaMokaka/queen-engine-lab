@@ -169,6 +169,17 @@ def learning_round(n: int) -> list[Job]:
     return [find, data, *between, check, match]
 
 
+def leela_networks() -> list[Job]:
+    """Networks trained on Kaggle from public Leela games, see kaggle/ and lab/convert.py. Named
+    leela-NUMBER-WIDTH-RESULT.nn: the result's weight in per cent."""
+    jobs = []
+    for file in sorted((RESULTS / "network").glob("leela-*.nn"), key=lambda f: int(f.stem.split("-")[1])):
+        _, number, width, weight = file.stem.split("-")
+        title = f"Leela network {number}: {width} wide, game result {weight}%"
+        jobs.append(sprt(f"N_leela_{number}", title, [f"Network File={file.as_posix()}"]))
+    return jobs
+
+
 def own_book() -> list[Job]:
     """The owner, 29 December: a small sound book, used only if it gains; see lab/book_test.py."""
     title = "Our own opening book against no book"
@@ -286,6 +297,7 @@ JOBS: list[Job] = [
     # The owner, 29 December: full-strength Stockfish, then learn from the lost games.
     full_strength("3"),
     *learning_round(7),
+    *leela_networks(),
     *newest_ideas(),
     *own_book(),
     clock_plans(),

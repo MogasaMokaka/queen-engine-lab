@@ -401,6 +401,14 @@ impl Uci {
             "stop" => self.halt(),
             "setoption" => self.set_option(args),
             "bench" => bench(args.trim().parse().unwrap_or(12)),
+            // What the network alone says, for the side to move.
+            "eval" => match nnue::current() {
+                Some(net) => {
+                    let score = nnue::Accumulator::new(net).score(net, &self.board, 0);
+                    say(&format!("network {score}"));
+                }
+                None => say("no network"),
+            },
             "d" => say(&format!("{}", self.board)),
             "quit" => {
                 self.halt();

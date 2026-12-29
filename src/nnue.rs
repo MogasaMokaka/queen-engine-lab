@@ -217,89 +217,158 @@ pub fn load(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-type Men = [[BitBoard; 6]; 2];
+/// Where everything stands: a set of squares for each piece, then for White and Black.
+type Men = [u64; 8];
+
+fn men(b: &Board) -> Men {
+    let [p, n, l, r, q, k] = Piece::ALL.map(|x| b.pieces(x).0);
+    [
+        p,
+        n,
+        l,
+        r,
+        q,
+        k,
+        b.colors(Color::White).0,
+        b.colors(Color::Black).0,
+    ]
+}
+
+/// The squares on which two positions differ.
+fn changed(a: &Men, b: &Men) -> BitBoard {
+    BitBoard(a.iter().zip(b).fold(0, |all, (x, y)| all | (x ^ y)))
+}
+
+fn man_on(men: &Men, sq: Square) -> Option<(Color, Piece)> {
+    let has = |set: u64| set >> (sq as u32) & 1 != 0;
+    let piece = Piece::ALL.into_iter().find(|&p| has(men[p as usize]))?;
+    let colour = if has(men[6]) {
+        Color::White
+    } else {
+        Color::Black
+    };
+    Some((colour, piece))
+}
 
 /// The hidden layer of one position as one side sees it.
 #[derive(Clone)]
+#[repr(C)]
 struct Side {
     values: [Block; MAX_HIDDEN / BLOCK],
-    /// The pieces counted in, and the weights they were counted with.
-    men: Men,
+    /// The weights it was counted with.
     place: (usize, bool),
-}
-
-/// Pieces to add and to take away, as rows of weights.
-#[derive(Default)]
-struct Steps {
-    add: Vec<usize>,
-    remove: Vec<usize>,
-}
-
-fn men(b: &Board) -> Men {
-    Color::ALL.map(|c| Piece::ALL.map(|p| b.colored_pieces(c, p)))
-}
-
-fn difference(a: &Men, b: &Men) -> u32 {
-    let pairs = a.iter().flatten().zip(b.iter().flatten());
-    pairs.map(|(x, y)| (x.0 ^ y.0).count_ones()).sum()
 }
 
 impl Side {
     fn empty(net: &Network, place: (usize, bool)) -> Self {
         let mut values = [Block([0; BLOCK]); MAX_HIDDEN / BLOCK];
         values[..net.blocks].copy_from_slice(&net.bias);
-        Side {
-            values,
-            men: [[BitBoard::EMPTY; 6]; 2],
-            place,
+        Side { values, place }
+    }
+}
+
+type Man = (Color, Piece, Square);
+
+/// A list that lives as long as the search: at most all 32 pieces, never cleared.
+struct Few {
+    items: [Man; 32],
+    count: usize,
+}
+
+impl Few {
+    fn new() -> Self {
+        Few {
+            items: [(Color::White, Piece::Pawn, Square::A1); 32],
+            count: 0,
+        }
+    }
+    fn push(&mut self, item: Man) {
+        self.items[self.count & 31] = item;
+        self.count += 1;
+    }
+    fn all(&self) -> &[Man] {
+        &self.items[..self.count.min(32)]
+    }
+}
+
+/// Pieces to add and to take away to get from one position to another.
+struct Steps {
+    add: Few,
+    remove: Few,
+}
+
+impl Steps {
+    fn set(&mut self, from: &Men, to: &Men) {
+        (self.add.count, self.remove.count) = (0, 0);
+        for sq in changed(from, to) {
+            if let Some((c, p)) = man_on(from, sq) {
+                self.remove.push((c, p, sq));
+            }
+            if let Some((c, p)) = man_on(to, sq) {
+                self.add.push((c, p, sq));
+            }
         }
     }
 
-    /// Finds which rows lead from this position to the one with `now` on the board.
-    fn steps(&self, view: Color, now: &Men, steps: &mut Steps) {
-        steps.add.clear();
-        steps.remove.clear();
-        let (area, turn) = self.place;
-        for colour in Color::ALL {
-            for piece in Piece::ALL {
-                let old = self.men[colour as usize][piece as usize];
-                let new = now[colour as usize][piece as usize];
-                let row = |sq| area * INPUTS + feature(view, piece, colour, sq, turn);
-                steps.add.extend((new & !old).into_iter().map(row));
-                steps.remove.extend((old & !new).into_iter().map(row));
+    /// `to` = `from` with all steps done, as `view` sees them from its `place`. Without
+    /// `from`, the steps are done on `to` itself.
+    fn walk(
+        &self,
+        net: &Network,
+        view: Color,
+        (area, turn): (usize, bool),
+        from: Option<&[Block]>,
+        to: &mut [Block],
+    ) {
+        let row = |&(c, p, sq): &Man| net.row(area * INPUTS + feature(view, p, c, sq, turn));
+        // Nearly always one of these: a move, a capture, castling, or a move and a capture.
+        match (self.add.all(), self.remove.all()) {
+            ([a], [r]) => pass(from, to, [row(a)], [row(r)]),
+            ([a], [r, s]) => pass(from, to, [row(a)], [row(r), row(s)]),
+            ([a, b], [r, s]) => pass(from, to, [row(a), row(b)], [row(r), row(s)]),
+            ([a, b], [r, s, u]) => {
+                pass(from, to, [row(a), row(b)], [row(r), row(s), row(u)]);
+            }
+            (add, remove) => {
+                if let Some(from) = from {
+                    to.copy_from_slice(from);
+                }
+                for a in add {
+                    pass(None, to, [row(a)], []);
+                }
+                for r in remove {
+                    pass(None, to, [], [row(r)]);
+                }
             }
         }
     }
 }
 
-/// `to` = `from` with all steps done, two rows at a time.
-fn walk(net: &Network, from: &[Block], to: &mut [Block], steps: &Steps) {
-    let both = steps.add.len().min(steps.remove.len());
-    let mut done = false;
-    for (&a, &r) in steps.add.iter().zip(&steps.remove) {
-        for (k, (x, y)) in net.row(a).iter().zip(net.row(r)).enumerate() {
-            let old = if done { to[k] } else { from[k] };
-            for i in 0..BLOCK {
-                to[k].0[i] = old.0[i].wrapping_add(x.0[i]).wrapping_sub(y.0[i]);
+/// All rows at once, so that every number is loaded and stored only once.
+fn pass<const A: usize, const R: usize>(
+    from: Option<&[Block]>,
+    to: &mut [Block],
+    add: [&[Block]; A],
+    remove: [&[Block]; R],
+) {
+    for (k, t) in to.iter_mut().enumerate() {
+        let own;
+        let f = if let Some(from) = from {
+            &from[k]
+        } else {
+            own = *t;
+            &own
+        };
+        let (add, remove) = (add.map(|r| &r[k].0), remove.map(|r| &r[k].0));
+        for i in 0..BLOCK {
+            let mut x = f.0[i];
+            for a in add {
+                x = x.wrapping_add(a[i]);
             }
-        }
-        done = true;
-    }
-    if !done {
-        to.copy_from_slice(from);
-    }
-    for &a in &steps.add[both..] {
-        for (t, x) in to.iter_mut().zip(net.row(a)) {
-            for i in 0..BLOCK {
-                t.0[i] = t.0[i].wrapping_add(x.0[i]);
+            for r in remove {
+                x = x.wrapping_sub(r[i]);
             }
-        }
-    }
-    for &r in &steps.remove[both..] {
-        for (t, x) in to.iter_mut().zip(net.row(r)) {
-            for i in 0..BLOCK {
-                t.0[i] = t.0[i].wrapping_sub(x.0[i]);
-            }
+            t.0[i] = x;
         }
     }
 }
@@ -352,10 +421,11 @@ fn squares_plain(values: &Block, weights: &Block) -> i32 {
 
 /// The hidden layers of the positions on the way to the current one.
 pub struct Accumulator {
-    /// For White and Black, by the number of moves from the root.
+    /// The positions, by the number of moves from the root, and what White and Black see.
+    men: [Men; KEPT],
     kept: [Vec<Side>; 2],
     /// The last position with the king in each area, turned or not.
-    by_area: [Vec<Side>; 2],
+    by_area: [Vec<(Side, Men)>; 2],
     steps: Steps,
 }
 
@@ -364,54 +434,64 @@ impl Accumulator {
         let kept = || vec![Side::empty(net, (0, false)); KEPT];
         let by_area = || {
             let places = (0..MOST_AREAS).flat_map(|a| [(a, false), (a, true)]);
-            places.map(|p| Side::empty(net, p)).collect()
+            places.map(|p| (Side::empty(net, p), [0; 8])).collect()
         };
         Accumulator {
+            men: [[0; 8]; KEPT],
             kept: [kept(), kept()],
             by_area: [by_area(), by_area()],
-            steps: Steps::default(),
+            steps: Steps {
+                add: Few::new(),
+                remove: Few::new(),
+            },
         }
     }
 
     fn update(&mut self, net: &Network, b: &Board, at: usize) {
         let now = men(b);
+        // Usually the position one move earlier, or a neighbour looked at just before.
+        let before = (at + KEPT - 1) % KEPT;
+        let far = |i: usize| changed(&self.men[i], &now).len();
+        let (one, two) = (far(before), far(at));
+        let near = if one <= two {
+            [(one, before), (two, at)]
+        } else {
+            [(two, at), (one, before)]
+        };
+        // Both sides nearly always start from the same position.
+        let mut known = None;
         for view in Color::ALL {
             let place = net.place(b, view);
             let kept = &mut self.kept[view as usize];
-            // Usually the position one move earlier, or a neighbour looked at just before.
-            let near = [(at + KEPT - 1) % KEPT, at];
-            let best = near
-                .into_iter()
-                .filter(|&i| kept[i].place == place)
-                .map(|i| (difference(&kept[i].men, &now), i))
-                .min();
-            let old = &mut self.by_area[view as usize][2 * place.0 + usize::from(place.1)];
-            if let Some((_, from)) = best.filter(|x| x.0 <= difference(&old.men, &now)) {
-                kept[from].steps(view, &now, &mut self.steps);
+            let best = near.into_iter().find(|&(_, i)| kept[i].place == place);
+            // Close enough: looking for something even closer costs more than it saves.
+            if let Some((_, from)) = best.filter(|x| x.0 <= 6) {
+                if known != Some(from) {
+                    known = Some(from);
+                    self.steps.set(&self.men[from], &now);
+                }
                 if from == at {
-                    let side = &mut kept[at];
-                    let before = side.values;
-                    walk(
-                        net,
-                        &before[..net.blocks],
-                        &mut side.values[..net.blocks],
-                        &self.steps,
-                    );
+                    let side = &mut kept[at].values[..net.blocks];
+                    self.steps.walk(net, view, place, None, side);
                 } else {
                     let [from, to] = kept.get_disjoint_mut([from, at]).unwrap();
-                    let values = &mut to.values[..net.blocks];
-                    walk(net, &from.values[..net.blocks], values, &self.steps);
+                    let (from, to) = (&from.values[..net.blocks], &mut to.values[..net.blocks]);
+                    self.steps.walk(net, view, place, Some(from), to);
                 }
             } else {
-                old.steps(view, &now, &mut self.steps);
+                let (old, old_men) =
+                    &mut self.by_area[view as usize][2 * place.0 + usize::from(place.1)];
                 let to = &mut kept[at].values[..net.blocks];
-                walk(net, &old.values[..net.blocks], to, &self.steps);
+                known = None;
+                self.steps.set(old_men, &now);
+                let from = Some(&old.values[..net.blocks]);
+                self.steps.walk(net, view, place, from, to);
                 old.values[..net.blocks].copy_from_slice(to);
-                old.men = now;
+                *old_men = now;
             }
-            kept[at].men = now;
             kept[at].place = place;
         }
+        self.men[at] = now;
     }
 
     /// Centipawns for the side to move, `ply` moves away from the root.

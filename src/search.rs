@@ -231,6 +231,28 @@ struct Ctx<'a> {
     stopped: bool,
 }
 
+struct Plans<'a> {
+    one: &'a [i16; 6 * 64],
+    two: Option<&'a [i16; 6 * 64]>,
+    any: bool,
+    more: [Option<&'a [i16; 6 * 64]>; 4],
+}
+
+impl Plans<'_> {
+    fn score(&self, idx: usize) -> i32 {
+        let near = i32::from(self.one[idx]) + self.two.map_or(0, |t| i32::from(t[idx]));
+        if !self.any {
+            return near;
+        }
+        near + self
+            .more
+            .iter()
+            .flatten()
+            .map(|t| i32::from(t[idx]) / 2)
+            .sum::<i32>()
+    }
+}
+
 /// Moves this close to the root have a memory of their own.
 const EARLY: usize = 4;
 
@@ -426,33 +448,29 @@ impl Ctx<'_> {
         false
     }
 
-    fn follow_score(&self, ply: usize, piece: Piece, to: Square) -> i32 {
-        let idx = piece as usize * 64 + to as usize;
-        let one = i32::from(self.w.follow[self.w.path[ply]][idx]);
-        let two = if ply > 0 {
-            i32::from(self.w.follow[self.w.path[ply - 1]][idx])
-        } else {
-            0
-        };
-        let more = if ply > 2 && p::FOLLOW_MORE.on() {
-            i32::from(self.w.follow[self.w.path[ply - 3]][idx]) / 2
-        } else {
-            0
-        };
-        let long: i32 = long_plans(ply)
-            .map(|back| i32::from(self.w.follow[self.w.path[ply - back]][idx]) / 2)
-            .sum();
-        one + two + more + long
+    /// The memories of what fits our last moves. Fetched once for a position, not for each move.
+    fn plans(&self, ply: usize) -> Plans<'_> {
+        let at = |back: usize| &self.w.follow[self.w.path[ply - back]];
+        let mut more = [None; 4];
+        let wanted = (ply > 2 && p::FOLLOW_MORE.on()).then_some(3);
+        for (slot, back) in more
+            .iter_mut()
+            .zip(wanted.into_iter().chain(long_plans(ply)))
+        {
+            *slot = Some(at(back));
+        }
+        Plans {
+            one: at(0),
+            two: (ply > 0).then(|| at(1)),
+            any: more[0].is_some(),
+            more,
+        }
     }
 
     /// What this quiet move did at the same distance from the root.
     fn early_score(&self, ply: usize, mv: Move) -> i32 {
-        if ply < EARLY && p::EARLY_HISTORY.on() {
-            let at = mv.from as usize * 64 + mv.to as usize;
-            4 * i32::from(self.w.early[ply][at]) / (1 + ply as i32)
-        } else {
-            0
-        }
+        let at = mv.from as usize * 64 + mv.to as usize;
+        4 * i32::from(self.w.early[ply][at]) / (1 + ply as i32)
     }
 
     fn reward(&mut self, b: &Board, ply: usize, mv: Move, bonus: i32) {
@@ -483,6 +501,8 @@ impl Ctx<'_> {
         let pawns = p::HISTORY_PAWNS
             .on()
             .then(|| &self.w.with_pawns[pawn_place(b)]);
+        let plans = self.plans(ply);
+        let early = ply < EARLY && p::EARLY_HISTORY.on();
         b.generate_moves(|pm| {
             for mv in pm {
                 let s = if Some(mv) == hash_move {
@@ -507,8 +527,8 @@ impl Ctx<'_> {
                     (1 << 21) - 1
                 } else {
                     self.w.history[us][mv.from as usize][mv.to as usize]
-                        + self.follow_score(ply, pm.piece, mv.to)
-                        + self.early_score(ply, mv)
+                        + plans.score(pm.piece as usize * 64 + mv.to as usize)
+                        + if early { self.early_score(ply, mv) } else { 0 }
                         + pawns.map_or(0, |t| {
                             i32::from(t[us * 384 + pm.piece as usize * 64 + mv.to as usize])
                         })
@@ -894,10 +914,7 @@ impl Ctx<'_> {
             }
             let piece = b.piece_on(mv.from).unwrap();
             let quiet = !is_capture(b, mv) && mv.promotion.is_none();
-            let mut child = b.clone();
-            child.play_unchecked(mv);
-            self.tt.prefetch(table_key(&child));
-            let gives_check = !child.checkers().is_empty();
+            let gives_check = checks(b, mv);
 
             if ply > 0 && best > -MATE_BOUND && pieces_left {
                 if quiet && !in_check && !gives_check && !careful {
@@ -933,6 +950,11 @@ impl Ctx<'_> {
                     continue;
                 }
             }
+
+            let mut child = b.clone();
+            child.play_unchecked(mv);
+            debug_assert_eq!(gives_check, !child.checkers().is_empty());
+            self.tt.prefetch(table_key(&child));
 
             let room = (ply as i32) < 2 * self.w.root_depth;
             let mut extend =
@@ -1270,13 +1292,45 @@ impl Ctx<'_> {
 }
 
 /// Swaps the best remaining move into position `i` and returns it.
-fn pick(list: &mut [Scored], i: usize) -> Move {
-    let mut top = i;
-    for j in i + 1..list.len() {
-        if list[j].1 > list[top].1 {
-            top = j;
-        }
+/// Whether a legal move gives check, without playing it.
+fn checks(b: &Board, mv: Move) -> bool {
+    let us = b.side_to_move();
+    let king = b.king(!us);
+    let piece = b.piece_on(mv.from).unwrap();
+    let special = mv.promotion.is_some()
+        || b.colors(us).has(mv.to) // castling
+        || (piece == Piece::Pawn && mv.from.file() != mv.to.file() && b.piece_on(mv.to).is_none());
+    if special {
+        let mut child = b.clone();
+        child.play_unchecked(mv);
+        return !child.checkers().is_empty();
     }
+    let occupied = (b.occupied() ^ mv.from.bitboard()) | mv.to.bitboard();
+    let direct = match piece {
+        Piece::Pawn => get_pawn_attacks(king, !us),
+        Piece::Knight => get_knight_moves(king),
+        Piece::Bishop => get_bishop_moves(king, occupied),
+        Piece::Rook => get_rook_moves(king, occupied),
+        Piece::Queen => get_bishop_moves(king, occupied) | get_rook_moves(king, occupied),
+        Piece::King => BitBoard::EMPTY,
+    };
+    if direct.has(mv.to) {
+        return true;
+    }
+    // A piece behind the moving one may now look at the king.
+    let ours = b.colors(us) ^ mv.from.bitboard();
+    let queens = b.pieces(Piece::Queen);
+    let straight = ours & (b.pieces(Piece::Rook) | queens);
+    let slanted = ours & (b.pieces(Piece::Bishop) | queens);
+    (get_rook_rays(king).has(mv.from) && !(get_rook_moves(king, occupied) & straight).is_empty())
+        || (get_bishop_rays(king).has(mv.from)
+            && !(get_bishop_moves(king, occupied) & slanted).is_empty())
+}
+
+fn pick(list: &mut [Scored], i: usize) -> Move {
+    // Two simple passes, because the processor does each on many moves at once.
+    let best = list[i..].iter().fold(i32::MIN, |a, x| a.max(x.1));
+    let top = i + list[i..].iter().position(|x| x.1 == best).unwrap_or(0);
     list.swap(i, top);
     list[i].0
 }
@@ -1559,4 +1613,45 @@ fn lead(
     out.ponder = out.best.and_then(|m| expected_reply(board, m, &line, tt));
     out.nodes = sig.nodes.load(Relaxed).max(c.w.nodes);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_check_is_seen_without_playing_the_move() {
+        let starts = [
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+            "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+            "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+            "4k3/8/8/3pP3/8/8/8/K3R2B w - d6 0 1",
+            "5k2/8/8/8/8/8/8/4K2R w K - 0 1",
+        ];
+        let (mut x, mut seen, mut found) = (3u32, 0, 0);
+        for round in 0..400 {
+            let mut b: Board = starts[round % starts.len()].parse().unwrap();
+            for _ in 0..60 {
+                let mut moves = Vec::new();
+                b.generate_moves(|m| {
+                    moves.extend(m);
+                    false
+                });
+                if moves.is_empty() {
+                    break;
+                }
+                for &mv in &moves {
+                    let mut child = b.clone();
+                    child.play_unchecked(mv);
+                    let real = !child.checkers().is_empty();
+                    assert_eq!(checks(&b, mv), real, "{b} {mv}");
+                    seen += 1;
+                    found += u32::from(real);
+                }
+                x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                b.play_unchecked(moves[(x >> 16) as usize % moves.len()]);
+            }
+        }
+        assert!(seen > 100_000 && found > 2_000, "{seen} {found}");
+    }
 }
