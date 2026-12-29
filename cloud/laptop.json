@@ -27,7 +27,7 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "leela-1-512-10.nn",
+  "Network File": "leela-3-1024-10.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
@@ -35,7 +35,8 @@
   "P LESS_AFTER_BEST": 1,
   "P NET_MATERIAL": 1,
   "P HINDSIGHT": 1,
-  "OwnBook": "true"
+  "OwnBook": "true",
+  "Own Book File": "wide_book.txt"
  },
  "live_changes": [
   "T_threads_2",
@@ -58,8 +59,10 @@
   "N_network_7",
   "S_hindsight",
   "B_own_book",
-  "N_leela_1"
+  "N_leela_1",
+  "B_wide_book",
+  "N_leela_3"
  ],
- "live_version": "5",
- "live_network_id": "fdbf33e5101f0d0e"
+ "live_version": "6",
+ "live_network_id": "c88f0eb306c04f13"
 }
