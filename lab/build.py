@@ -28,6 +28,9 @@ def cargo(flags: str, folder: str) -> str:
 
 
 def newest_network() -> list[str]:
+    """The best network proven so far: the build is laid out for its size."""
+    if (file := promote.read()["options"].get("Network File")) and Path(file).exists():
+        return [str(file)]
     folder = ROOT.parent / "queen-engine-lab" / "cloud" / "results" / "network"
     found = sorted(folder.glob("network-[0-9]*.nn"), key=lambda p: int(p.stem.split("-")[1]))
     return [str(found[-1])] if found else []

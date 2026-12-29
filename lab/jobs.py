@@ -303,7 +303,6 @@ def newest_ideas() -> list[Job]:
         switch("HINDSIGHT", "Search: correct the depth in hindsight", *most),
         switch("TRIPLE", "Search: three steps deeper for the only move", *most),
         switch("HISTORY_DANGER", "Search: learn moves to and from attacked squares apart", *most),
-        switch("KEEP_LINE", "Search: more care where a main line once went", *most),
         sprt("S_singular_six", "Search: test the only good move sooner", ["P SINGULAR_FROM=6"], *most),
         sprt("S_follow_three", "Search: memory of three half moves", ["P FOLLOW_LONG=1"], *most),
     ]

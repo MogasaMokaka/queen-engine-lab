@@ -293,7 +293,13 @@ def test_the_build_finds_the_newest_network_beside_other_files(tmp_path, monkeyp
     folder.mkdir(parents=True)
     for name in ("network-2.nn", "network-10.nn", "network-wide-4.nn", "worst-2.txt.gz"):
         (folder / name).touch()
+    monkeypatch.setattr(promote, "read", lambda: {"options": {}})
     assert build.newest_network() == [str(folder / "network-10.nn")]
+    best = folder / "leela-1-512-10.nn"
+    monkeypatch.setattr(promote, "read", lambda: {"options": {"Network File": str(best)}})
+    assert build.newest_network() == [str(folder / "network-10.nn")]  # it is not there
+    best.write_text("")
+    assert build.newest_network() == [str(best)]
 
 
 def test_the_release_message_leaves_out_threads_that_do_not_go_live():
