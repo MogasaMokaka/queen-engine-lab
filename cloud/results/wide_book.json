@@ -1,0 +1,31 @@
+{
+ "wins": 82,
+ "draws": 968,
+ "losses": 30,
+ "elo": 16.7,
+ "margin": 6.5,
+ "games": 1080,
+ "keep": true,
+ "ended_early": true,
+ "different_games": 1080,
+ "clock_used_with_book": 16.1,
+ "clock_used_without": 20.9,
+ "saved_in_3_0": 8.7,
+ "better": true,
+ "played_by": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "2c7c3a5b9a093db2",
+   "bench": 860754,
+   "network": "leela-1-512-10.nn",
+   "network_id": "fdbf33e5101f0d0e"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "2c7c3a5b9a093db2",
+   "bench": 860754,
+   "network": "leela-1-512-10.nn",
+   "network_id": "fdbf33e5101f0d0e"
+  }
+ }
+}
