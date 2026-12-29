@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 32,
  "next": "Search: skip moves that kept failing",
- "seconds": 26004.578773736954,
- "updated": 1798504855.4632545,
+ "seconds": 26200.246340036392,
+ "updated": 1798505068.511505,
  "setups": {
   "S_research_depth": {
    "new": [
@@ -84,20 +84,20 @@
  "now": {
   "name": "S_research_depth",
   "title": "Search: smarter second looks",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   295,
-   522,
-   263,
-   10.3,
-   14.6
+   579,
+   1038,
+   543,
+   5.8,
+   10.3
   ],
   "note": {
-   "evidence": 0.93,
+   "evidence": -0.09,
    "bound": 2.94
   },
-  "games_a_second": 6.24596978575991
+  "games_a_second": 5.519572791816307
  },
  "check": {
   "agrees": true,
