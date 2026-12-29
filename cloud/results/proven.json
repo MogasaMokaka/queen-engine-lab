@@ -21,7 +21,8 @@
   "P KING_THREATS_MOST": 198,
   "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
   "P SINGULAR": 1,
-  "P CORRECTION": 1
+  "P CORRECTION": 1,
+  "P HISTORY_PRUNING": 1
  },
  "live_options": {
   "Threads": 4,
@@ -46,7 +47,8 @@
   "P KING_THREATS_MOST": 198,
   "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
   "P SINGULAR": 1,
-  "P CORRECTION": 1
+  "P CORRECTION": 1,
+  "P HISTORY_PRUNING": 1
  },
  "waiting": [
   {
@@ -156,6 +158,15 @@
    "elo": 22.9,
    "margin": 16.0,
    "games": 1080
+  },
+  {
+   "name": "S_history_pruning",
+   "title": "Search: skip moves that kept failing",
+   "time": 1798505933.6336594,
+   "part": "",
+   "elo": 9.8,
+   "margin": 8.5,
+   "games": 3000
   }
  ],
  "history": [
@@ -266,6 +277,15 @@
    "elo": 22.9,
    "margin": 16.0,
    "games": 1080
+  },
+  {
+   "name": "S_history_pruning",
+   "title": "Search: skip moves that kept failing",
+   "time": 1798505933.6336594,
+   "part": "",
+   "elo": 9.8,
+   "margin": 8.5,
+   "games": 3000
   }
  ],
  "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-9277f35e727f.exe",
