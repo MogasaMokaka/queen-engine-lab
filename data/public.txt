@@ -6,6 +6,7 @@
 .github/workflows/look.yml
 .github/workflows/queue.yml
 .github/workflows/quick.yml
+.github/workflows/study.yml
 .github/workflows/waiting.yml
 .github/workflows/windows.yml
 .gitignore
@@ -92,6 +93,7 @@ lab/own_openings.epd
 lab/part_a.sh
 lab/phase4.sh
 lab/ponder_check.py
+lab/position_study.py
 lab/power.py
 lab/power_test.py
 lab/practice.py
@@ -161,6 +163,7 @@ pytests/test_night_report.py
 pytests/test_openings.py
 pytests/test_plan.py
 pytests/test_ponder_check.py
+pytests/test_position_study.py
 pytests/test_power.py
 pytests/test_publish.py
 pytests/test_quick_moves.py

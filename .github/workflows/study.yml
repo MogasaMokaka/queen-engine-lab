@@ -1,0 +1,33 @@
+# Answers questions about our real games. See lab/position_study.py.
+name: Study
+on:
+  push:
+    branches: [study]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1] # the queue uses 18 of the 20 free machines
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          python -m lab.position_study look ${{ matrix.part }} 2 study-${{ matrix.part }}.jsonl
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: study-${{ matrix.part }}
+          path: study-*.jsonl
+          retention-days: 30
