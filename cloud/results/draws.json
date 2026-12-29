@@ -1189,5 +1189,37 @@
 "fen": "8/5p1k/p3b3/4Q1P1/1q6/7p/5R1K/8 w - - 0 54",
 "checked_by": "Stockfish 19"
 }
+],
+"3544dd77fe": [
+{
+"move": 53,
+"played": "Ke6",
+"best": 0,
+"best_move": "Rh1+",
+"other": 0,
+"other_move": "Rh3",
+"fen": "8/R3b3/3p1k2/4p1p1/2P2pP1/2BBnP2/1P5r/4K3 b - - 0 53",
+"checked_by": "Stockfish 19"
+},
+{
+"move": 54,
+"played": "Ng2+",
+"best": 0,
+"best_move": "d5",
+"other": 0,
+"other_move": "Bf6",
+"fen": "8/R3b3/3pk3/4p1p1/1PP2pP1/2BBnP2/7r/4K3 b - - 0 54",
+"checked_by": "Stockfish 19"
+},
+{
+"move": 55,
+"played": "Ne3+",
+"best": 0,
+"best_move": "Ne3+",
+"other": -325,
+"other_move": "e4",
+"fen": "8/R3b3/3pk3/4p1p1/1PP2pP1/2BB1P2/6nr/5K2 b - - 0 55",
+"checked_by": "Stockfish 19"
+}
 ]
 }
