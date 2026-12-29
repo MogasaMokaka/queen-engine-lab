@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 33,
- "next": "Our own network, round 7: learning from lost games",
- "seconds": 39865.6853992939,
- "updated": 1798521566.9727755,
+ "left": 34,
+ "next": "Our own network, round 7: playing training games",
+ "seconds": 40772.488852739334,
+ "updated": 1798522503.6999626,
  "setups": {},
  "now": null,
  "check": {
@@ -199,6 +199,9 @@
   },
   "F_stockfish_3": {
    "time": 1798521566.9727297
+  },
+  "hard_7": {
+   "time": 1798522503.69993
   }
  },
  "problems": [
