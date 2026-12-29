@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from lab.convert import KNOWN, Net, from_fen, scale_like
+from lab.convert import KNOWN, Net, apply, by_stage, from_fen, scale_like
 
 
 def trained(width: int, seed: int) -> bytes:
@@ -39,3 +39,23 @@ def test_the_scale_makes_both_equally_large():
     old, new = Net.trained(trained(256, 3), 256), Net.trained(trained(256, 3), 256)
     old.scale, new.scale = 40, 80
     assert abs(scale_like(new, old, list(KNOWN.values())) - 40) <= 1
+
+
+def test_each_stage_gets_its_own_size():
+    old, new = Net.trained(trained(256, 3), 256), Net.trained(trained(256, 3), 256)
+    full, few = (
+        list(KNOWN.values()),
+        ["4k3/8/3q4/8/8/2N5/PP6/4K3 w - - 0 1", "3k4/8/8/8/8/8/6PP/3K4 b - - 0 1"],
+    )
+    old.scale, new.scale = 40, 80
+    new.out = new.out.copy()
+    new.out[1] //= 2  # 6 to 9 pieces: too small by half
+    new.out_bias = new.out_bias.copy()
+    new.out_bias[1] //= 2
+    wanted = by_stage(new, old, full + few, least=1)
+    assert abs(wanted[7] - 0.5) < 0.05 and abs(wanted[1] - 1) < 0.1
+    apply(new, wanted)
+    for fen in [*full, few[0]]:
+        a, b = new.score(*from_fen(fen)), old.score(*from_fen(fen))
+        assert abs(a - b) <= 2 + 0.1 * abs(b)
+    assert not new.problems()

@@ -109,6 +109,28 @@ def scale_like(new: Net, old: Net, fens: list[str]) -> int:
     return round(new.scale * sum(y for _, y in pairs) / max(1, sum(x for x, _ in pairs)))
 
 
+def by_stage(new: Net, old: Net, fens: list[str], least: int = 40) -> list[float]:
+    """The same for each stage of the game alone: networks from other data can give full boards the
+    usual scores and endgames much smaller ones. That cost network 9 about 20 Elo."""
+    sums = np.zeros((STAGES, 3))
+    for fen in fens:
+        men, white = from_fen(fen)
+        x, y = abs(new.score(men, white)), abs(old.score(men, white))
+        if y < 1000:
+            sums[min((len(men) - 2) // 4, STAGES - 1)] += (x, y, 1)
+    whole = sums[:, 1].sum() / max(1, sums[:, 0].sum())
+    return [float(y / x) if n >= least and x else float(whole) for x, y, n in sums]
+
+
+def apply(net: Net, wanted: list[float]) -> None:
+    """The largest goes into the common scale, so that no output weight grows."""
+    most = max(wanted)
+    part = np.array(wanted) / most
+    net.out = np.round(net.out * part[:, None]).astype("<i2")
+    net.out_bias = np.round(net.out_bias * part).astype("<i4")
+    net.scale = round(net.scale * most)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("trained", type=Path)
@@ -116,12 +138,18 @@ def main() -> None:
     ap.add_argument("out", type=Path)
     ap.add_argument("--like", type=Path, required=True)
     ap.add_argument("--fens", type=Path, required=True, help="one position in each line")
+    ap.add_argument("--by-stage", action="store_true", help="each stage of the game on its own")
     args = ap.parse_args()
     net, old = Net.trained(args.trained.read_bytes(), args.width), Net.read(args.like.read_bytes())
     if found := net.problems():
         raise SystemExit("; ".join(found))
     fens = args.fens.read_text(encoding="utf-8").splitlines()
-    net.scale = scale_like(net, old, fens)
+    if args.by_stage:
+        wanted = by_stage(net, old, fens)
+        apply(net, wanted)
+        print("stages:", *(f"{x:.2f}" for x in wanted))
+    else:
+        net.scale = scale_like(net, old, fens)
     print("scale:", net.scale)
     for name, fen in KNOWN.items():
         print(f"{name}: new {net.score(*from_fen(fen))}, old {old.score(*from_fen(fen))}")

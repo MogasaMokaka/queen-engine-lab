@@ -174,6 +174,7 @@ OTHER_SIZES = {
     "11": "Leela network 9 once more, with scores 19% larger",
     "12": "Leela network 3 once more, with scores 18% larger",
     "13": "Leela network 9 once more, with scores 40% larger",
+    "14": "Leela network 9 once more, the scores of each game phase matched",
 }
 
 
