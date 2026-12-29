@@ -56,7 +56,8 @@
   "P LMR_TAKE": 1,
   "P LESS_AFTER_BEST": 1,
   "P NET_MATERIAL": 1,
-  "P HINDSIGHT": 1
+  "P HINDSIGHT": 1,
+  "OwnBook": "true"
  },
  "waiting": [
   {
@@ -220,6 +221,15 @@
    "elo": 12.6,
    "margin": 8.1,
    "games": 3240
+  },
+  {
+   "name": "B_own_book",
+   "title": "Our own opening book against no book",
+   "time": 1798550005.8481014,
+   "part": "openings",
+   "elo": 10.6,
+   "margin": 9.3,
+   "games": 1080
   }
  ],
  "history": [
@@ -384,6 +394,15 @@
    "elo": 12.6,
    "margin": 8.1,
    "games": 3240
+  },
+  {
+   "name": "B_own_book",
+   "title": "Our own opening book against no book",
+   "time": 1798550005.8481014,
+   "part": "openings",
+   "elo": 10.6,
+   "margin": 9.3,
+   "games": 1080
   }
  ],
  "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-0e2e99cb7117.exe",
