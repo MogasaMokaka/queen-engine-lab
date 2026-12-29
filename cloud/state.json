@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 27,
- "next": "Search: remember plans four half moves long",
- "seconds": 28556.95694041252,
- "updated": 1798508118.1679094,
+ "left": 38,
+ "next": "Search: less depth when a capture is best",
+ "seconds": 28721.33103299141,
+ "updated": 1798508300.340498,
  "setups": {},
  "now": null,
  "check": {
@@ -145,6 +145,9 @@
   },
   "S_probcut": {
    "time": 1798508118.1678615
+  },
+  "S_follow_more": {
+   "time": 1798508300.3404562
   }
  },
  "problems": [
