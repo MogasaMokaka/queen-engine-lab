@@ -37,7 +37,8 @@ INPUT = cloud.CLOUD / "input" / "waiting.json"
 ARMS = ("live", "warm", "waiting", "fresh", "again")
 SECONDS, BEFORE, DEEP = 3.5, 2.0, 3_000_000
 DECIDED = 700  # beyond this score nothing can be learned
-CLOCK = "wtime 150000 btime 150000 winc 0 binc 0"
+# So little time that the waiting was long enough: the answer must come at once.
+CLOCK = "wtime 100000 btime 100000 winc 0 binc 0"
 
 
 class Ours:
