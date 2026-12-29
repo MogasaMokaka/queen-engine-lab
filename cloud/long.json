@@ -1,5 +1,5 @@
 {
- "day": "2026-12-29-late",
+ "day": "2026-12-30-night",
  "options": {
   "Threads": 4,
   "Syzygy Path": "/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
@@ -21,7 +21,7 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-1-512-10.nn",
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-3-1024-10.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
@@ -29,21 +29,23 @@
   "P LESS_AFTER_BEST": 1,
   "P NET_MATERIAL": 1,
   "P HINDSIGHT": 1,
-  "OwnBook": "true"
+  "OwnBook": "true",
+  "Own Book File": "/home/runner/work/queen-engine-lab/queen-engine-lab/lab/wide_book.txt"
  },
  "waiting": [
-  "N_leela_1"
+  "B_wide_book",
+  "N_leela_3"
  ],
  "source": "2c7c3a5b9a093db2",
- "network": "fdbf33e5101f0d0e",
- "time": 1798564196.0539062,
+ "network": "c88f0eb306c04f13",
+ "time": 1798580469.570623,
  "complete": true,
- "elo": 197.1,
- "margin": 20.4,
+ "elo": 24.4,
+ "margin": 11.3,
  "games": 600,
- "wins": 327,
- "draws": 254,
- "losses": 19,
+ "wins": 84,
+ "draws": 474,
+ "losses": 42,
  "played_by": {
   "a": {
    "engine": "Queen Engine 0.1.0",
