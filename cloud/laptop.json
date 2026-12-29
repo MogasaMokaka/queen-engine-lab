@@ -51,5 +51,7 @@
   "S_history_pruning",
   "S_lmr_take",
   "S_less_after_best"
- ]
+ ],
+ "live_version": "3",
+ "live_network_id": "2fdf2bc379a459f5"
 }
