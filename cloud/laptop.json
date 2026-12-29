@@ -6,5 +6,7 @@
   "games": 200
  },
  "threads": 4,
- "live_options": {}
+ "live_options": {
+  "Threads": 4
+ }
 }
