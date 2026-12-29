@@ -1,0 +1,19 @@
+{
+ "H_hash_512_slow": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d8b725b207cc7d8a",
+   "bench": 860754,
+   "network": "network-6.nn",
+   "network_id": "2fdf2bc379a459f5"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d8b725b207cc7d8a",
+   "bench": 860754,
+   "network": "network-6.nn",
+   "network_id": "2fdf2bc379a459f5"
+  },
+  "run": "52489697462"
+ }
+}
