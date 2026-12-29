@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 33,
- "next": "Leela network 3: 1024 wide, game result 10%",
- "seconds": 86568.83417224884,
- "updated": 1798575313.2601016,
+ "left": 32,
+ "next": "Leela network 4: 1024 wide, game result 25%",
+ "seconds": 86763.5471842289,
+ "updated": 1798575536.1206439,
  "setups": {},
  "now": null,
  "check": {
@@ -265,6 +265,9 @@
   },
   "B_wide_book": {
    "time": 1798575313.2600408
+  },
+  "N_leela_3": {
+   "time": 1798575536.1205776
   }
  },
  "problems": [
@@ -425,7 +428,13 @@
     "OwnBook=true",
     "Own Book File=/home/runner/work/queen-engine-lab/queen-engine-lab/lab/wide_book.txt"
    ]
+  },
+  "N_leela_3": {
+   "new": [
+    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-3-1024-10.nn"
+   ],
+   "live": null
   }
  },
- "left_leela": 4
+ "left_leela": 3
 }
