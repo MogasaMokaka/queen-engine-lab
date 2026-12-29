@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 29,
- "next": "Leela network 9 once more, the scores of each game phase matched",
- "seconds": 97365.94186663628,
- "updated": 1798587085.59652,
+ "left": 28,
+ "next": "Smarter clock in 3+0",
+ "seconds": 97558.83060336113,
+ "updated": 1798587309.1850834,
  "setups": {},
  "now": null,
  "check": {
@@ -304,6 +304,9 @@
   },
   "N_leela_13": {
    "time": 1798587085.5964618
+  },
+  "N_leela_14": {
+   "time": 1798587309.1850119
   }
  },
  "problems": [
@@ -472,5 +475,5 @@
    "live": null
   }
  },
- "left_leela": 1
+ "left_leela": 0
 }
