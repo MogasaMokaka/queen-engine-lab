@@ -5,27 +5,27 @@
  },
  "failures": 0,
  "left": 35,
- "next": "Wider opening book against the current one",
- "seconds": 78351.11836242676,
- "updated": 1798566865.9972882,
+ "next": "Search: learning numbers for the new network, round 1",
+ "seconds": 79904.42953109741,
+ "updated": 1798568440.3678296,
  "setups": {},
  "now": {
   "name": "K_clock_smart_180",
   "title": "Smarter clock in 3+0",
-  "games": 144,
+  "games": 288,
   "most": 1600,
   "score": [
+   14,
+   125,
    5,
-   63,
-   4,
-   4.8,
-   28.8
+   21.7,
+   20.2
   ],
   "note": {
-   "evidence": -0.06,
+   "evidence": 1.72,
    "bound": 2.94
   },
-  "games_a_second": 0.09366098364711076
+  "games_a_second": 0.09270545112900977
  },
  "check": {
   "agrees": true,
