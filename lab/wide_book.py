@@ -191,6 +191,8 @@ def our_options() -> dict:
 
     leave = {"Threads", "Hash", "OwnBook", "Syzygy Path"}  # no endgames in a book
     options = {k: v for k, v in cloud.live_options().items() if k not in leave}
+    if not Path(options.get("Network File", "missing")).is_file():
+        raise SystemExit("the live network is not here: another engine would choose the moves")
     return options | {"Threads": 1, "Hash": 64, "QueenStyle": 0, "OwnBook": "false"}
 
 
