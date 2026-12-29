@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 31,
  "next": "Search: less depth where a refutation is expected",
- "seconds": 26576.3734126091,
- "updated": 1798505486.283419,
+ "seconds": 26778.791645288467,
+ "updated": 1798505710.4498053,
  "setups": {
   "S_history_pruning": {
    "new": [
@@ -84,20 +84,20 @@
  "now": {
   "name": "S_history_pruning",
   "title": "Search: skip moves that kept failing",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   291,
-   530,
-   259,
-   10.3,
-   14.1
+   593,
+   1031,
+   536,
+   9.2,
+   10.0
   ],
   "note": {
-   "evidence": 0.99,
+   "evidence": 1.47,
    "bound": 2.94
   },
-  "games_a_second": 6.137395099683583
+  "games_a_second": 5.335494960376764
  },
  "check": {
   "agrees": true,
