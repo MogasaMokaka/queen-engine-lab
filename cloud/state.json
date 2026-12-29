@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 32,
- "next": "Search: learn from what a move does to the score",
- "seconds": 31386.124022960663,
- "updated": 1798512616.030844,
+ "left": 31,
+ "next": "Search: less depth once a good move is found",
+ "seconds": 31573.978703975677,
+ "updated": 1798512833.846125,
  "setups": {},
  "now": null,
  "check": {
@@ -166,6 +166,9 @@
   },
   "S_history_pawns": {
    "time": 1798512616.0307975
+  },
+  "S_history_by_score": {
+   "time": 1798512833.8460822
   }
  },
  "problems": [
