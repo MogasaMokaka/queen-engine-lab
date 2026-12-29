@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 31,
  "next": "Search: pass only where a cutoff is expected",
- "seconds": 31764.163425922394,
- "updated": 1798513044.8889709,
+ "seconds": 31963.018065690994,
+ "updated": 1798513263.7869847,
  "setups": {
   "S_less_after_best": {
    "new": [
@@ -88,20 +88,20 @@
  "now": {
   "name": "S_less_after_best",
   "title": "Search: less depth once a good move is found",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   297,
-   515,
-   268,
-   9.3,
-   14.9
+   595,
+   1023,
+   542,
+   8.5,
+   10.3
   ],
   "note": {
-   "evidence": 0.69,
+   "evidence": 1.1,
    "bound": 2.94
   },
-  "games_a_second": 5.678694420075072
+  "games_a_second": 5.431110243329979
  },
  "check": {
   "agrees": true,
