@@ -1,0 +1,33 @@
+# Builds the engine for the laptop's processor, so that the laptop stays free for the live bot.
+name: Windows build
+on:
+  push:
+    branches: [windows]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install 1.101.0 --profile minimal --component llvm-tools && rustup default 1.101.0
+      # As lab/build.py: first count which code runs most, then build for that. The counting
+      # program must run on GitHub's processor, the final one on the laptop's (Zen 3).
+      - run: |
+          B="cargo build --release --features pext -q --bin queen-engine"; W=$(cygpath -m "$PWD")
+          RUSTFLAGS="-C target-cpu=x86-64-v3 -Cprofile-generate=$W/counts" CARGO_TARGET_DIR=count $B
+          net=$(ls cloud/results/network/network-[0-9]*.nn | sort -V | tail -1)
+          count/release/queen-engine.exe bench 14 | tail -1
+          count/release/queen-engine.exe bench 14 "$net" | tail -1
+          "$(find "$(cygpath "$(rustc --print sysroot)")" -name 'llvm-profdata.exe' | head -1)" merge -o "$W/merged.profdata" counts
+          RUSTFLAGS="-C target-cpu=znver3 -Cprofile-use=$W/merged.profdata" CARGO_TARGET_DIR=fast $B
+          mkdir out; cp fast/release/queen-engine.exe out/; sha256sum out/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: queen-engine-windows
+          path: out/
+          retention-days: 3

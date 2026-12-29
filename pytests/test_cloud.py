@@ -66,7 +66,7 @@ def plan_for(name):
 
 def test_order_and_no_laptop_work_on_github(there):
     names = [j.name for j in cloud.queue()]
-    assert names[0] == cloud.CHECK and "S_buckets" in names
+    assert names[:2] == ["K_clock_3_0", cloud.CHECK] and "S_buckets" in names
     assert not any(n.startswith(jobs.LAPTOP) for n in names)
     proof = cloud.next_plan({})
     assert proof["kind"] == "proof" and cloud.parts_for(proof)["machines"] == 1
@@ -391,42 +391,36 @@ def test_the_chosen_hash_goes_into_the_next_version_only(there, monkeypatch):
     assert promote.fits_in_memory({"Threads": 4}, 3600) == {"Threads": 4}
 
 
-def test_a_better_clock_plan_must_win_and_never_flag(there):
-    from lab import clock_test
+def test_a_better_clock_plan_must_win_and_never_flag(there, monkeypatch):
+    from lab import clock_test as c
 
-    plan = plan_for("K_clock_1")
-    assert plan["machines"] == 18 and len(plan["chunks"]) == 90
-    extra = set(plan["a"]) - set(plan["b"])
-    assert (
-        extra
-        == set(plan["new"])
-        == {
-            "P CLOCK_RESERVE=130",
-            "P CLOCK_LEAST=100",
-            "P CLOCK_FLOOR=16",
-            "P CLOCK_SHARE=20",
-        }
-    )
+    monkeypatch.setattr(c, "FILE", there / "clock.json")
+    monkeypatch.setattr(c, "MOST", 160)
+    monkeypatch.setattr(c, "now", lambda: "2026-12-29 10:00")
+    cloud.LAPTOP.write_text(json.dumps({"live_options": {"Threads": 4, "P X": 1}}))
+    plan = plan_for(c.NAME)
+    assert plan["machines"] == 18 and len(plan["chunks"]) == 72 and "Threads=4" in plan["b"]
 
-    def play(folder, wins, ending="normal"):
+    def play(folder, wins, flag=""):
         folder.mkdir()
-        for i in range(90):
-            a, b = ("1-0", "0-1") if i < wins else ("0-1", "1-0")
-            text = ""
+        for i in range(80):
+            a, b = ("1-0", "0-1") if i < wins else ("1/2-1/2", "1/2-1/2")
+            text, fen = "", f"4k3/8/8/8/8/8/4P3/4K3 w - - 0 {i + 1}"
+            late = f'[LongFlag "{flag}"]\n' if i == 1 and flag else ""
             for white, black, result in (("A", "B", a), ("B", "A", b)):
-                text += (
-                    f'[White "{white}"]\n[Black "{black}"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 {i + 1}"]\n'
-                )
-                text += f'[Result "{result}"]\n[Termination "{ending}"]\n\n{result}\n\n'
+                text += f'[White "{white}"]\n[Black "{black}"]\n[FEN "{fen}"]\n'
+                text += f'[Result "{result}"]\n[Lasted "151"]\n[LeftA "20.0"]\n{late}\n{result}\n\n'
             (folder / f"chunk_{i:04}.pgn").write_text(text)
         return sorted(folder.iterdir())
 
-    late = play(there / "late", 60, "time forfeit")
-    assert clock_test.lost_on_time(late)
+    found = c.judge(play(there / "late", 60, "A"))
+    assert found["2"]["flags"] == 2 and not c.good(found["2"]) and c.good(found["1"])
+    assert found["1"]["long"] == 80 and c.best(found) == "1"
+    c.FILE.write_text(json.dumps(found))
+    assert {i % 2 for i in c.chunks(set(), 18)} == {0}  # the late plan gets no more games
+    c.FILE.unlink()
     state = {}
-    assert cloud.combine_clock(plan, play(there / "good", 80), state)
-    assert cloud.saved[-1]["verdict"] == "PASSED" and state["passed"]["K_clock_1"]["new"] == plan["new"]
+    assert cloud.combine_clock(plan, play(there / "good", 60), state)
+    assert state["passed"][c.NAME]["new"] == c.options("1")
     assert promote.read()["options"]["P CLOCK_SHARE"] == 20
-    # The second plan is then played against the first one.
-    assert "P CLOCK_SHARE=20" in clock_test.setup("2")["b"]
-    assert clock_test.setup("2")["a"][-1] == "P CLOCK_SHARE=16"
+    assert not c.good(found["1"] | {"elo": 10, "margin": 20}) and not c.good(found["1"] | {"long": 49})

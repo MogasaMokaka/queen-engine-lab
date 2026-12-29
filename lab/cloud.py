@@ -275,7 +275,7 @@ def next_plan(state: dict) -> dict | None:
         if kind == "full":
             plan |= full_setup()
         if kind == "clock":
-            plan |= clock_test.setup(job.args[-1], (state.get("clocks") or {}).get(job.name))
+            plan |= clock_test.setup(live_options())
         if kind == "hash":
             plan |= hash_setup(int(job.args[-1]))
         return plan
@@ -315,11 +315,13 @@ def parts_for(plan: dict) -> dict:
         return {"chunks": chunks, "at_once": side_by_side, "machines": min(MACHINES, max(1, len(chunks)))}
     if kind == "proof":
         return {"chunks": [0], "at_once": 1, "machines": 1}
-    if kind in {"hash", "clock"}:
+    if kind == "clock":
+        chunks = clock_test.chunks(known_chunks(plan["name"]), MACHINES)
+        return {"chunks": chunks, "machines": min(MACHINES, max(1, len(chunks)))}
+    if kind == "hash":
         known = known_chunks(plan["name"])
         left = [i for i in range(plan["max"] // 2) if i not in known]
-        each = hash_test.PAIRS_EACH if kind == "hash" else clock_test.PAIRS_EACH
-        chunks = left[: MACHINES * each]
+        chunks = left[: MACHINES * hash_test.PAIRS_EACH]
         return {"chunks": chunks, "machines": min(MACHINES, max(1, len(chunks)))}
     machines = {
         "choose": 1,
@@ -684,38 +686,52 @@ def combine_hash(plan: dict, new: list[Path], state: dict) -> bool:
 
 
 def combine_clock(plan: dict, new: list[Path], state: dict) -> bool:
-    """As every other test: over when the evidence is clear. One game lost on time is the end."""
+    """Both plans together. Over when all games are played, or when the answer is needed."""
     new = [f for f in new if finished(f, 2)]
-    if not new:
-        raise SystemExit("no games arrived")
-    store_games(plan["name"], new)
-    state.setdefault("clocks", {})[plan["name"]] = {k: plan[k] for k in ("a", "b")}
+    if new:
+        store_games(plan["name"], new)
     files = saved_games(plan["name"], ROOT / "all-games")
-    answer, counts, value = ordered_verdict(files, clock_test.GAIN)
-    row = summarise(plan["name"], files)
-    if clock_test.lost_on_time(files):
-        answer = "FAILED"
-    if not answer and 2 * len(files) >= plan["max"]:
-        answer = "UNDECIDED"
+    if not files:
+        raise SystemExit("no games arrived")
+    found = clock_test.judge(files)
+    clock_test.FILE.parent.mkdir(parents=True, exist_ok=True)
+    write_text(clock_test.FILE, json.dumps(found, indent=1))
+    first = max(found, key=lambda p: found[p]["elo"])
+    row = found[first]
     state["now"] = {
         "name": plan["name"],
         "title": plan["title"],
-        "games": row["games"],
+        "games": sum(x["games"] for x in found.values()),
         "most": plan["max"],
         "score": [row["wins"], row["draws"], row["losses"], row["elo"], row["margin"]],
-        "note": {"evidence": round(value, 2), "bound": round(sprt.BOUND, 2)},
+        "note": {"evidence": row["evidence"], "bound": round(sprt.BOUND, 2)},
         "games_a_second": 2 * len(new) / max(1, time.time() - plan["began"]),
     }
-    print(f"{row['games']} games, pairs {counts}, evidence {value:+.2f} {answer}")
-    if not answer:
+    print(json.dumps(found, indent=1))
+    needed = plan["began"] < datetime.strptime(clock_test.READY + "+0300", "%Y-%m-%d %H:%M%z").timestamp()
+    left = clock_test.chunks(known_chunks(plan["name"]), MACHINES)
+    if left and not (needed and clock_test.now() >= clock_test.LAST_START):
         return False
-    row |= {"verdict": answer, "title": plan["title"], "part": "3+0", "time": round(time.time())}
-    save(row)
-    state["clocks"].pop(plan["name"])
-    if answer == "PASSED":
-        engine = frozen(TOOLS / "builds" / "base-5.exe")
-        promote.passed(plan["name"], plan["title"], engine, plan["new"], row)
-        state.setdefault("passed", {})[plan["name"]] = {"new": plan["new"], "live": None}
+    winner = clock_test.best(found, clock_test.proven)
+    for p, x in found.items():
+        verdict = "PASSED" if p == winner else "FAILED" if x["flags"] or x["elo"] < 0 else "UNDECIDED"
+        numbers = {k: x[k] for k in ("wins", "draws", "losses", "elo", "margin", "games")}
+        name = plan["name"] if p == (winner or first) else f"{plan['name']}_{p}"
+        save(
+            {
+                "match": name,
+                **numbers,
+                "verdict": verdict,
+                "title": f"Clock in 3+0: {x['title']}",
+                "part": "3+0",
+                "time": round(time.time()),
+            }
+        )
+    if winner:
+        x = found[winner]
+        engine, title = frozen(TOOLS / "builds" / "base-5.exe"), f"Clock in 3+0: {x['title']}"
+        promote.passed(plan["name"], title, engine, x["options"], x | {"part": "3+0"})
+        state.setdefault("passed", {})[plan["name"]] = {"new": x["options"], "live": None}
     return True
 
 

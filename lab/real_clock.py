@@ -48,14 +48,22 @@ def play(fen: str, white: str, setups: dict, a: argparse.Namespace, seed: int) -
     engines = {}
     clock = {True: a.base / a.speed, False: a.base / a.speed}
     node, ending = game, "normal"
+    drawn, go_on = False, getattr(a, "go_on", 0)  # a drawn game goes on, only to test the clocks
+    cost = getattr(a, "delay", delay)
     try:
         for side, name in names.items():
             engines[side] = chess.engine.SimpleEngine.popen_uci(setups[name]["cmd"], timeout=60)
             engines[side].configure(setups[name]["options"])
         while True:
-            over = board.outcome(claim_draw=not a.endless)
-            if a.endless and over and over.winner is None and any(board.legal_moves):
-                over = None
+            over = board.outcome(claim_draw=not a.endless and not drawn)
+            if over and over.winner is None and any(board.legal_moves):
+                if go_on and not drawn and not board.is_insufficient_material():
+                    drawn = True
+                    game.headers["Result"] = "1/2-1/2"
+                if a.endless or drawn and not board.is_insufficient_material():
+                    over = None
+            if drawn and (over or board.fullmove_number > go_on):
+                break
             if over or board.fullmove_number > a.moves:
                 game.headers["Result"] = over.result() if over else "1/2-1/2"
                 if not over:
@@ -71,8 +79,8 @@ def play(fen: str, white: str, setups: dict, a: argparse.Namespace, seed: int) -
                 black_inc=a.inc / a.speed,
             )
             # A shuffled game would end at once for the engine: show it the bare position.
-            shown = chess.Board(board.fen()) if a.endless else board
-            if a.endless:
+            shown = chess.Board(board.fen()) if a.endless or drawn else board
+            if a.endless or drawn:
                 shown.halfmove_clock = 0
             begun = time.perf_counter()
             # The client asks with the same call, pondering included.
@@ -80,13 +88,18 @@ def play(fen: str, white: str, setups: dict, a: argparse.Namespace, seed: int) -
                 shown, limit, info=chess.engine.INFO_ALL, ponder=setup.get("ponder", False), game=seed
             )
             thought = time.perf_counter() - begun
-            clock[me] -= thought + (delay(dice) / a.speed if board.fullmove_number > 1 else 0)
+            clock[me] -= thought + (cost(dice) / a.speed if board.fullmove_number > 1 else 0)
+            if clock[me] <= 0 and drawn:
+                game.headers["LongFlag"] = names[me]
+                break
             if clock[me] <= 0:
                 game.headers["Result"] = "0-1" if me else "1-0"
                 ending = "time forfeit"
                 break
             clock[me] += a.inc / a.speed
             board.push(reply.move)
+            if drawn:
+                continue
             node = node.add_variation(reply.move)
             info = reply.info
             node.comments = [
@@ -99,6 +112,10 @@ def play(fen: str, white: str, setups: dict, a: argparse.Namespace, seed: int) -
         for e in engines.values():
             e.close()
     game.headers["Termination"] = ending
+    if go_on:
+        game.headers["Lasted"] = str(board.fullmove_number)
+        for side, name in names.items():
+            game.headers[f"Left{name}"] = f"{clock[side]:.1f}"
     return game
 
 

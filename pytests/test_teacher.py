@@ -140,4 +140,4 @@ def test_queue_puts_the_largest_group_first(tmp_path, monkeypatch):
     Path(tmp_path / "r.json").write_text(json.dumps({"groups": {"score": 5, "castling": 9}}))
     assert [j.name for j in jobs.king_fixes()][0] == "K_king_centre"
     names = [j.name for j in jobs.JOBS]
-    assert len(names) == len(set(names)) and names[:2] == ["check_threads_2", "T_threads_2"]
+    assert len(names) == len(set(names)) and names[:3] == ["K_clock_3_0", "check_threads_2", "T_threads_2"]
