@@ -154,15 +154,15 @@ def machines() -> tuple[int, str | None] | None:
         )
         r.raise_for_status()
         runs = r.json()["workflow_runs"]
-        active = [x for x in runs if x["status"] == "in_progress"]
-        if not active:
-            return 0, None
-        run = active[0]
-        r = requests.get(
-            f"{base}/runs/{run['id']}/jobs", params={"per_page": 50}, headers=headers, timeout=15
-        )
-        r.raise_for_status()
-        return sum(x["status"] == "in_progress" for x in r.json()["jobs"]), run["html_url"]
+        # A run counts as queued while one of its jobs still waits for a machine.
+        for run in [x for x in runs if x["status"] in {"in_progress", "queued"}][:2]:
+            r = requests.get(
+                f"{base}/runs/{run['id']}/jobs", params={"per_page": 50}, headers=headers, timeout=15
+            )
+            r.raise_for_status()
+            if count := sum(x["status"] == "in_progress" for x in r.json()["jobs"]):
+                return count, run["html_url"]
+        return 0, None
     except (requests.RequestException, KeyError, ValueError):
         return None
 

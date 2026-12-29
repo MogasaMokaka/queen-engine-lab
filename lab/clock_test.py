@@ -56,8 +56,10 @@ def setup(live: dict) -> dict:
 
 
 def chunks(known: set[int], machines: int) -> list[int]:
-    """What to play next. A plan that has lost on time gets no more games."""
-    out = {k for k, v in (json.loads(FILE.read_text()) if FILE.exists() else {}).items() if v["flags"]}
+    """What to play next. No more games for a plan that has lost on time or is clearly no better."""
+    found = json.loads(FILE.read_text(encoding="utf-8")) if FILE.exists() else {}
+    found.pop("played_by", None)
+    out = {k for k, v in found.items() if v["flags"] or v.get("evidence", 0) <= -sprt.BOUND}
     left = [i for i in range(MOST // 2) if i not in known and plan_of(i) not in out]
     return left[: machines * PAIRS_EACH]
 

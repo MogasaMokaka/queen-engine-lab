@@ -337,3 +337,30 @@ def test_github_standing_still_gives_an_alarm(world, monkeypatch):
     state["left"] = 0  # nothing to do is no problem
     g.watch(store, 9_000)
     assert g.idle_since is None
+
+
+def test_a_run_with_jobs_that_still_wait_is_no_standstill(monkeypatch):
+    from bot import github
+
+    class Answer:
+        def __init__(self, data):
+            self.data = data
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return self.data
+
+    jobs = {1: ["queued"], 2: ["queued", "in_progress", "in_progress"]}
+
+    def get(url, **_):
+        if url.endswith("/runs"):
+            runs = [{"id": i, "status": "queued", "html_url": f"u{i}"} for i in jobs]
+            return Answer({"workflow_runs": runs})
+        return Answer({"jobs": [{"status": x} for x in jobs[int(url.split("/")[-2])]]})
+
+    monkeypatch.setattr(github.requests, "get", get)
+    assert github.machines() == (2, "u2")
+    jobs[2] = ["queued"]
+    assert github.machines() == (0, None)
