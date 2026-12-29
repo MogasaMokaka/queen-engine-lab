@@ -1413,5 +1413,525 @@
 "fen": "2rr1bk1/n3qpp1/pp2p2p/3pN3/1P1P4/P3P1BP/R1RQ1PP1/6K1 w - - 0 32",
 "checked_by": "Stockfish 19"
 }
+],
+"435c61c1e6-count": [
+{
+"move": 37,
+"played": "Ra6",
+"best": 0,
+"other": null,
+"fen": "8/r4p2/4b1pk/2r5/P2RB2P/5PK1/8/1R6 b - - 1 37",
+"uci": "a7a6",
+"quick": 0,
+"best_move": "Bc4",
+"without_count": 0,
+"played_value": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 38,
+"played": "Ra7",
+"best": 0,
+"other": null,
+"fen": "8/5p2/r3b1pk/2r5/P2R3P/3B1PK1/8/1R6 b - - 3 38",
+"uci": "a6a7",
+"quick": 0,
+"best_move": "Ra7",
+"without_count": 0,
+"played_value": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 39,
+"played": "Kg7",
+"best": -1,
+"other": null,
+"fen": "8/r4p2/4b1pk/2r5/P2R3P/3B1PK1/8/4R3 b - - 5 39",
+"uci": "h6g7",
+"quick": -1,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 40,
+"played": "Ra8",
+"best": -1,
+"other": null,
+"fen": "8/r4pk1/4b1p1/1Br5/P2R3P/5PK1/8/4R3 b - - 7 40",
+"uci": "a7a8",
+"quick": -1,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 41,
+"played": "Rc3",
+"best": -6,
+"other": null,
+"fen": "r7/5pk1/4b1p1/1Br5/P2R3P/5PK1/8/6R1 b - - 9 41",
+"uci": "c5c3",
+"quick": -6,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 42,
+"played": "Rb3",
+"best": -4,
+"other": null,
+"fen": "r7/5pk1/4b1p1/1B6/P2R3P/2r2PK1/8/R7 b - - 11 42",
+"uci": "c3b3",
+"quick": -4,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 43,
+"played": "Ra5",
+"best": 0,
+"other": null,
+"fen": "r7/5pk1/4b1p1/1B6/P6P/1r3PK1/8/R2R4 b - - 13 43",
+"uci": "a8a5",
+"quick": 0,
+"best_move": "Ra5",
+"without_count": 0,
+"played_value": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 44,
+"played": "Ra3",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/1r3PK1/8/1R1R4 b - - 15 44",
+"uci": "b3a3",
+"quick": 0,
+"best_move": "Re3",
+"without_count": 0,
+"played_value": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 45,
+"played": "Ra2",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/r4PK1/8/2RR4 b - - 17 45",
+"uci": "a3a2",
+"quick": 0,
+"best_move": "Bf5",
+"without_count": 0,
+"played_value": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 46,
+"played": "Rb2",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/5PK1/r7/R2R4 b - - 19 46",
+"uci": "a2b2",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 47,
+"played": "Rc2",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/5PK1/1r6/RR6 b - - 21 47",
+"uci": "b2c2",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 48,
+"played": "Rc8",
+"best": -8,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/R4PK1/2r5/1R6 b - - 23 48",
+"uci": "c2c8",
+"quick": -8,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 49,
+"played": "Rc2",
+"best": -2,
+"other": null,
+"fen": "2r5/5pk1/4b1p1/rB6/P6P/R4PK1/8/4R3 b - - 25 49",
+"uci": "c8c2",
+"quick": -2,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 50,
+"played": "Rc3",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/5PK1/2r5/R3R3 b - - 27 50",
+"uci": "c2c3",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 51,
+"played": "Rb3",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/2r2PK1/8/2R1R3 b - - 29 51",
+"uci": "c3b3",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 52,
+"played": "Ra3",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/1r3PK1/8/3RR3 b - - 31 52",
+"uci": "b3a3",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 53,
+"played": "Rc3",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/r4P2/5K2/3RR3 b - - 33 53",
+"uci": "a3c3",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 54,
+"played": "Rc5",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/rB6/P6P/2r1RP2/5K2/3R4 b - - 35 54",
+"uci": "c3c5",
+"quick": -13,
+"best_move": "Rc2+",
+"without_count": 0,
+"played_value": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 55,
+"played": "Ra7",
+"best": -3,
+"other": null,
+"fen": "8/5pk1/3Rb1p1/rBr5/P6P/4RP2/5K2/8 b - - 37 55",
+"uci": "a5a7",
+"quick": -3,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 56,
+"played": "Rc1",
+"best": -8,
+"other": null,
+"fen": "8/r4pk1/3Rb1p1/1Br5/P6P/4RPK1/8/8 b - - 39 56",
+"uci": "c5c1",
+"quick": -8,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 57,
+"played": "Rg1+",
+"best": -3,
+"other": null,
+"fen": "8/r4pk1/3Rb1p1/1B6/P6P/R4PK1/8/2r5 b - - 41 57",
+"uci": "c1g1",
+"quick": -3,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 58,
+"played": "Rb1",
+"best": -6,
+"other": null,
+"fen": "8/r4pk1/3Rb1p1/1B6/P6P/R4P2/5K2/6r1 b - - 43 58",
+"uci": "g1b1",
+"quick": -6,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 59,
+"played": "Rb8",
+"best": 0,
+"other": null,
+"fen": "8/r4pk1/B2Rb1p1/8/P6P/R4P2/5K2/1r6 b - - 45 59",
+"uci": "b1b8",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 60,
+"played": "Kf8",
+"best": 0,
+"other": null,
+"fen": "1r6/r4pk1/B2Rb1p1/8/P6P/R3KP2/8/8 b - - 47 60",
+"uci": "g7f8",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 61,
+"played": "Ra5",
+"best": 0,
+"other": null,
+"fen": "1r3k2/r4p2/3Rb1p1/8/P6P/R3KP2/4B3/8 b - - 49 61",
+"uci": "a7a5",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 62,
+"played": "Rba8",
+"best": -3,
+"other": null,
+"fen": "1r3k2/5p2/4b1p1/r7/P2R3P/R3KP2/4B3/8 b - - 51 62",
+"uci": "b8a8",
+"quick": -3,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 63,
+"played": "Rb8",
+"best": 0,
+"other": null,
+"fen": "r4k2/5p2/4b1p1/r7/P2R3P/R3KP2/8/3B4 b - - 53 63",
+"uci": "a8b8",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 64,
+"played": "Kg7",
+"best": -3,
+"other": null,
+"fen": "1r3k2/5p2/4b1p1/r7/P2R3P/R3KP2/2B5/8 b - - 55 64",
+"uci": "f8g7",
+"quick": -3,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 65,
+"played": "Rb2",
+"best": 0,
+"other": null,
+"fen": "1r6/5pk1/4b1p1/r7/P2R3P/R4P2/2BK4/8 b - - 57 65",
+"uci": "b8b2",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 66,
+"played": "Rb8",
+"best": 0,
+"other": null,
+"fen": "8/5pk1/4b1p1/r7/P2R3P/R4P2/1rB5/2K5 b - - 59 66",
+"uci": "b2b8",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 67,
+"played": "Rc5+",
+"best": -3,
+"other": null,
+"fen": "1r6/5pk1/4b1p1/r7/P2R3P/R2B1P2/8/2K5 b - - 61 67",
+"uci": "a5c5",
+"quick": -3,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 68,
+"played": "Ra5",
+"best": -5,
+"other": null,
+"fen": "1r6/5pk1/4b1p1/2r5/P2R3P/R2B1P2/3K4/8 b - - 63 68",
+"uci": "c5a5",
+"quick": -5,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 69,
+"played": "Rba8",
+"best": 0,
+"other": null,
+"fen": "1r6/5pk1/4b1p1/r7/P2R3P/R2BKP2/8/8 b - - 65 69",
+"uci": "b8a8",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 70,
+"played": "R8a7",
+"best": 0,
+"other": null,
+"fen": "r7/5pk1/4b1p1/r7/P2R3P/R2B1P2/3K4/8 b - - 67 70",
+"uci": "a8a7",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 71,
+"played": "Bd7",
+"best": 0,
+"other": null,
+"fen": "8/r4pk1/4b1p1/r7/P2R3P/R4P2/2BK4/8 b - - 69 71",
+"uci": "e6d7",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 72,
+"played": "Bc6",
+"best": 0,
+"other": null,
+"fen": "8/r2b1pk1/6p1/r7/P2R3P/R3KP2/2B5/8 b - - 71 72",
+"uci": "d7c6",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 73,
+"played": "Bd7",
+"best": 0,
+"other": null,
+"fen": "8/r4pk1/2b3p1/r7/P2R3P/R4P2/2B2K2/8 b - - 73 73",
+"uci": "c6d7",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 74,
+"played": "Be6",
+"best": 0,
+"other": null,
+"fen": "8/r2b1pk1/6p1/r7/P2R3P/R4P2/2B1K3/8 b - - 75 74",
+"uci": "d7e6",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 75,
+"played": "Rc5",
+"best": 0,
+"other": null,
+"fen": "8/r4pk1/4b1p1/r7/P2R3P/R4P2/2B2K2/8 b - - 77 75",
+"uci": "a5c5",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 76,
+"played": "Rca5",
+"best": 0,
+"other": null,
+"fen": "8/r4pk1/4b1p1/2r5/P2R3P/R4P2/5K2/3B4 b - - 79 76",
+"uci": "c5a5",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 77,
+"played": "Rd5",
+"best": 0,
+"other": null,
+"fen": "8/r4pk1/4b1p1/r7/PR5P/R4P2/5K2/3B4 b - - 81 77",
+"uci": "a5d5",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 78,
+"played": "Bf5",
+"best": 0,
+"other": null,
+"fen": "8/r4pk1/4b1p1/3r4/PR5P/R4P2/8/3BK3 b - - 83 78",
+"uci": "e6f5",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 79,
+"played": "Bd7",
+"best": 0,
+"other": null,
+"fen": "8/r4pk1/6p1/3r1b2/PR5P/5P2/R7/3BK3 b - - 85 79",
+"uci": "f5d7",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 80,
+"played": "Rda5",
+"best": 0,
+"other": null,
+"fen": "8/r2b1pk1/6p1/3r4/PR5P/5P2/8/R2BK3 b - - 87 80",
+"uci": "d5a5",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 81,
+"played": "Kf8",
+"best": 0,
+"other": null,
+"fen": "8/r2b1pk1/6p1/r7/PR5P/5P2/5K2/R2B4 b - - 89 81",
+"uci": "g7f8",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 82,
+"played": "Kg7",
+"best": 0,
+"other": null,
+"fen": "5k2/r2b1p2/6p1/r7/PR5P/5P2/8/R2BK3 b - - 91 82",
+"uci": "f8g7",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 83,
+"played": "Be6",
+"best": 0,
+"other": null,
+"fen": "8/r2b1pk1/6p1/r7/PR5P/5P2/2B5/R3K3 b - - 93 83",
+"uci": "d7e6",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 84,
+"played": "Rd7+",
+"best": 0,
+"other": null,
+"fen": "8/r4pk1/4b1p1/r7/PR5P/5P2/2BK4/R7 b - - 95 84",
+"uci": "a7d7",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 85,
+"played": "Re5+",
+"best": 0,
+"other": null,
+"fen": "8/3r1pk1/4b1p1/r7/PR5P/4KP2/2B5/R7 b - - 97 85",
+"uci": "a5e5",
+"quick": 0,
+"checked_by": "Stockfish 19"
+},
+{
+"move": 86,
+"played": "Ra7",
+"best": 0,
+"other": null,
+"fen": "8/3r1pk1/4b1p1/4r3/PR2B2P/4KP2/8/R7 b - - 99 86",
+"uci": "d7a7",
+"quick": 0,
+"checked_by": "Stockfish 19"
+}
 ]
 }
