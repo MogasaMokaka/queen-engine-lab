@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 29,
  "next": "Search: trust very good captures sooner",
- "seconds": 27791.932277917862,
- "updated": 1798507258.1200442,
+ "seconds": 27975.822456121445,
+ "updated": 1798507466.5841594,
  "setups": {
   "S_clock_by_work": {
    "new": [
@@ -86,20 +86,20 @@
  "now": {
   "name": "S_clock_by_work",
   "title": "Clock: more time for hard decisions",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   290,
-   541,
-   249,
-   13.2,
-   14.1
+   569,
+   1073,
+   518,
+   8.2,
+   10.1
   ],
   "note": {
-   "evidence": 1.67,
+   "evidence": 1.0,
    "bound": 2.94
   },
-  "games_a_second": 6.02366351381462
+  "games_a_second": 5.873078431967071
  },
  "check": {
   "agrees": true,
