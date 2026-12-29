@@ -44,6 +44,12 @@ params! {
     CLOCK_FLOOR = 9 in 5..18;
     // One move gets one part in so many of the free time.
     CLOCK_SHARE = 26 in 12..40;
+    // Without an increment: the reserve follows the pieces on the board instead of the move number.
+    CLOCK_BY_PIECES = 0 in 0..1;
+    CLOCK_BASE = 50 in 20..90;
+    CLOCK_ENDING = 130 in 50..150;
+    // The first so many moves get a smaller share, the first of them the smallest.
+    CLOCK_EARLY = 10 in 0..40;
     // Four places for each position in the hash table instead of one.
     BUCKETS = 0 in 0..1;
     // Try the stored move first in the capture search too.

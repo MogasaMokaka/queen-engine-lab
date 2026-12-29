@@ -303,6 +303,7 @@ impl Uci {
         }
         self.first_clock = self.first_clock.max(clock.time.unwrap_or(0));
         clock.played = self.history.len() as u64 / 2;
+        clock.pieces = u64::from(self.board.occupied().len());
         clock.at_start = clock.time.map(|_| self.first_clock);
         limits.budget = budget(clock, self.overhead, self.move_cap);
         // A bare `go` means think until told to stop.

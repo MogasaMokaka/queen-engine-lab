@@ -317,7 +317,8 @@ def next_plan(state: dict) -> dict | None:
         if kind == "full":
             plan |= full_setup()
         if kind == "clock":
-            plan |= clock_test.setup(live_options())
+            best_so_far = live_options() | promote.as_options(promote.options_for_tests())
+            plan |= clock_test.setup(best_so_far, int(job.args[-1]))
         if kind == "hash":
             plan |= hash_setup(int(job.args[-1]))
         if kind == "book":
@@ -387,7 +388,7 @@ def parts_for(plan: dict) -> dict:
     if kind == "proof":
         return {"chunks": [0], "at_once": 1, "machines": 1}
     if kind == "clock":
-        chunks = clock_test.chunks(known_chunks(plan["name"]), MACHINES)
+        chunks = clock_test.chunks(known_chunks(plan["name"]), MACHINES, plan["base"])
         return {"chunks": chunks, "machines": min(MACHINES, max(1, len(chunks)))}
     if kind == "long":  # a chunk is one opening with both colours
         known = known_chunks(plan["name"])
@@ -855,9 +856,14 @@ def combine_clock(plan: dict, new: list[Path], state: dict) -> bool:
     files = saved_games(plan["name"], ROOT / "all-games")
     if not files:
         raise SystemExit("no games arrived")
-    found = clock_test.judge(files)
-    clock_test.FILE.parent.mkdir(parents=True, exist_ok=True)
-    write_text(clock_test.FILE, json.dumps(found, indent=1))
+    base = plan["base"]
+    found = clock_test.judge(files, tuple(plan["now"]))
+    if not found:
+        raise SystemExit("no finished pair of games")
+    file = clock_test.FILES[base]
+    file.parent.mkdir(parents=True, exist_ok=True)
+    write_text(file, json.dumps(found, indent=1))
+    rule, kind = (clock_test.proven, "3+0") if base == clock_test.BASES[0] else (clock_test.also, "5+0")
     first = max(found, key=lambda p: found[p]["elo"])
     row = found[first]
     state["now"] = {
@@ -870,9 +876,9 @@ def combine_clock(plan: dict, new: list[Path], state: dict) -> bool:
         "games_a_second": 2 * len(new) / max(1, time.time() - plan["began"]),
     }
     print(json.dumps(found, indent=1))
-    if clock_test.chunks(known_chunks(plan["name"]), MACHINES) and not clock_test.proven(row):
+    if clock_test.chunks(known_chunks(plan["name"]), MACHINES, base) and not rule(row):
         return False
-    winner = clock_test.best(found, clock_test.proven)
+    winner = clock_test.best(found, rule)
     for p, x in found.items():
         verdict = "PASSED" if p == winner else "FAILED" if x["flags"] or x["elo"] < 0 else "UNDECIDED"
         numbers = {k: x[k] for k in ("wins", "draws", "losses", "elo", "margin", "games")}
@@ -882,14 +888,14 @@ def combine_clock(plan: dict, new: list[Path], state: dict) -> bool:
                 "match": name,
                 **numbers,
                 "verdict": verdict,
-                "title": f"Clock in 3+0: {x['title']}",
-                "part": "3+0",
+                "title": f"Clock in {kind}: {x['title']}",
+                "part": kind,
                 "time": round(time.time()),
             }
         )
-    if winner:
-        x = found[winner]
-        engine, title = frozen(TOOLS / "builds" / "base-5.exe"), f"Clock in 3+0: {x['title']}"
+    if winner and base != clock_test.BASES[0]:  # both are done: now it may join a version
+        x = clock_test.found(clock_test.BASES[0])[winner]
+        engine, title = frozen(TOOLS / "builds" / "base-5.exe"), f"Clock in 3+0 and 5+0: {x['title']}"
         promote.passed(plan["name"], title, engine, x["options"], x | {"part": "3+0"})
         state.setdefault("passed", {})[plan["name"]] = {"new": x["options"], "live": None}
     return True
@@ -988,7 +994,7 @@ def result_files(plan: dict) -> list[Path]:
     known = {
         "rating": RATING,
         "final": FINAL,
-        "clock": clock_test.FILE,
+        "clock": clock_test.FILES.get(plan.get("base")),
         "book": book_test.RESULT,
         "wide": wide_test.RESULT,
         "long": LONG_FINAL,

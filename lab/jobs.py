@@ -198,10 +198,18 @@ def full_strength(version: str) -> Job:
     return Job(f"F_stockfish_{version}", title, "lab.full", ["full", version], 100)
 
 
-def clock_plans() -> Job:
+def clock_plans() -> list[Job]:
+    """The owner, 29 December: a clock that follows the position, before the hash tests."""
     from lab import clock_test as c
 
-    return Job(c.NAME, "Clock: a safer plan for 3+0", "lab.clock_test", ["clock"], c.MOST)
+    if not c.ready():
+        return []
+    sizes = {180: c.MOST, 300: c.ALSO}
+    return [
+        Job(f"{c.NAME}_{b}", f"Smarter clock in {b // 60}+0", "lab.clock_test", ["clock", str(b)], n)
+        for b, n in sizes.items()
+        if c.plans(b)  # nothing for 5+0 before a plan is proven in 3+0
+    ]
 
 
 def bigger_hash() -> list[Job]:
@@ -330,11 +338,11 @@ JOBS: list[Job] = [
     # The owner, 29 December: Leela's networks first, then what may join version 4 this evening.
     *leela_networks(),
     *own_book(),
+    *clock_plans(),
     *wider_book(),
     *bigger_hash(),
     *newest_ideas(),
     *laptop_ideas(),
-    clock_plans(),
     *searching(),
     *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.

@@ -12,6 +12,8 @@ pub struct Clock {
     pub at_start: Option<u64>,
     /// Moves we have made so far.
     pub played: u64,
+    /// Pieces of both sides on the board, kings and pawns included.
+    pub pieces: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,6 +53,14 @@ pub fn budget(c: Clock, overhead: u64, cap: u64) -> Option<Budget> {
             let extra = c.inc.saturating_sub(overhead);
             let reserve = if extra > 0 {
                 (overhead * 12).min(usable * 4 / 5)
+            } else if params::CLOCK_BY_PIECES.on() {
+                // How long games still last, measured in 87 of our Lichess games and 598 long test
+                // games: with 32 pieces 19 of 20 end within 122 moves, with 18 within about 90.
+                // Below that it stays about the same.
+                let moves = (params::CLOCK_BASE.get() as u64 + c.pieces * 9 / 4)
+                    .max(params::CLOCK_ENDING.get() as u64);
+                let most = c.at_start.unwrap_or(time) * 4 / 5 / overhead.max(1);
+                overhead * moves.min(most)
             } else {
                 let moves = (c.at_start.unwrap_or(time) * 4 / 5 / overhead.max(1))
                     .min(params::CLOCK_RESERVE.get() as u64);
@@ -59,7 +69,8 @@ pub fn budget(c: Clock, overhead: u64, cap: u64) -> Option<Budget> {
                 overhead * moves.saturating_sub(c.played).max(least)
             };
             // The first moves are the easiest, so they get a smaller share.
-            let share = params::CLOCK_SHARE.get() as u64 + 10u64.saturating_sub(c.played);
+            let early = (params::CLOCK_EARLY.get() as u64).saturating_sub(c.played);
+            let share = params::CLOCK_SHARE.get() as u64 + early;
             let free = usable.saturating_sub(reserve);
             let extra = extra.min(free / 4); // near the reserve the clock fills up again first
             let most = usable * 3 / 10;
@@ -92,6 +103,7 @@ mod tests {
                             movetime: None,
                             at_start: None,
                             played: 0,
+                            pieces: 32,
                         };
                         let b = budget(c, overhead, 0).unwrap();
                         assert!(b.soft >= 1 && b.soft <= b.hard);
@@ -107,19 +119,26 @@ mod tests {
         params::set("CLOCK_PLAN", 1);
         // One in four of the first 60 moves takes the longest allowed time, and every move
         // loses the full delay on top. (clock, delay, length of the game in our moves)
-        for (time, delay, length) in [
-            (60_000, 200, 130),
-            (60_000, 450, 80),
-            (180_000, 450, 165),
-            (300_000, 450, 165),
-            (10_000, 10, 165),
+        // The second plan is the one whose reserve follows the pieces: they leave the board slowly.
+        for (time, delay, length, by_pieces) in [
+            (60_000, 200, 130, 0),
+            (60_000, 450, 80, 0),
+            (180_000, 450, 165, 0),
+            (300_000, 450, 165, 0),
+            (10_000, 10, 165, 0),
+            (60_000, 200, 130, 1),
+            (60_000, 450, 80, 1),
+            (180_000, 450, 165, 1),
+            (300_000, 450, 165, 1),
         ] {
+            params::set("CLOCK_BY_PIECES", by_pieces);
             let mut left: u64 = time;
             for number in 0..length {
                 let c = Clock {
                     time: Some(left),
                     at_start: Some(time),
                     played: number,
+                    pieces: 32u64.saturating_sub(number / 3).max(6),
                     ..Clock::default()
                 };
                 let b = budget(c, delay, 0).unwrap();
@@ -132,6 +151,7 @@ mod tests {
                 left -= spent;
             }
         }
+        params::set("CLOCK_BY_PIECES", 0);
     }
 
     #[test]

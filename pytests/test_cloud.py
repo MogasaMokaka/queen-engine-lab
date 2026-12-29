@@ -405,11 +405,14 @@ def test_the_chosen_hash_goes_into_the_next_version_only(there, monkeypatch):
 def test_a_better_clock_plan_must_win_and_never_flag(there, monkeypatch):
     from lab import clock_test as c
 
-    monkeypatch.setattr(c, "FILE", there / "clock.json")
+    monkeypatch.setattr(c, "FILES", {b: there / f"clock-{b}.json" for b in c.BASES})
+    monkeypatch.setattr(c, "ready", lambda: True)
+    monkeypatch.setattr(c, "ALSO", 160)
+    monkeypatch.setattr(jobs, "JOBS", [*jobs.JOBS, *jobs.clock_plans()])
     monkeypatch.setattr(c, "MOST", 160)
     monkeypatch.setattr(c, "NOW", ("1", "2"))
     cloud.LAPTOP.write_text(json.dumps({"live_options": {"Threads": 4, "P X": 1}}))
-    plan = plan_for(c.NAME)
+    plan = plan_for(f"{c.NAME}_180")
     assert plan["machines"] == 18 and len(plan["chunks"]) == 72 and "Threads=4" in plan["b"]
 
     def play(folder, wins, flag=""):
@@ -424,14 +427,19 @@ def test_a_better_clock_plan_must_win_and_never_flag(there, monkeypatch):
             (folder / f"chunk_{i:04}.pgn").write_text(text)
         return sorted(folder.iterdir())
 
-    found = c.judge(play(there / "late", 60, "A"))
+    found = c.judge(play(there / "late", 60, "A"), ("1", "2"))
     assert found["2"]["flags"] == 2 and not c.good(found["2"]) and c.good(found["1"])
     assert found["1"]["long"] == 80 and c.best(found) == "1"
-    c.FILE.write_text(json.dumps(found))
+    c.FILES[180].write_text(json.dumps(found))
     assert {i % 2 for i in c.chunks(set(), 18)} == {0}  # the late plan gets no more games
-    c.FILE.unlink()
+    c.FILES[180].unlink()
     state = {}
     assert cloud.combine_clock(plan, play(there / "good", 60), state)
-    assert state["passed"][c.NAME]["new"] == c.options("1")
+    assert not state.get("passed")  # 3+0 is not enough, it has to hold in 5+0 too
+    monkeypatch.setattr(jobs, "JOBS", [*jobs.JOBS, *jobs.clock_plans()])
+    five = plan_for(f"{c.NAME}_300")
+    assert five["now"] == ["1"] and five["base"] == 300
+    assert cloud.combine_clock(five, play(there / "five", 60), state)
+    assert state["passed"][f"{c.NAME}_300"]["new"] == c.options("1")
     assert promote.read()["options"]["P CLOCK_SHARE"] == 20
     assert not c.good(found["1"] | {"elo": 10, "margin": 20}) and not c.good(found["1"] | {"long": 49})
