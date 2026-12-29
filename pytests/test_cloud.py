@@ -66,7 +66,7 @@ def plan_for(name):
 
 def test_order_and_no_laptop_work_on_github(there):
     names = [j.name for j in cloud.queue()]
-    assert names[:2] == ["K_clock_3_0", cloud.CHECK] and "S_buckets" in names
+    assert names[0] == cloud.CHECK and "S_buckets" in names
     assert not any(n.startswith(jobs.LAPTOP) for n in names)
     proof = cloud.next_plan({})
     assert proof["kind"] == "proof" and cloud.parts_for(proof)["machines"] == 1
@@ -396,7 +396,7 @@ def test_a_better_clock_plan_must_win_and_never_flag(there, monkeypatch):
 
     monkeypatch.setattr(c, "FILE", there / "clock.json")
     monkeypatch.setattr(c, "MOST", 160)
-    monkeypatch.setattr(c, "now", lambda: "2026-12-29 10:00")
+    monkeypatch.setattr(c, "NOW", ("1", "2"))
     cloud.LAPTOP.write_text(json.dumps({"live_options": {"Threads": 4, "P X": 1}}))
     plan = plan_for(c.NAME)
     assert plan["machines"] == 18 and len(plan["chunks"]) == 72 and "Threads=4" in plan["b"]

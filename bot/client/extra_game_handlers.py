@@ -160,24 +160,9 @@ def live_engine() -> str:
         store.close()
 
 
-def clock_plan(seconds: float, increment: float) -> dict:
-    """Another clock plan for 3+0 only, while one is switched on (see lab/clock_switch.py). It
-    belongs to one program: with any other one nothing changes."""
-    from bot.store import Store
-
-    store = Store()
-    try:
-        plan = store.get("clock_3_0") or {}
-        fits = (seconds, increment) == (180, 0) and plan.get("engine") == store.get("engine")
-        return dict(plan["options"]) if fits else {}
-    finally:
-        store.close()
-
-
 def game_specific_options(game) -> dict:
     install()
     options = {"Move Overhead": read_delay()}
-    options |= clock_plan(game.clock_initial.total_seconds(), game.clock_increment.total_seconds())
     # The first engine version needs a fixed limit; later ones plan the whole game themselves.
     if live_engine() == "queen-engine.exe":
         options["Max Move Time"] = 500 if game.clock_initial <= timedelta(seconds=60) else 1000

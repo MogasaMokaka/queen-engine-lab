@@ -18,6 +18,7 @@ from pathlib import Path
 import chess.pgn
 import requests
 
+from bot import draws
 from bot.settings import GAMES, PLAY_FROM, ROOT, TZ, USER_AGENT
 from bot.store import Store
 
@@ -212,7 +213,7 @@ def describe(count: int) -> dict:
     }
 
 
-OWN = {"Lost games to learn from", "What the laptop can cool"}
+OWN = {"Draws to look at", "Lost games to learn from", "What the laptop can cool"}
 
 
 def push() -> bool:
@@ -279,6 +280,17 @@ def share_lost_games(store: Store) -> bool:
     return git("commit", "-qm", "Lost games to learn from") and git("pull", "-q", "--rebase") and push()
 
 
+def share_draws(store: Store) -> bool:
+    """Stockfish looks at our draws by repetition on GitHub; see bot/draws.py."""
+    path = CLOUD / "input" / "draws.json"
+    new = json.dumps(draws.update(store, read("results/draws.json")), indent=0)
+    if new == "[]" or not path.parent.exists() or path.exists() and path.read_text(encoding="utf-8") == new:
+        return True
+    path.write_text(new, encoding="utf-8", newline="\n")
+    git("add", "cloud/input/draws.json")
+    return git("commit", "-qm", "Draws to look at") and git("pull", "-q", "--rebase") and push()
+
+
 def say_what_we_play(store: Store) -> bool:
     """Tells GitHub how many threads the laptop can cool and what the live version is."""
     path = CLOUD / "laptop.json"
@@ -342,6 +354,7 @@ class GitHub:
             if now >= self.next_share:
                 self.next_share = now + 1800
                 share_lost_games(store)
+                share_draws(store)
         if now >= self.next_question:
             self.next_question = now + ASK_EVERY
             answer = machines()

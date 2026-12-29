@@ -188,7 +188,7 @@ def full_strength(version: str) -> Job:
 def clock_plans() -> Job:
     from lab import clock_test as c
 
-    return Job(c.NAME, "Clock: two better plans for 3+0", "lab.clock_test", ["clock"], c.MOST)
+    return Job(c.NAME, "Clock: a safer plan for 3+0", "lab.clock_test", ["clock"], c.MOST)
 
 
 def bigger_hash() -> list[Job]:
@@ -258,8 +258,6 @@ def this_week() -> str:
 
 
 JOBS: list[Job] = [
-    # The owner, 29 December: ahead of all others, for the tournament at 13:00.
-    clock_plans(),
     # 1. Fixes from the code review and quick gains, biggest likely gain first.
     *quick_gains(),
     # 2. King defence: study, learn, prove.
@@ -280,6 +278,7 @@ JOBS: list[Job] = [
     # The owner, 29 December: full-strength Stockfish, then learn from the lost games.
     full_strength("3"),
     *learning_round(7),
+    clock_plans(),
     *bigger_hash(),
     *searching(),
     *search_numbers(),

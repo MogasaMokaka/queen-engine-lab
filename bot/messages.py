@@ -3,6 +3,7 @@
 import sqlite3
 from datetime import date
 
+from bot import draws
 from bot.settings import LICHESS, read_env
 from bot.store import Store, Tally, best_win, day_bounds, local_day, tally
 
@@ -191,6 +192,7 @@ def daily_summary(store: Store, day: date) -> str:
             f"🌙 Daily summary, {day:%d %b %Y}",
             *body(rows, with_version(store, rows)),
             *computer_lines(store, *day_bounds(day)),
+            *draws.summary(store, *day_bounds(day)),
             "",
             *short_all_time(store),
             f"{side_line(f'Version {now}', own)}, win rate {tally(own).win_rate}%",

@@ -1,0 +1,37 @@
+# Stockfish looks at our draws by repetition when the laptop sends new ones. See lab/draw_check.py.
+name: Draws
+on:
+  push:
+    branches: [main]
+    paths: [cloud/input/draws.json]
+permissions:
+  contents: write
+concurrency:
+  group: draws
+jobs:
+  look:
+    if: github.repository == 'MogasaMokaka/queen-engine-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          python -m lab.draw_check
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cloud/results/draws.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "Results: draws by repetition"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1

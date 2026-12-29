@@ -9,38 +9,35 @@ Played as on Lichess: version 3 against itself, four threads each, both think on
 time, the real clock, and every move costs about 0.46 seconds more. A drawn game is counted as
 a draw and then played on to move 150, only to see whether the clocks survive.
 
-The owner allows the better plan in 3+0 by day, from 12:30 on 29 December. `good` holds the rule
-for that; for the next version the usual, stricter evidence is needed.
+First round, 29 December, 72 games each: plan 1 was 49 +- 38 Elo better but lost a game on time
+at move 156, plan 2 was not better and its clock ran out in 28 long games. Neither may play.
+Plan 3 gives the first 40 moves a fifth more than today and lasts as long as today's plan. It is
+for the next version, so it needs the usual evidence and no game lost on time.
 """
 
 import argparse
 import json
 import random
 import time
-from datetime import datetime
 from pathlib import Path
 
-from bot.settings import TZ
 from lab import promote, sprt
 from lab.match import RESULTS, TOOLS, finished, frozen, openings, summarise
 from lab.safe import write_text
 from lab.stats import points_for, read_games
 
-NAME = "K_clock_3_0"
+NAME = "K_clock_3_0_safe"
 PLANS = {  # RESERVE, LEAST, FLOOR, SHARE
     "1": ("more time for the first 60 moves", (130, 100, 16, 20)),
     "2": ("even more time for the first 60 moves", (110, 90, 17, 16)),
+    "3": ("a fifth more time early, the same care late", (180, 110, 13, 14)),
 }
+NOW = ("3",)  # the plans of this round
 NAMES = ("RESERVE", "LEAST", "FLOOR", "SHARE")
 MOST, PAIRS_EACH, GAIN = 1200, 4, [0, 12]
 BASE, THREADS, HASH, OVERHEAD = 180, 4, 128, 435  # the live bot allows 435 ms for each move now
 LONG, GO_ON, ENOUGH_LONG = 120, 150, 50
-LAST_START, READY = "2026-12-29 12:08", "2026-12-29 12:12"  # then the answer is needed
-FILE = RESULTS / "clock_3_0.json"
-
-
-def now() -> str:
-    return f"{datetime.now(TZ):%F %H:%M}"
+FILE = RESULTS / "clock_3_0_safe.json"
 
 
 def options(plan: str) -> list[str]:
@@ -49,7 +46,7 @@ def options(plan: str) -> list[str]:
 
 def plan_of(i: int) -> str:
     """Pairs take turns, so that both plans meet the same openings."""
-    return list(PLANS)[i % len(PLANS)]
+    return NOW[i % len(NOW)]
 
 
 def setup(live: dict) -> dict:
@@ -79,10 +76,7 @@ def play(plan: dict, part: int, out: Path) -> None:
     program = str(frozen(TOOLS / "builds" / "base-5.exe"))
     rules = argparse.Namespace(base=BASE, inc=0, speed=1, endless=False, moves=400, go_on=GO_ON, delay=delay)
     fens = openings(plan["max"] // 4, 500, "varied.epd")
-    today = now()[:10] == LAST_START[:10]
     for i in plan["chunks"][part :: plan["machines"]]:
-        if today and LAST_START < now() < READY[:11] + "12:59":
-            break
         sides = {"A": [*plan["b"], *options(plan_of(i))], "B": plan["b"]}
         setups = {
             n: {"cmd": program, "options": promote.as_options(o), "ponder": True, "margin": 50}
@@ -100,7 +94,8 @@ def play(plan: dict, part: int, out: Path) -> None:
 def judge(files: list[Path]) -> dict:
     """The result of each plan so far."""
     found = {}
-    for p, (title, _) in PLANS.items():
+    for p in NOW:
+        title = PLANS[p][0]
         mine = [f for f in files if plan_of(int(f.stem.split("_")[1])) == p and finished(f, 2)]
         if not mine:
             continue

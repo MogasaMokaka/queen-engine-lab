@@ -686,7 +686,7 @@ def combine_hash(plan: dict, new: list[Path], state: dict) -> bool:
 
 
 def combine_clock(plan: dict, new: list[Path], state: dict) -> bool:
-    """Both plans together. Over when all games are played, or when the answer is needed."""
+    """Over when all games are played, a plan is proven or no plan is left."""
     new = [f for f in new if finished(f, 2)]
     if new:
         store_games(plan["name"], new)
@@ -708,9 +708,7 @@ def combine_clock(plan: dict, new: list[Path], state: dict) -> bool:
         "games_a_second": 2 * len(new) / max(1, time.time() - plan["began"]),
     }
     print(json.dumps(found, indent=1))
-    needed = plan["began"] < datetime.strptime(clock_test.READY + "+0300", "%Y-%m-%d %H:%M%z").timestamp()
-    left = clock_test.chunks(known_chunks(plan["name"]), MACHINES)
-    if left and not (needed and clock_test.now() >= clock_test.LAST_START):
+    if clock_test.chunks(known_chunks(plan["name"]), MACHINES) and not clock_test.proven(row):
         return False
     winner = clock_test.best(found, clock_test.proven)
     for p, x in found.items():
