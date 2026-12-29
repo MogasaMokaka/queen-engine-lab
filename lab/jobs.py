@@ -169,6 +169,14 @@ def learning_round(n: int) -> list[Job]:
     return [find, data, *between, check, match]
 
 
+# The same networks with larger scores: the scale was found with nearly all pieces on the board.
+OTHER_SIZES = {
+    "11": "Leela network 9 once more, with scores 19% larger",
+    "12": "Leela network 3 once more, with scores 18% larger",
+    "13": "Leela network 9 once more, with scores 40% larger",
+}
+
+
 def leela_networks() -> list[Job]:
     """Networks trained on Kaggle from public Leela games, see kaggle/ and lab/convert.py. Named
     leela-NUMBER-WIDTH-RESULT.nn: the result's weight in per cent."""
@@ -176,14 +184,17 @@ def leela_networks() -> list[Job]:
     for file in sorted((RESULTS / "network").glob("leela-*.nn"), key=lambda f: int(f.stem.split("-")[1])):
         _, number, width, weight = file.stem.split("-")
         title = f"Leela network {number}: {width} wide, game result {weight}%"
-        if number == "11":
-            title = "Leela network 9 once more, with scores 19% larger"
+        title = OTHER_SIZES.get(number, title)
         jobs.append(sprt(f"N_leela_{number}", title, [f"Network File={file.as_posix()}"]))
         if number == "9":
             # It lost, but its scores in endgames are a quarter smaller than those of network 3.
             title = "Leela network 9 once more, counted fully in endgames"
             full = [f"Network File={file.as_posix()}", "P NET_MATERIAL=0"]
             jobs.append(sprt("N_leela_9_full", title, full))
+        if number == "11":
+            title = "Leela network 9 once more, scores 19% larger and counted fully in endgames"
+            full = [f"Network File={file.as_posix()}", "P NET_MATERIAL=0"]
+            jobs.append(sprt("N_leela_11_full", title, full))
     return jobs
 
 
