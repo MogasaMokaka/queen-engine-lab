@@ -1,0 +1,24 @@
+{
+ "3": {
+  "wins": 8,
+  "draws": 117,
+  "losses": 19,
+  "elo": -26.6,
+  "margin": 23.2,
+  "games": 144,
+  "title": "a fifth more time early, the same care late",
+  "options": [
+   "P CLOCK_RESERVE=180",
+   "P CLOCK_LEAST=110",
+   "P CLOCK_FLOOR=13",
+   "P CLOCK_SHARE=14"
+  ],
+  "evidence": -2.76,
+  "flags": 0,
+  "old_flags": 0,
+  "long": 88,
+  "least_left": 9.3,
+  "time": 1798532688,
+  "errors": 0
+ }
+}

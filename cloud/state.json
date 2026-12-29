@@ -5,11 +5,28 @@
  },
  "failures": 0,
  "left": 29,
- "next": "Clock: a safer plan for 3+0",
- "seconds": 47522.7763504982,
- "updated": 1798531086.22788,
+ "next": "Hash table: 512 MB instead of 128, 3-minute games",
+ "seconds": 49096.828536987305,
+ "updated": 1798532688.2434633,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "K_clock_3_0_safe",
+  "title": "Clock: a safer plan for 3+0",
+  "games": 144,
+  "most": 1200,
+  "score": [
+   8,
+   117,
+   19,
+   -26.6,
+   23.2
+  ],
+  "note": {
+   "evidence": -2.76,
+   "bound": 2.94
+  },
+  "games_a_second": 0.09148369720627908
+ },
  "check": {
   "agrees": true,
   "laptop": {
