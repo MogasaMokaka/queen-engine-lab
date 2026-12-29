@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 30,
- "next": "Leela network 6: 512 wide, game result 25%",
- "seconds": 87138.9870903492,
- "updated": 1798575968.1571643,
+ "left": 29,
+ "next": "Search: learn wrong scores by the last moves too",
+ "seconds": 87319.5665898323,
+ "updated": 1798576182.3856857,
  "setups": {},
  "now": null,
  "check": {
@@ -274,6 +274,9 @@
   },
   "N_leela_5": {
    "time": 1798575968.1571102
+  },
+  "N_leela_6": {
+   "time": 1798576182.3856225
   }
  },
  "problems": [
@@ -442,5 +445,5 @@
    "live": null
   }
  },
- "left_leela": 1
+ "left_leela": 0
 }
