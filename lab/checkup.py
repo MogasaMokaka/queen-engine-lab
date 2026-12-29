@@ -241,7 +241,7 @@ def run(state: dict) -> dict:
         return f"every option known, network {what['network'] or 'none'}"
 
     def trial() -> str:
-        try_out(program, {**options, "Hash": 64})
+        try_out(program, {"Hash": 128, **options})  # with the hash table it will really have
         return "one game against itself"
 
     def tables() -> str:

@@ -185,6 +185,16 @@ def full_strength(version: str) -> Job:
     return Job(f"F_stockfish_{version}", title, "lab.full", ["full", version], 100)
 
 
+def bigger_hash() -> list[Job]:
+    from lab import hash_test as h
+
+    out = []
+    for n in h.SIZES:
+        title = f"Hash table: {n} MB instead of {h.TODAY}, 3-minute games"
+        out.append(Job(h.name(n), title, "lab.hash_test", ["hash", str(n)], h.GAMES))
+    return [*out, Job("H_hash_choice", "Hash table: the best size", "lab.hash_test", ["choose"])]
+
+
 def wide_network(n: int) -> list[Job]:
     """The same positions, a network twice as wide: slower, but does it see more?"""
     title = f"Our own network, round {n}, twice as wide"
@@ -262,6 +272,7 @@ JOBS: list[Job] = [
     # The owner, 29 December: full-strength Stockfish, then learn from the lost games.
     full_strength("3"),
     *learning_round(7),
+    *bigger_hash(),
     *searching(),
     *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.

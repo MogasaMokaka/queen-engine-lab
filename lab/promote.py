@@ -268,6 +268,36 @@ def old_engine_new_setting() -> None:
     store.close()
 
 
+MEMORY_LEFT = 3000  # MB that stay free for everything else on the laptop
+
+
+def free_memory() -> int:
+    """MB that programs can still use, as Windows counts it."""
+    import ctypes
+    import sys
+
+    if sys.platform != "win32":  # only the laptop puts versions live
+        return 1 << 20
+
+    class Status(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_uint32), ("load", ctypes.c_uint32)]
+        _fields_ += [(f"n{i}", ctypes.c_uint64) for i in range(7)]
+
+    s = Status(size=ctypes.sizeof(Status))
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s))
+    return s.n1 >> 20
+
+
+def fits_in_memory(options: dict, free: int | None = None) -> dict:
+    """The hash table is made smaller until enough memory stays free."""
+    size = options.get("Hash", 0)
+    if size > 128 and free is None:
+        free = free_memory()
+    while size > 128 and free - size < MEMORY_LEFT:
+        size //= 2
+    return {**options, "Hash": size} if size else options
+
+
 def release(minutes: float, concurrency: int, games: int = 600) -> str:
     """Makes everything proven since the last version live. Returns what happened."""
     from bot import github
@@ -280,6 +310,7 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
         live = state["live_options"]
         state["live_options"] = {**live, "Threads": min(live["Threads"], live_threads())}
     if not PRACTICE:
+        state["live_options"] = fits_in_memory(state["live_options"])
         state = up_to_date(state)
         minutes = max(0.0, min(minutes, minutes_until(LAST_GAME)))
     if wrong := examine(state):

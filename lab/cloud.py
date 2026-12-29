@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from bot.settings import TZ
-from lab import full, hard, jobs, promote, rating, sprt
+from lab import full, hard, hash_test, jobs, promote, rating, sprt
 from lab.match import (
     CHUNK,
     RESULTS,
@@ -48,7 +48,7 @@ RATING = CLOUD / "rating.json"
 OUT = ROOT / "out"
 MACHINES = 18  # GitHub allows 20 jobs at once on a free account
 AT_ONCE = 3  # games side by side on one machine, which has 4 threads
-LONG = {"lab.nn", "lab.hard", "lab.full"}  # may take more than half an hour
+LONG = {"lab.nn", "lab.hard", "lab.full", "lab.hash_test"}  # may take more than half an hour
 EACH = 2  # chunks one after the other in one run
 CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with the laptop
 FINAL_FROM, FINAL_UNTIL = 6 * 60 + 15, 7 * 60 + 40  # minutes after midnight, laptop time
@@ -180,7 +180,8 @@ def final_setup() -> dict:
     plain = ["QueenStyle=0", "OwnBook=false"]
 
     def side(options: dict) -> list[str]:
-        return [*plain, *[f"{k}={v}" for k, v in options.items() if k != "Hash"], "Hash=64"]
+        size = options.get("Hash", hash_test.TODAY)  # as it plays on the laptop
+        return [*plain, *[f"{k}={v}" for k, v in options.items() if k != "Hash"], f"Hash={size}"]
 
     return {
         "max": FINAL_GAMES,
@@ -267,6 +268,8 @@ def next_plan(state: dict) -> dict | None:
             plan |= setup
         if kind == "full":
             plan |= full_setup()
+        if kind == "hash":
+            plan |= hash_setup(int(job.args[-1]))
         return plan
     return None
 
@@ -281,6 +284,18 @@ def full_setup() -> dict:
     }
 
 
+def hash_setup(size: int) -> dict:
+    """The live version against itself. Only the hash table differs."""
+    ours = [f"{k}={v}" for k, v in live_options().items() if k not in {"Threads", "Hash"}]
+    same = ["QueenStyle=0", "OwnBook=false", *ours, f"Threads={hash_test.THREADS}"]
+    return {
+        "max": hash_test.GAMES,
+        "tc": hash_test.CLOCK,
+        "a": [*same, f"Hash={size}"],
+        "b": [*same, f"Hash={hash_test.TODAY}"],
+    }
+
+
 def parts_for(plan: dict) -> dict:
     """Which chunks are played in this run, and on how many machines."""
     kind = plan["kind"]
@@ -292,7 +307,13 @@ def parts_for(plan: dict) -> dict:
         return {"chunks": chunks, "at_once": side_by_side, "machines": min(MACHINES, max(1, len(chunks)))}
     if kind == "proof":
         return {"chunks": [0], "at_once": 1, "machines": 1}
+    if kind == "hash":
+        known = known_chunks(plan["name"])
+        left = [i for i in range(plan["max"] // 2) if i not in known]
+        chunks = left[: MACHINES * hash_test.PAIRS_EACH]
+        return {"chunks": chunks, "machines": min(MACHINES, max(1, len(chunks)))}
     machines = {
+        "choose": 1,
         "rating": len(rating.LEVELS) * rating.MACHINES_EACH,
         "weekly": 10,
         "tune": 1,
@@ -382,6 +403,15 @@ def play_full(plan: dict, part: int) -> None:
     for i, fen in enumerate(openings(full.GAMES // 2, 300, "varied.epd")):
         if i % plan["machines"] == part:
             play_chunk(OUT / f"chunk_{i:04}.pgn", [fen], [*us, *them], plan["tc"])
+
+
+def play_hash(plan: dict, part: int) -> None:
+    """One game at a time, as on the laptop. A chunk is one opening with both colours."""
+    engine = frozen(TOOLS / "builds" / "base-5.exe")
+    sides = engine_args("A", engine, plan["a"]) + engine_args("B", engine, plan["b"])
+    fens = openings(plan["max"] // 2, 400, "varied.epd")
+    for i in plan["chunks"][part :: plan["machines"]]:
+        play_chunk(OUT / f"chunk_{i:04}.pgn", [fens[i]], sides, plan["tc"])
 
 
 def lost_games() -> list:
@@ -523,6 +553,8 @@ def play_step(plan: dict, part: int) -> None:
         play_rating(plan, part)
     elif kind == "full":
         play_full(plan, part)
+    elif kind == "hash":
+        play_hash(plan, part)
     elif kind == "hard":
         hard.work(network_number(plan), part, plan["machines"], lost_games(), OUT)
     elif kind == "learned":
@@ -617,6 +649,44 @@ def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
     return True
 
 
+def combine_hash(plan: dict, new: list[Path], state: dict) -> bool:
+    """True when all games of this size are played."""
+    new = [f for f in new if finished(f, 2)]
+    if not new:
+        raise SystemExit("no games arrived")
+    store_games(plan["name"], new)
+    files = saved_games(plan["name"], ROOT / "all-games")
+    row = summarise(plan["name"], files)
+    state["now"] = {
+        "name": plan["name"],
+        "title": plan["title"],
+        "games": row["games"],
+        "most": plan["max"],
+        "score": [row["wins"], row["draws"], row["losses"], row["elo"], row["margin"]],
+        "note": {"evidence": 0.0, "bound": round(sprt.BOUND, 2)},
+        "games_a_second": 2 * len(new) / max(1, time.time() - plan["began"]),
+    }
+    if 2 * len(files) < plan["max"]:
+        return False
+    save(row | {"title": plan["title"], "time": round(time.time())})
+    return True
+
+
+def choose_hash(plan: dict, state: dict) -> None:
+    rows = hash_test.results()
+    size = hash_test.choose(rows)
+    print("the best size:", size, {n: (r["elo"], r["margin"]) for n, r in rows.items()})
+    if size == hash_test.TODAY:
+        return
+    row = {k: v for k, v in rows[size].items() if v != ""}
+    numbers = {k: float(row[k]) for k in ("elo", "margin")} | {"games": int(row["games"])}
+    title = f"Hash table: {size} MB instead of {hash_test.TODAY}, 3-minute games"
+    save(row | {"match": plan["name"], "title": title, "time": round(time.time())})
+    new = [f"Hash={size}"]
+    promote.passed(plan["name"], title, frozen(TOOLS / "builds" / "base-5.exe"), new, numbers, new)
+    state.setdefault("passed", {})[plan["name"]] = {"new": new, "live": new}
+
+
 def compare(state: dict, row: dict) -> None:
     """GitHub's machines may only replace the laptop if both give the same answer."""
     here = read(LAPTOP)["threads_2"]
@@ -707,6 +777,11 @@ def combine_step(plan: dict, folder: Path) -> None:
             over = combine_games(plan, new, state)
             if over:
                 setups.pop(name, None)
+        elif plan["kind"] == "hash":
+            over = combine_hash(plan, new, state)
+        elif plan["kind"] == "choose":
+            choose_hash(plan, state)
+            over = True
         elif plan["kind"] == "rating":
             combine_rating(plan, new)
             over = True

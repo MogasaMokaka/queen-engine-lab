@@ -148,7 +148,7 @@ def test_final_match_uses_what_the_laptop_can_cool(there, monkeypatch):
     promote.FILE.write_text(json.dumps(state))
     monkeypatch.setattr(cloud, "minute_now", lambda: cloud.FINAL_FROM)
     plan = cloud.next_plan(dict(READY))
-    assert plan["kind"] == "final" and "Threads=3" in plan["a"] and "Hash=64" in plan["a"]
+    assert plan["kind"] == "final" and "Threads=3" in plan["a"] and "Hash=512" in plan["a"]
     plan |= cloud.parts_for(plan) | {"began": 0}
     for i in range(60):
         chunk(there / "f", i, [1, 0, 1, 0.5, 1, 0.5, 0.5, 0.5, 1, 0])
@@ -358,3 +358,34 @@ def test_lost_lichess_games_carry_no_names(tmp_path, monkeypatch):
     text = github.lost_on_lichess(s)
     assert "SomeBot" not in text and '[Black "A"]' in text and "e4 e5" in text
     s.close()
+
+
+def test_hash_sizes_are_tested_at_the_real_clock(there):
+    from lab import hash_test
+
+    cloud.LAPTOP.write_text(json.dumps({"live_options": {"Threads": 4, "P X": 1}}))
+    plan = plan_for("H_hash_512_slow")
+    assert plan["tc"] == "180+0" and plan["machines"] == 18 and len(plan["chunks"]) == 90
+    assert set(plan["a"]) ^ set(plan["b"]) == {"Hash=512", "Hash=128"} and "Threads=4" in plan["a"]
+
+    def best(small, big, margin=20):
+        return hash_test.choose({512: {"elo": small, "margin": margin}, 1024: {"elo": big, "margin": margin}})
+
+    assert best(10, 15) == 512 and best(0, -3) == 512  # about equal
+    assert best(5, 60) == 1024 and best(-30, 0) == 128
+
+
+def test_the_chosen_hash_goes_into_the_next_version_only(there, monkeypatch):
+    rows = {n: {"elo": e, "margin": 15, "games": 540, "part": ""} for n, e in ((512, 12), (1024, 14))}
+    monkeypatch.setattr(cloud.hash_test, "results", lambda: rows)
+    plan, state = plan_for("H_hash_choice"), {}
+    cloud.choose_hash(plan, state)
+    proven = promote.read()
+    assert proven["live_options"]["Hash"] == 512 and "Hash" not in proven["options"]
+    assert state["passed"]["H_hash_choice"]["live"] == ["Hash=512"]
+    monkeypatch.setattr("lab.checkup.network_id", lambda _: "")
+    setup = cloud.final_setup()
+    assert "Hash=512" in setup["a"] and "Hash=128" in setup["b"]
+    assert promote.fits_in_memory({"Hash": 1024}, 8000)["Hash"] == 1024
+    assert promote.fits_in_memory({"Hash": 1024}, 3600)["Hash"] == 512
+    assert promote.fits_in_memory({"Threads": 4}, 3600) == {"Threads": 4}

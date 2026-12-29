@@ -20,6 +20,7 @@ if str(ROOT) not in sys.path:
 
 log = logging.getLogger("queen-timing")
 FILE = ROOT / "state" / "delay.json"
+SEARCHES = ROOT / "logs" / "searches.jsonl"  # one line for each move we thought about
 FIRST_GUESS = 450  # milliseconds, measured in our first game
 
 
@@ -93,6 +94,22 @@ class Meter:
         os.replace(fresh, FILE)
 
 
+def note_search(original, engine, move, board):
+    """How full the hash table was, how deep and how fast: the client shows only a part of it."""
+    result = original(engine, move, board)
+    try:
+        info = move.info or {}
+        if "nodes" in info:
+            keep = ("depth", "nodes", "nps", "hashfull", "time")
+            line = {k: info[k] for k in keep if k in info}
+            line |= {"at": round(time.time()), "pid": os.getpid(), "ply": len(board.move_stack)}
+            with SEARCHES.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(line) + "\n")
+    except Exception as e:  # a note is never worth a game
+        log.warning("The search was not noted: %s", e)
+    return result
+
+
 def install() -> None:
     """Once in each process, when its first game starts. The client imports this file
     while it is still loading itself, so its parts can only be reached later."""
@@ -114,6 +131,7 @@ def install() -> None:
     wrap(engine_wrapper, "game_clock_time", meter.clock_seen)
     wrap(lichess.Lichess, "make_move", meter.send_move)
     wrap(engine_wrapper, "first_move_time", first_move)
+    wrap(engine_wrapper.EngineWrapper, "add_comment", note_search)
 
 
 def first_move(original, game):
