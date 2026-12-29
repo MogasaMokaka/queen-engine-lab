@@ -23,6 +23,10 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
       - run: bash scripts/cloud-tools.sh | tail -3
       - run: |
           ln -s "$HOME/queen-tools" ../queen-tools

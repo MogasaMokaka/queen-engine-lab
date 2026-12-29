@@ -1,4 +1,5 @@
-"""Draws by repetition: who began it, what we thought, and what Stockfish says.
+"""Draws by repetition and by the 50-move rule: who began it, what we thought, and what Stockfish
+says.
 
 After every game the bot notes the first two from its own files. The positions go to GitHub,
 where Stockfish looks at them deeply (.github/workflows/draws.yml, lab/draw_check.py). Its answer
@@ -57,6 +58,17 @@ def turns(moves: list[chess.Move], us: bool) -> dict | None:
     return {"begins": first, "ours": None if side is None else side == us, "checks": perpetual, "at": at}
 
 
+def fifty(moves: list[chess.Move], us: bool) -> dict:
+    """The last 50 moves: from the last capture or pawn move on, every turn of ours."""
+    board, begins = chess.Board(), 0
+    for i, m in enumerate(moves):
+        if board.is_zeroing(m):
+            begins = i + 1
+        board.push(m)
+    at = [i for i in range(begins, len(moves)) if (i % 2 == 0) == us]
+    return {"why": "fifty", "begins": begins, "ours": None, "checks": False, "at": at}
+
+
 def scores(game_id: str) -> dict[int, float | None]:
     """Our score for each move number, from the log of the client. None: answered at once."""
     out, inside, number = {}, False, 0
@@ -86,7 +98,8 @@ def note(row: sqlite3.Row) -> dict | None:
     with file.open(encoding="utf-8", errors="replace") as f:
         game = chess.pgn.read_game(f)
     moves = list(game.mainline_moves())
-    if not (found := turns(moves, row["colour"] == "white")):
+    us = row["colour"] == "white"
+    if not (found := fifty(moves, us) if reason(row) == "fifty" else turns(moves, us)):
         return None
     said = scores(row["id"])
     begin = found["begins"] // 2 + 1
@@ -98,6 +111,7 @@ def note(row: sqlite3.Row) -> dict | None:
         "us": row["colour"],
         "moves": " ".join(m.uci() for m in moves),
         "said": later[0] if later else earlier[-1] if earlier else None,
+        "said_best": max(later, default=None),
         "at_once": last.count(None),
         "of": len(last),
         "ended": row["ended_at"],
@@ -120,9 +134,14 @@ def kind(found: dict, seen: list[dict]) -> str:
     return "equal"
 
 
+def reason(row: sqlite3.Row) -> str:
+    text = (row["ending"] or "").lower()
+    return "repetition" if "repetition" in text else "fifty" if "50-move" in text else ""
+
+
 def rows_of(store: Store, start: float, end: float) -> list[sqlite3.Row]:
     rows = store.counted(start, end) + store.counted(start, end, computer=True)
-    return [r for r in rows if "repetition" in (r["ending"] or "").lower()]
+    return [r for r in rows if reason(r)]
 
 
 def update(store: Store, verdicts: dict) -> list[dict]:
@@ -137,15 +156,17 @@ def update(store: Store, verdicts: dict) -> list[dict]:
         n["seen"], n["kind"] = seen, kind(n, seen)
         if n["kind"] == "threw":
             best = max(x["best"] for x in seen) / 100
+            what = "We made no progress" if n.get("why") else "We repeated moves"
             store.alert(
                 f"draw:{game_id}",
-                f"⚠️ We repeated moves although we were better\nhttps://lichess.org/{game_id}\n"
+                f"⚠️ {what} although we were better\n"
+                f"https://lichess.org/{game_id}\n"
                 f"Stockfish says {best:+.1f} for us, we thought {said(n)}. "
                 "This goes on the list for the next version.",
             )
     store.set("draw_notes", notes)
     return [
-        {"key": key(i), "us": n["us"], "moves": n["moves"], "at": n["at"], "checks": n["checks"]}
+        {"key": key(i), **{k: n.get(k) for k in ("us", "moves", "at", "checks", "why")}}
         for i, n in notes.items()
     ]
 
@@ -155,16 +176,21 @@ def said(n: dict) -> str:
 
 
 def summary(store: Store, start: float, end: float) -> list[str]:
-    rows, notes = rows_of(store, start, end), store.get("draw_notes") or {}
-    if not rows:
-        return []
-    mine = [notes.get(r["id"], {}) for r in rows]
-    parts = [f"{sum(n.get('kind') == k for n in mine)} {text}" for k, text in KINDS.items()]
-    if missing := sum("kind" not in n for n in mine):
-        parts.append(f"{missing} not judged by Stockfish yet")
-    began = sum(bool(n.get("ours")) for n in mine)
-    quick, of = sum(n.get("at_once", 0) for n in mine), sum(n.get("of", 0) for n in mine)
-    return [
-        f"🔁 Draws by repetition: {len(rows)}. {', '.join(parts)}",
-        f"We began it in {began}. Of our last {LAST} moves in each, {quick} of {of} were answered at once",
-    ]
+    out, notes = [], store.get("draw_notes") or {}
+    rows = rows_of(store, start, end)
+    for why, name in (("repetition", "🔁 Draws by repetition"), ("fifty", "5️⃣0️⃣ Draws by the 50-move rule")):
+        mine = [notes.get(r["id"], {}) for r in rows if reason(r) == why]
+        if not mine:
+            continue
+        parts = [f"{sum(n.get('kind') == k for n in mine)} {text}" for k, text in KINDS.items()]
+        if missing := sum("kind" not in n for n in mine):
+            parts.append(f"{missing} not judged by Stockfish yet")
+        out.append(f"{name}: {len(mine)}. {', '.join(parts)}")
+        if why == "repetition":
+            began = sum(bool(n.get("ours")) for n in mine)
+            quick, of = sum(n.get("at_once", 0) for n in mine), sum(n.get("of", 0) for n in mine)
+            out.append(
+                f"We began it in {began}. Of our last {LAST} moves in each, "
+                f"{quick} of {of} were answered at once"
+            )
+    return out

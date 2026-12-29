@@ -55,3 +55,30 @@ def test_the_evening_report_counts_them(tmp_path, monkeypatch):
     assert "1 threw away an advantage" in lines[0] and "1 of 6 were answered at once" in lines[1]
     assert [a["key"] for a in store.open_alerts()] == ["draw:abcd1234"]
     store.close()
+
+
+def test_the_fifty_moves_begin_after_the_last_pawn_move():
+    text = "e2e4 e7e5 g1f3 g8f6 f3g1 f6g8"
+    found = draws.fifty(moves(text), False)
+    assert found["begins"] == 2 and found["at"] == [3, 5] and found["why"] == "fifty"
+    assert draws.reason({"ending": "Draw by the 50-move rule"}) == "fifty"
+    assert draws.reason({"ending": "Draw, not enough pieces to mate"}) == ""
+
+
+def test_only_a_deep_look_proves_a_missed_win(monkeypatch):
+    from lab import draw_check as c
+
+    class Fake:
+        def analyse(self, board, limit, root_moves=None, game=None):
+            value = 300 if limit.nodes == c.QUICK else 20
+            score = chess.engine.PovScore(chess.engine.Cp(value), board.turn)
+            return {"score": score, "pv": [next(iter(board.legal_moves))]}
+
+    item = {
+        "moves": "e2e4 e7e5 g1f3 g8f6 f3g1 f6g8 b1c3 b8c6",
+        "us": "white",
+        "at": [2, 4, 6],
+        "why": "fifty",
+    }
+    seen = c.look(Fake(), item | {"checks": False})
+    assert len(seen) == 3 and draws.kind({"ours": None}, seen) == "equal"
