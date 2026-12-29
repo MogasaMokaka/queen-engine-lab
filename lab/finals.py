@@ -7,7 +7,9 @@ must be over before 07:00, so the night's fast match starts at 03:45. Whatever i
 then waits for the next night.
 
 SPECIAL holds times in which the owner wants a version as soon as there is a reason for one: a
-network from the Leela data that won its test.
+network from the Leela data that won its test. In the evening of 29 December the first win starts its
+matches at once, so that there is a safe version early. The slot after it is for a stronger network
+of the big training session: all of those are tested first, but not beyond HURRY.
 """
 
 from datetime import datetime, timedelta
@@ -17,8 +19,14 @@ from bot.settings import TZ
 FROM, UNTIL = 3 * 60 + 45, 5 * 60  # minutes after midnight, laptop time: the fast match starts
 LONG_UNTIL = 7 * 60  # the long match is over, or the version waits
 SPECIAL = {
-    "2026-12-29-late": (datetime(2026, 12, 29, 17, tzinfo=TZ), datetime(2026, 12, 30, 7, 55, tzinfo=TZ)),
+    "2026-12-29-late": (datetime(2026, 12, 29, 17, tzinfo=TZ), datetime(2026, 12, 29, 22, 30, tzinfo=TZ)),
+    "2026-12-30-night": (
+        datetime(2026, 12, 29, 22, 30, tzinfo=TZ),
+        datetime(2026, 12, 30, 3, 30, tzinfo=TZ),
+    ),
 }
+AT_ONCE = {"2026-12-29-late"}  # the first win is enough
+HURRY = 60, FROM  # minutes after midnight: now the best network so far has to do
 REASON = "N_leela"
 
 
@@ -44,8 +52,9 @@ def due(waiting: list[str], left: list[str], t: datetime | None = None) -> bool:
         return False
     if FROM <= minute_of(t) < UNTIL:
         return True
-    ready = any(x.startswith(REASON) for x in waiting) and not any(x.startswith(REASON) for x in left)
-    return bool(special(t)) and ready and not UNTIL <= minute_of(t) < 12 * 60
+    slot, left = special(t), [x for x in left if x.startswith(REASON)]
+    enough = slot in AT_ONCE or not left or HURRY[0] <= minute_of(t) < HURRY[1]
+    return bool(slot) and any(x.startswith(REASON) for x in waiting) and enough
 
 
 def near(t: datetime | None = None) -> bool:

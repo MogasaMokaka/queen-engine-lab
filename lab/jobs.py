@@ -340,7 +340,6 @@ JOBS: list[Job] = [
     *own_book(),
     *clock_plans(),
     *wider_book(),
-    *bigger_hash(),
     *newest_ideas(),
     *laptop_ideas(),
     *searching(),
@@ -354,5 +353,6 @@ JOBS: list[Job] = [
     switch("HASH_FIFTY", "Endgame: respect the 50-move limit", *ENDINGS),
     # 6. More of the network, and every week again how strong we are.
     *[job for n in range(8, ROUNDS + 1) for job in learning_round(n)],
+    *bigger_hash(),  # last: 512 MB was no better, 0.0 +- 11.7
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
 ]

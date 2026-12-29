@@ -10,7 +10,7 @@ from bot.settings import TZ
 from bot.store import Store
 from lab import cloud, finals, jobs, laptop_speed, long_match, promote, worker
 
-LATE = "2026-12-29-late"
+LATE, NIGHT = "2026-12-29-late", "2026-12-30-night"
 
 
 def t(hour, minute=0, day=29):
@@ -20,7 +20,9 @@ def t(hour, minute=0, day=29):
 def test_a_leela_network_starts_the_match_at_once_this_night():
     won, left = ["S_x", "N_leela_1"], ["N_leela_2"]
     assert finals.due(won, ["S_y"], t(18)) and finals.due(won, [], t(1, 0, 30))
-    assert not finals.due(won, left, t(18))  # first the other network
+    assert finals.due(won, left, t(18))  # a safe version early
+    assert not finals.due(won, left, t(23)) and finals.due(won, [], t(23))  # then the best of all
+    assert finals.due(won, left, t(1, 5, 30))  # but not beyond this
     assert not finals.due(["S_x"], [], t(18)) and not finals.due([], [], t(4, 0, 30))
     assert not finals.due(won, [], t(5, 30, 30))  # too late for the long match
     assert not finals.due(won, [], t(18, 0, 30))  # an ordinary day
@@ -30,7 +32,9 @@ def test_the_night_leaves_time_for_the_long_match():
     assert finals.due(["S_x"], ["N_leela_2"], t(3, 45, 31)) and not finals.due(["S_x"], [], t(3, 44, 31))
     assert finals.near(t(2, 45, 31)) and not finals.near(t(2, 44, 31)) and not finals.near(t(5, 0, 31))
     assert finals.over(t(5, 1, 31)) and not finals.over(t(4, 50, 31)) and not finals.over(t(20))
-    assert finals.name(t(23)) == finals.name(t(6, 50, 30)) == LATE  # the same version over midnight
+    assert finals.name(t(18)) == finals.name(t(22, 29)) == LATE
+    assert finals.name(t(23)) == finals.name(t(3, 29, 30)) == NIGHT  # the same version over midnight
+    assert finals.name(t(3, 45, 30)) == "2026-12-30"
     assert finals.name(t(8, 0, 30)) == "2026-12-30" and finals.name(t(4, 0, 31)) == "2026-12-31"
     assert finals.deadline(t(23)) == t(7, 0, 30) == finals.deadline(t(4, 0, 30))
 
