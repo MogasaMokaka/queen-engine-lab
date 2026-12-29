@@ -1,32 +1,32 @@
 {
  "4": {
-  "wins": 14,
-  "draws": 125,
-  "losses": 5,
-  "elo": 21.7,
-  "margin": 20.2,
-  "games": 144,
+  "wins": 17,
+  "draws": 190,
+  "losses": 9,
+  "elo": 12.9,
+  "margin": 16.6,
+  "games": 216,
   "title": "the reserve follows the pieces",
   "options": [
    "P CLOCK_BY_PIECES=1",
    "P CLOCK_SHARE=16",
    "P CLOCK_EARLY=30"
   ],
-  "evidence": 1.72,
+  "evidence": 1.12,
   "flags": 0,
   "old_flags": 0,
-  "long": 98,
+  "long": 150,
   "least_left": 11.6,
-  "time": 1798568439,
+  "time": 1798583046,
   "errors": 0
  },
  "5": {
-  "wins": 11,
-  "draws": 123,
-  "losses": 10,
-  "elo": 2.4,
-  "margin": 20.8,
-  "games": 144,
+  "wins": 14,
+  "draws": 190,
+  "losses": 12,
+  "elo": 3.2,
+  "margin": 14.9,
+  "games": 216,
   "title": "the reserve follows the pieces, hard moves get more",
   "options": [
    "P CLOCK_BY_PIECES=1",
@@ -34,12 +34,12 @@
    "P CLOCK_EARLY=30",
    "P CLOCK_BY_WORK=1"
   ],
-  "evidence": -0.37,
+  "evidence": -0.56,
   "flags": 0,
   "old_flags": 0,
-  "long": 101,
+  "long": 153,
   "least_left": 11.4,
-  "time": 1798568440,
+  "time": 1798583048,
   "errors": 0
  },
  "played_by": {
@@ -47,15 +47,15 @@
    "engine": "Queen Engine 0.1.0",
    "source": "2c7c3a5b9a093db2",
    "bench": 860754,
-   "network": "leela-1-512-10.nn",
-   "network_id": "fdbf33e5101f0d0e"
+   "network": "leela-3-1024-10.nn",
+   "network_id": "c88f0eb306c04f13"
   },
   "b": {
    "engine": "Queen Engine 0.1.0",
    "source": "2c7c3a5b9a093db2",
    "bench": 860754,
-   "network": "leela-1-512-10.nn",
-   "network_id": "fdbf33e5101f0d0e"
+   "network": "leela-3-1024-10.nn",
+   "network_id": "c88f0eb306c04f13"
   }
  }
 }

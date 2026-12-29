@@ -5,11 +5,28 @@
  },
  "failures": 0,
  "left": 28,
- "next": "Smarter clock in 3+0",
- "seconds": 92433.29154753685,
- "updated": 1798581480.1357129,
+ "next": "Search: three steps deeper for the only move",
+ "seconds": 93975.12921977043,
+ "updated": 1798583047.8626022,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "K_clock_smart_180",
+  "title": "Smarter clock in 3+0",
+  "games": 432,
+  "most": 1600,
+  "score": [
+   17,
+   190,
+   9,
+   12.9,
+   16.6
+  ],
+  "note": {
+   "evidence": 1.12,
+   "bound": 2.94
+  },
+  "games_a_second": 0.09339524543633547
+ },
  "check": {
   "agrees": true,
   "laptop": {
