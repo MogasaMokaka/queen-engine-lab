@@ -14,7 +14,7 @@ import sys
 import time
 from pathlib import Path
 
-from lab import cloud
+from lab import cloud, stamp
 from lab.match import TOOLS, frozen
 from lab.ponder_check import Ours, position, read_answer
 
@@ -80,6 +80,7 @@ def main() -> None:
     ours = Ours(str(frozen(TOOLS / "builds" / "base-5.exe")), options | {"Move Overhead": 435})
     n = part
     with out.open("w", encoding="utf-8") as f:
+        f.write(json.dumps({"stamp": stamp.live(options)}) + "\n")
         while time.time() < end:
             game = games[n % len(games)]
             n += 1

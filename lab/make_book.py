@@ -24,6 +24,7 @@ import chess
 import chess.engine
 import chess.pgn
 
+from lab import stamp
 from lab.match import ROOT, tool
 from lab.safe import write_text
 
@@ -152,6 +153,7 @@ class Builder:
 
     def work(self) -> None:
         with chess.engine.SimpleEngine.popen_uci(str(tool("stockfish/**/stockfish*.exe"))) as sf:
+            stamp.stockfish(sf)
             sf.configure({"Threads": 1, "Hash": 512})
             while True:
                 with self.lock:
@@ -267,7 +269,7 @@ def lines(good: dict[str, dict[str, int]], us: bool) -> list[str]:
 def finish(files: list[Path], limit: int = LIMIT) -> list[str]:
     text = []
     for file in files:
-        rows = [json.loads(x) for x in file.read_text(encoding="utf-8").splitlines()]
+        rows = [json.loads(x) for x in file.read_text(encoding="utf-8").splitlines() if '"stamp"' not in x]
         us = "white" in file.name
         good = sound(rows, us, limit)
         some = lines(good, us)
@@ -286,6 +288,7 @@ def main() -> None:
     elif sys.argv[1] == "build":
         with Path(sys.argv[4]).open("w", encoding="utf-8") as out:
             known = json.loads(INPUT.read_text(encoding="utf-8"))
+            out.write(json.dumps({"stamp": {"engine": stamp.STOCKFISH, "network": "its own"}}) + "\n")
             Builder(sys.argv[2], known, float(sys.argv[3]), out).run(4)
     else:
         write_text(BOOK, "\n".join(finish([Path(x) for x in sys.argv[2:]])) + "\n")

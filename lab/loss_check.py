@@ -9,7 +9,7 @@ import chess.engine
 import chess.pgn
 
 from bot.losses import OPENING
-from lab import cloud, hard
+from lab import cloud, hard, stamp
 from lab.king_defence import points
 from lab.match import RESULTS, TOOLS, tool
 from lab.safe import write_text
@@ -73,8 +73,13 @@ def main() -> None:
         sf.configure({"Threads": 4, "Hash": 1024})
         if (TOOLS / "syzygy" / "wdl").exists():
             sf.configure({"SyzygyPath": ":".join(str(TOOLS / "syzygy" / k) for k in ("wdl", "dtz"))})
+        by = stamp.stockfish(sf)
         for item in new[-12:]:
-            known[item["key"]] = found = look(sf, item)
+            if not item.get("version") or not item.get("network"):
+                raise SystemExit("nobody knows which version and network played this game")
+            found = look(sf, item)
+            found |= {"checked_by": by, "live_version": item["version"], "live_network": item["network"]}
+            known[item["key"]] = found
             print(json.dumps(found), flush=True)
             write_text(OUTPUT, json.dumps(known, indent=0))
 

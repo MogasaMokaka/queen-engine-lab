@@ -6,6 +6,8 @@ network round (lab/hard.py).
 """
 
 import sqlite3
+import time
+from pathlib import Path
 
 import chess
 import chess.pgn
@@ -16,6 +18,7 @@ from bot.store import Store
 
 SINCE = 1798518600  # 29 December, 07:30: version 3
 MESSAGES_SINCE = 1798530400  # the owner asked for the messages with the loss to Silitho
+LATE = 4 * 3600  # GitHub is busy at times, but not that long
 OPENING = 10  # our move after which the opening is judged
 FINE = -50  # hundredths of a pawn: the opening was no problem
 
@@ -47,6 +50,7 @@ def note(row: sqlite3.Row) -> dict | None:
         "took": took,
         "left": left,
         "ended": row["ended_at"],
+        "version": row["version"],
     }
 
 
@@ -85,15 +89,19 @@ def update(store: Store, verdicts: dict) -> list[dict]:
     lost = {r["id"]: r for r in rows if r["result"] == "loss"}
     for game_id, r in lost.items():
         if game_id not in notes and (found := note(r)):
-            notes[game_id] = found
+            network = (store.get("engine_options") or {}).get("Network File", "")
+            notes[game_id] = found | {"network": Path(network).name}
     store.set("loss_notes", notes)
     notes = store.get("loss_notes") or {}  # as it is read later: every key is text
     for game_id, n in notes.items():
         seen = verdicts.get(key(game_id))
+        if not n.get("told") and not seen and time.time() - n["ended"] > LATE:
+            store.alert(f"loss-late:{game_id}", f"⚠️ No loss check from GitHub yet for {LICHESS}/{game_id}")
         if n.get("told") or not seen or game_id not in lost:
             continue
         if n["ended"] >= MESSAGES_SINCE:
             store.alert(f"loss:{game_id}", message(lost[game_id], n, seen))
         n["told"] = True
     store.set("loss_notes", notes)
-    return [{"key": key(i), **{k: n[k] for k in ("us", "moves", "said")}} for i, n in notes.items()]
+    shared = ("us", "moves", "said", "version", "network")
+    return [{"key": key(i), **{k: n[k] for k in shared if k in n}} for i, n in notes.items()]

@@ -14,7 +14,7 @@ from pathlib import Path
 import chess
 import chess.engine
 
-from lab import cloud
+from lab import cloud, stamp
 from lab.king_defence import points
 from lab.match import TOOLS, frozen, tool
 from lab.promote import as_options
@@ -107,6 +107,7 @@ def main() -> None:
         sf.configure({"Threads": 4, "Hash": 512})
         options = {**as_options([f"{k}={v}" for k, v in cloud.live_engine().items()]), "Threads": 4}
         ours.configure({"Hash": 128, "QueenStyle": 0, "OwnBook": False, **options})
+        print("STAMP", json.dumps(stamp.live(options) | {"judge": stamp.stockfish(sf)["engine"]}))
         for g in games:
             (draws if g.get("at") else look)(g, sf, ours)
 

@@ -29,7 +29,7 @@ from pathlib import Path
 import chess
 import chess.engine
 
-from lab import cloud
+from lab import cloud, stamp
 from lab.king_defence import points
 from lab.match import TOOLS, frozen, tool
 
@@ -129,6 +129,7 @@ def play(part: int, parts: int, minutes: float, out: Path) -> None:
         chess.engine.SimpleEngine.popen_uci(str(tool("stockfish/**/stockfish*.exe"))) as sf,
         out.open("w", encoding="utf-8") as f,
     ):
+        f.write(json.dumps({"stamp": stamp.live(options) | {"judge": stamp.stockfish(sf)["engine"]}}) + "\n")
         sf.configure({"Threads": 4, "Hash": 256})
         for n, item in enumerate(items):
             if time.time() > end:
@@ -200,7 +201,8 @@ def main() -> None:
     if what == "play":
         play(int(more[0]), int(more[1]), float(more[2]), Path(more[3]))
         return
-    rows = [json.loads(x) for p in more for x in Path(p).read_text(encoding="utf-8").splitlines()]
+    lines = [x for p in more for x in Path(p).read_text(encoding="utf-8").splitlines()]
+    rows = [json.loads(x) for x in lines if not x.startswith('{"stamp"')]
     lost = [r for r in rows if r["from"].startswith("lost")]
     rows = [r for r in rows if not r["from"].startswith("lost")]
     print(json.dumps(judge(rows), indent=1))

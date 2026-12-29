@@ -6,6 +6,7 @@ report, the morning report and the next version need to know nothing about GitHu
 """
 
 import csv
+import hashlib
 import json
 import logging
 import os
@@ -307,6 +308,12 @@ def share_losses(store: Store) -> bool:
     return share_list("losses.json", losses.update(store, read("results/losses.json")), "Losses to look at")
 
 
+def network_id(store: Store) -> str:
+    """The content of the live network, so that GitHub can see whether it has the same one."""
+    file = Path((store.get("engine_options") or {}).get("Network File", ""))
+    return hashlib.sha256(file.read_bytes()).hexdigest()[:16] if file.is_file() else ""
+
+
 def say_what_we_play(store: Store) -> bool:
     """Tells GitHub how many threads the laptop can cool and what the live version is."""
     path = CLOUD / "laptop.json"
@@ -316,6 +323,8 @@ def say_what_we_play(store: Store) -> bool:
         "threads": store.get("live_threads", store.get("cool_threads", 1)),
         "live_options": without_folders(store.get("engine_options") or {}),
         "live_changes": live_changes(),
+        "live_version": store.version(),
+        "live_network_id": network_id(store),
     }
     if after == before or not path.parent.exists():
         return True

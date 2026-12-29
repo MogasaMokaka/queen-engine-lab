@@ -8,7 +8,7 @@ import json
 import chess
 import chess.engine
 
-from lab import cloud
+from lab import cloud, stamp
 from lab.match import RESULTS, TOOLS, tool
 from lab.safe import write_text
 
@@ -81,8 +81,9 @@ def main() -> None:
         sf.configure({"Threads": 4, "Hash": 1024})
         if (TOOLS / "syzygy" / "wdl").exists():
             sf.configure({"SyzygyPath": ":".join(str(TOOLS / "syzygy" / k) for k in ("wdl", "dtz"))})
+        by = stamp.stockfish(sf)
         for item in new[-15:]:
-            known[item["key"]] = look(sf, item)
+            known[item["key"]] = [x | {"checked_by": by["engine"]} for x in look(sf, item)]
             write_text(OUTPUT, json.dumps(known, indent=0))
 
 

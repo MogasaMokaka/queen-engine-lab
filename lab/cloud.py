@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from bot.settings import TZ
-from lab import book_test, clock_test, full, hard, hash_test, jobs, promote, rating, sprt
+from lab import book_test, clock_test, full, hard, hash_test, jobs, promote, rating, sprt, stamp
 from lab.match import (
     CHUNK,
     RESULTS,
@@ -368,7 +368,7 @@ def plan_step() -> None:
     plan = next_plan(state)
     if plan:
         plan |= parts_for(plan)
-        plan["began"] = time.time()
+        plan["began"], plan["stamped"] = time.time(), True
         more = pending(state)
         plan["next"] = next((j.title for j in more if j.name != plan["name"]), None)
     lines = {
@@ -581,6 +581,8 @@ def play_rating(plan: dict, part: int) -> None:
 def play_step(plan: dict, part: int) -> None:
     OUT.mkdir(exist_ok=True)
     kind = plan["kind"]
+    if plan.get("stamped"):
+        stamp.part(plan, part, OUT)
     if kind in {"sprt", "final", "book"}:
         play_games(plan, part)
     elif kind == "proof":
@@ -623,6 +625,8 @@ def play_step(plan: dict, part: int) -> None:
         tuning.play(int(plan["args"][-1]), part, OUT, frozen(TOOLS / "builds" / "base-5.exe"), AT_ONCE)
     kinds = {".pgn", ".jsonl", ".txt", ".log", ".bin", ".nn", ".gz"}
     for f in OUT.iterdir():  # only results are kept
+        if f.name.startswith("stamp_"):
+            continue
         if f.suffix not in kinds or (f.name.startswith("chunk_") and f.suffix != ".pgn"):
             f.unlink() if f.is_file() else shutil.rmtree(f)
 
@@ -867,13 +871,27 @@ def combine_rating(plan: dict, new: list[Path]) -> None:
     write_text(RATING, json.dumps(found, indent=1))
 
 
+def result_files(plan: dict) -> list[Path]:
+    """The result's own file, if this kind of job has one."""
+    kind = plan["kind"]
+    if kind == "full":
+        return [RESULTS / "stockfish" / f"{plan['args'][1]}.json"]
+    if kind == "learned":
+        return [hard.HOME / f"learned-{network_number(plan)}.log"]
+    known = {"rating": RATING, "final": FINAL, "clock": clock_test.FILE, "book": book_test.RESULT}
+    return [known[kind]] if kind in known else []
+
+
 def combine_step(plan: dict, folder: Path) -> None:
     """Never raises. A failed test stays in the queue; two failures in a row stop the queue."""
     state = read(STATE)
     name = plan["name"]
     new = sorted((f for f in folder.rglob("*") if f.is_file()), key=lambda f: (f.name, str(f)))
+    stamps = [f for f in new if f.name.startswith("stamp_")]
+    new = [f for f in new if f not in stamps]
     over, why = False, ""
     try:
+        used = {} if plan["kind"] == "nothing" else stamp.together(plan, stamps)
         if plan["kind"] == "nothing":
             state["now"], over = None, True
         elif plan["kind"] == "proof":
@@ -904,6 +922,7 @@ def combine_step(plan: dict, folder: Path) -> None:
         else:
             combine_other(plan, new, state)
             over = True
+        stamp.write(name, used, result_files(plan))
         state["failures"] = 0
     except (Exception, SystemExit) as e:
         why = f"{type(e).__name__}: {e}"

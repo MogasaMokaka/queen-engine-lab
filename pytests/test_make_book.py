@@ -10,6 +10,8 @@ from lab import make_book as mb
 class Fake:
     """Every position is equal, except after 1.e4 e5 2.Ke2, which is bad for white."""
 
+    id = {"name": "Stockfish 19"}
+
     def __init__(self, *_):
         pass
 
