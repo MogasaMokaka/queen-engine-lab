@@ -78,17 +78,6 @@ def switch(name: str, title: str, *more: str) -> Job:
     return sprt(f"S_{name.lower()}", title, [f"P {name}=1"], *more)
 
 
-def real_trial() -> list[Job]:
-    """The next version as it was at 01:30 on 29 December against version 2.1, longer games, at the
-    live bot's processor setting. Shows crashes, lost time and heat; decides nothing."""
-    note = RESULTS / "real_trial.json"
-    if not note.exists():
-        return []
-    args = json.loads(note.read_text(encoding="utf-8"))
-    title = "Laptop: long games of the new version against 2.1"
-    return [Job("P_power_real", title, "lab.match", args, 240, False)]
-
-
 def on_laptop(name: str) -> bool:
     return name.startswith(LAPTOP)
 
@@ -127,7 +116,6 @@ def quick_gains() -> list[Job]:
             MATCH_GAMES,
             folder=MATCH,
         ),
-        *real_trial(),
         switch("BUCKETS", "Hash table: four places for each position"),
         sprt("H_hash_4x", "Four times the hash table", ["Hash=4"], "--b", "Hash=1", "--live", "Hash=512"),
         sprt("Y_tables", "Endgame tables with 3 to 5 pieces", [f"Syzygy Path={TABLES}"], *ENDINGS),
@@ -260,6 +248,18 @@ def searching() -> list[Job]:
     ]
 
 
+def newest_ideas() -> list[Job]:
+    """The owner, 29 December: longer memory in the search, next to the bigger networks."""
+    most = ("--max", "12000")
+    return [
+        sprt("S_follow_long", "Search: longer memory, three to six half moves", ["P FOLLOW_LONG=3"], *most),
+        switch("EARLY_HISTORY", "Search: own memory for the first moves", *most),
+        switch("HINDSIGHT", "Search: correct the depth in hindsight", *most),
+        switch("TRIPLE", "Search: three steps deeper for the only move", *most),
+        sprt("S_follow_three", "Search: memory of three half moves", ["P FOLLOW_LONG=1"], *most),
+    ]
+
+
 def this_week() -> str:
     year, week, _ = datetime.now(TZ).isocalendar()
     return f"{year}-{week:02}"
@@ -286,6 +286,7 @@ JOBS: list[Job] = [
     # The owner, 29 December: full-strength Stockfish, then learn from the lost games.
     full_strength("3"),
     *learning_round(7),
+    *newest_ideas(),
     *own_book(),
     clock_plans(),
     *bigger_hash(),

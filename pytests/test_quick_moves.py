@@ -9,7 +9,7 @@ from lab import cloud, match, ponder_check, stamp
 from lab import quick_moves as qm
 
 LOG = """\
-2026-12-29 13:31:48,711           INFO     Searching for wtime 82048 btime 82740 for game abc  engine_wrapper.py:728
+2026-12-29 13:31:48,711           INFO     Searching for wtime 82048 btime 82740 for game abc
 2026-12-29 13:31:50,250 [12/29/26 13:31:50] INFO     Source: Engine  engine_wrapper.py:336
 2026-12-29 13:31:50,253           INFO     Evaluation: -0.62  engine_wrapper.py:336
 2026-12-29 13:31:50,256           INFO     Depth: 22  engine_wrapper.py:336

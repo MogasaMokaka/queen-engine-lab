@@ -68,6 +68,14 @@ params! {
     LMR_TAKE = 0 in 0..1;
     // Learn which moves work after our move before the last one as well.
     FOLLOW_MORE = 0 in 0..1;
+    // The same for longer plans: 1 = three half moves back, 2 = six, 3 = three, four and six.
+    FOLLOW_LONG = 0 in 0..3;
+    // Near the root, remember by itself which moves worked at this distance.
+    EARLY_HISTORY = 0 in 0..1;
+    // Reached with little depth, but the last move changed the picture: correct the depth.
+    HINDSIGHT = 0 in 0..1;
+    // When all other quiet moves are far worse, look three steps deeper.
+    TRIPLE = 0 in 0..1;
     // Skip quiet moves by the depth they would really be searched to.
     PRUNE_BY_REAL_DEPTH = 0 in 0..1;
     // Far above beta: return a score between the two.

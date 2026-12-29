@@ -134,6 +134,10 @@ pub struct Worker {
     quiet_before: [Option<Move>; MAX_PLY + 2],
     /// The one move left out while testing whether it is the only good one.
     excluded: [Option<Move>; MAX_PLY + 2],
+    /// Which quiet moves worked at each distance from the root, in this search only.
+    early: Vec<[i16; 64 * 64]>,
+    /// How much less deep the move leading here was looked at.
+    reduced: [i32; MAX_PLY + 2],
     /// Where one good answer is expected to refute the move before.
     cut: [bool; MAX_PLY + 2],
     /// Positions searched below each move at the root.
@@ -174,6 +178,8 @@ impl Worker {
             with_pawns: vec![[0; 12 * 64]; PAWN_PLACES],
             quiet_before: [None; MAX_PLY + 2],
             excluded: [None; MAX_PLY + 2],
+            early: vec![[0; 64 * 64]; EARLY],
+            reduced: [0; MAX_PLY + 2],
             cut: [false; MAX_PLY + 2],
             work: Vec::new(),
             keys: Vec::with_capacity(1024),
@@ -192,9 +198,9 @@ impl Worker {
         }
     }
 
-    fn evaluate(&mut self, b: &Board, style: &Style) -> i32 {
+    fn evaluate(&mut self, b: &Board, style: &Style, ply: usize) -> i32 {
         match &mut self.net {
-            Some((net, acc)) => evaluate_net(b, style, net, acc),
+            Some((net, acc)) => evaluate_net(b, style, net, acc, ply),
             None => evaluate(b, style),
         }
     }
@@ -204,6 +210,8 @@ impl Worker {
         self.excluded = [None; MAX_PLY + 2];
         self.cut = [false; MAX_PLY + 2];
         self.work.clear();
+        self.early.fill([0; 64 * 64]);
+        self.reduced = [0; MAX_PLY + 2];
         for v in self.takes.iter_mut().flatten() {
             *v /= 2;
         }
@@ -221,6 +229,20 @@ struct Ctx<'a> {
     sig: &'a Signals,
     limits: Limits,
     stopped: bool,
+}
+
+/// Moves this close to the root have a memory of their own.
+const EARLY: usize = 4;
+
+/// How many moves back, besides the last two, a move is remembered to fit a plan.
+fn long_plans(ply: usize) -> impl Iterator<Item = usize> {
+    let which: &[usize] = match p::FOLLOW_LONG.get() {
+        1 => &[2],
+        2 => &[5],
+        3 => &[2, 3, 5],
+        _ => &[],
+    };
+    which.iter().copied().filter(move |&back| back <= ply)
 }
 
 /// Key for stored scores. Close to the fifty-move limit the same position is worth
@@ -417,7 +439,20 @@ impl Ctx<'_> {
         } else {
             0
         };
-        one + two + more
+        let long: i32 = long_plans(ply)
+            .map(|back| i32::from(self.w.follow[self.w.path[ply - back]][idx]) / 2)
+            .sum();
+        one + two + more + long
+    }
+
+    /// What this quiet move did at the same distance from the root.
+    fn early_score(&self, ply: usize, mv: Move) -> i32 {
+        if ply < EARLY && p::EARLY_HISTORY.on() {
+            let at = mv.from as usize * 64 + mv.to as usize;
+            4 * i32::from(self.w.early[ply][at]) / (1 + ply as i32)
+        } else {
+            0
+        }
     }
 
     fn reward(&mut self, b: &Board, ply: usize, mv: Move, bonus: i32) {
@@ -427,9 +462,14 @@ impl Ctx<'_> {
         let piece = b.piece_on(mv.from).unwrap() as usize;
         let idx = piece * 64 + mv.to as usize;
         let deep = ply > 2 && p::FOLLOW_MORE.on();
-        for back in (0..=ply.min(1)).chain(deep.then_some(3)) {
+        let near = (0..=ply.min(1)).chain(deep.then_some(3));
+        for back in near.chain(long_plans(ply)) {
             let prev = self.w.path[ply - back];
             let f = &mut self.w.follow[prev][idx];
+            *f = bump(i32::from(*f), bonus) as i16;
+        }
+        if ply < EARLY && p::EARLY_HISTORY.on() {
+            let f = &mut self.w.early[ply][mv.from as usize * 64 + mv.to as usize];
             *f = bump(i32::from(*f), bonus) as i16;
         }
         if p::HISTORY_PAWNS.on() {
@@ -468,6 +508,7 @@ impl Ctx<'_> {
                 } else {
                     self.w.history[us][mv.from as usize][mv.to as usize]
                         + self.follow_score(ply, pm.piece, mv.to)
+                        + self.early_score(ply, mv)
                         + pawns.map_or(0, |t| {
                             i32::from(t[us * 384 + pm.piece as usize * 64 + mv.to as usize])
                         })
@@ -488,7 +529,7 @@ impl Ctx<'_> {
             return if in_check {
                 0
             } else {
-                self.w.evaluate(b, &self.limits.style)
+                self.w.evaluate(b, &self.limits.style, ply)
             };
         }
         let entry = self.tt.probe(table_key(b));
@@ -507,7 +548,7 @@ impl Ctx<'_> {
         let mut stand = -INF;
         let mut raw = -INF;
         if !in_check {
-            raw = entry.map_or_else(|| self.w.evaluate(b, &self.limits.style), |e| e.eval);
+            raw = entry.map_or_else(|| self.w.evaluate(b, &self.limits.style, ply), |e| e.eval);
             stand = self.corrected(b, ply, raw);
             best = stand;
             if stand >= beta {
@@ -673,7 +714,7 @@ impl Ctx<'_> {
             return if in_check {
                 0
             } else {
-                self.w.evaluate(b, &self.limits.style)
+                self.w.evaluate(b, &self.limits.style, ply)
             };
         }
 
@@ -709,7 +750,7 @@ impl Ctx<'_> {
         let raw_eval = if in_check {
             0
         } else {
-            entry.map_or_else(|| self.w.evaluate(b, &self.limits.style), |e| e.eval)
+            entry.map_or_else(|| self.w.evaluate(b, &self.limits.style, ply), |e| e.eval)
         };
         // While in check there is no static score; reuse the one from two plies ago.
         let before = if ply >= 2 {
@@ -724,6 +765,17 @@ impl Ctx<'_> {
         };
         self.w.evals[ply] = if in_check { before } else { own_eval };
         let improving = !in_check && own_eval > before;
+        let hurried = std::mem::take(&mut self.w.reduced[ply]);
+        if p::HINDSIGHT.on() && !in_check && ply > 0 && excluded.is_none() {
+            // Both scores are from the view of the side to move: above zero, the last move was
+            // a bad one for the opponent.
+            let last = self.w.evals[ply - 1];
+            if last.abs() < MATE_BOUND {
+                let gain = last + own_eval;
+                depth += i32::from(hurried >= 3 && gain < 0);
+                depth -= i32::from(hurried >= 2 && depth >= 2 && gain > 170);
+            }
+        }
         if p::HISTORY_BY_SCORE.on()
             && !in_check
             && ply > 0
@@ -908,6 +960,7 @@ impl Ctx<'_> {
                 }
                 if others < bar {
                     extend = 1 + i32::from(!pv_node && others < bar - 24);
+                    extend += i32::from(p::TRIPLE.on() && !pv_node && quiet && others < bar - 100);
                 } else if bar >= beta && !pv_node {
                     // Several moves beat beta: no need to look further.
                     self.w.lists[ply] = list;
@@ -953,7 +1006,9 @@ impl Ctx<'_> {
                     r = r.clamp(0, (next - 1).max(0));
                 }
                 self.w.cut[ply + 1] = true;
+                self.w.reduced[ply + 1] = r;
                 score = -self.search(&child, next - r, -alpha - 1, -alpha, ply + 1);
+                self.w.reduced[ply + 1] = 0;
                 if score > alpha && r > 0 {
                     self.w.cut[ply + 1] = !cut;
                     // Much better than expected deserves more depth, barely better less.

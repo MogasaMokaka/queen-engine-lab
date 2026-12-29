@@ -21,6 +21,7 @@ BAD = {
     "an e-mail address": rb"[\w.%-]+@(?!users\.noreply\.github|anthropic\.com)[A-Za-z0-9-]+\.[a-z]{2,}",
     "a user folder": rb"[Uu]sers[\\/]+[a-z]+[\\/]",
 }
+KEPT_PRIVATE = ("cloud/", "kaggle/", "lab/kaggle.py")  # the owner wants the Kaggle work private
 PUBLIC = {"LICHESS_USERNAME"}  # the name of the bot is on its Lichess page
 
 
@@ -44,7 +45,7 @@ def git(*args: str, where=HERE) -> str:
 
 
 def main() -> int:
-    names = [n for n in git("ls-files", where=ROOT).splitlines() if not n.startswith("cloud/")]
+    names = [n for n in git("ls-files", where=ROOT).splitlines() if not n.startswith(KEPT_PRIVATE)]
     files = {n: (ROOT / n).read_bytes() for n in names}
     if found := problems(files):
         print("NOT published:", *found, sep="\n")

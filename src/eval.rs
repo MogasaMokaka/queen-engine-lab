@@ -492,8 +492,14 @@ fn phase(b: &Board) -> i32 {
 
 /// Like `evaluate`, with the network's score in place of the hand-written terms.
 /// The queen-first style and its safety terms stay on top.
-pub fn evaluate_net(b: &Board, st: &Style, net: &Network, acc: &mut Accumulator) -> i32 {
-    let stm = acc.score(net, b);
+pub fn evaluate_net(
+    b: &Board,
+    st: &Style,
+    net: &Network,
+    acc: &mut Accumulator,
+    ply: usize,
+) -> i32 {
+    let stm = acc.score(net, b, ply);
     let white = if b.side_to_move() == Color::White {
         stm
     } else {

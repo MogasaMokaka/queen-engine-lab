@@ -3,7 +3,7 @@
 
 use cozy_chess::{Color, Piece, Square};
 use queen_engine::nnue::{
-    INPUTS, MAX_HIDDEN, Network, QA, QB, SCALE, STAGES, feature, stage, turned,
+    INPUTS, Network, QA, QB, SCALE, STAGES, feature, stage, turned,
 };
 use queen_engine::record::{RECORD, Record, fen};
 use std::io::Write;
@@ -221,28 +221,20 @@ impl State {
 
     fn network(&self) -> Network {
         let whole = |x: f32, unit: i32| (x * unit as f32).round() as i16;
-        let row = |at: usize, unit: i32| -> [i16; MAX_HIDDEN] {
-            std::array::from_fn(|k| {
-                if k < HIDDEN {
-                    whole(self.p[at + k], unit)
-                } else {
-                    0
-                }
-            })
+        let rows = |from: usize, to: usize, unit: i32| -> Vec<i16> {
+            self.p[from..to].iter().map(|&x| whole(x, unit)).collect()
         };
-        Network {
-            hidden: HIDDEN,
-            weights: (0..INPUTS).map(|i| row(i * HIDDEN, QA)).collect(),
-            bias: row(BIAS, QA),
-            out: std::array::from_fn(|s| {
-                let at = OUT + s * 2 * HIDDEN;
-                [row(at, QB), row(at + HIDDEN, QB)]
-            }),
-            out_bias: std::array::from_fn(|s| {
-                (self.p[OUT_BIAS + s] * (QA * QB) as f32).round() as i32
-            }),
-            mirrored: true,
-        }
+        let out_bias = std::array::from_fn(|s| {
+            (self.p[OUT_BIAS + s] * (QA * QB) as f32).round() as i32
+        });
+        Network::new(
+            HIDDEN,
+            (1, true, SCALE),
+            &rows(0, BIAS, QA),
+            &rows(BIAS, OUT, QA),
+            &rows(OUT, OUT_BIAS, QB),
+            out_bias,
+        )
     }
 }
 
