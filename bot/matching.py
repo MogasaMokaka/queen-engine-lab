@@ -19,7 +19,9 @@ GAMES = {
     (600, 0): 14.0,
     (600, 5): 22.0,
 }
-RANGE, WIDE = 250, (1700, 2500)
+BELOW, ABOVE = 150, 300  # rating points around our strength
+WIDE_BELOW, WIDE_ABOVE = 400, 600
+FEW_GAMES = 15  # Lichess gives new bots 3000; that says nothing yet
 FEW = 8  # fewer free bots than this: use the wide range
 HOUR, DAY = 3600, 86_400
 NO_FOLLOW_UP = {"later", "nobot", "onlybot", "standard", "variant"}
@@ -157,7 +159,9 @@ def follow_up(bot: dict, memory: Memory, last: Offer, now: float, longest: float
 
 
 def in_range(bot: dict, clock: tuple[int, int], low: int, high: int) -> bool:
-    return low <= bot.get("perfs", {}).get(speed(*clock), {}).get("rating", 0) <= high
+    perf = bot.get("perfs", {}).get(speed(*clock), {})
+    new = perf.get("prov") and perf.get("games", 0) < FEW_GAMES
+    return not new and low <= perf.get("rating", 0) <= high
 
 
 def candidates(
@@ -171,9 +175,8 @@ def candidates(
     wide: bool = False,
     dice: random.Random | None = None,
 ) -> list[tuple[dict, Choice]]:
-    low, high = WIDE if wide else (strength - RANGE, strength + RANGE)
-    if wide:
-        low, high = min(low, strength - RANGE), max(high, strength + RANGE)
+    below, above = (WIDE_BELOW, WIDE_ABOVE) if wide else (BELOW, ABOVE)
+    low, high = strength - below, strength + above
     out = []
     for bot in bots:
         name = bot["username"]

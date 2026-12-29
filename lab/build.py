@@ -29,7 +29,7 @@ def cargo(flags: str, folder: str) -> str:
 
 def newest_network() -> list[str]:
     folder = ROOT.parent / "queen-engine-lab" / "cloud" / "results" / "network"
-    found = sorted(folder.glob("network-*.nn"), key=lambda p: int(p.stem.split("-")[1]))
+    found = sorted(folder.glob("network-[0-9]*.nn"), key=lambda p: int(p.stem.split("-")[1]))
     return [str(found[-1])] if found else []
 
 

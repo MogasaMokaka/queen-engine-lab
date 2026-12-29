@@ -27,11 +27,11 @@ from lib.timer import Timer, seconds  # noqa: E402
 
 from bot import arena, matching, rules, schedule  # noqa: E402
 from bot.lichess import Lichess, start_computer_game  # noqa: E402
-from bot.power import battery, normal_priority, use_cores  # noqa: E402
+from bot.power import battery, normal_priority, one_thread_each  # noqa: E402
 from bot.settings import (  # noqa: E402
     BOT_GAMES_PER_DAY,
     CHALLENGES_PER_DAY,
-    LIVE_CORES,
+    COMPUTER_LEVEL,
     RECENT_BOTS,
     SECONDS_AFTER_GAME,
     SECONDS_BETWEEN_CHALLENGES,
@@ -260,7 +260,7 @@ class Hooks:
         return None
 
     def play_computer(self, active_games) -> None:
-        level = rules.computer_level(self.store.counted(computer=True))
+        level = COMPUTER_LEVEL
         self.idle_since = None  # whatever happens, wait before trying again
         try:
             game_id = start_computer_game(self.computer, level)
@@ -299,7 +299,8 @@ class Hooks:
         if time.monotonic() - self.bots_time > 120:
             self.bots, self.bots_time = self.computer.bots(), time.monotonic()
         memory = matching.Memory.read(self.store.answers())
-        strength = rules.strength(self.store.counted(self.store.get("fresh_start", 0)))
+        since = self.store.get("fresh_start", 0)
+        strength = rules.strength(self.store.counted(since), self.store.rating_before(since))
         skip = {r["opponent"].lower() for r in self.store.recent_opponents(RECENT_BOTS)}
         skip |= {matchmaker.username().lower()}
         skip |= {b["username"].lower() for b in self.bots if matchmaker.in_block_list(b["username"])}
@@ -355,10 +356,8 @@ class Hooks:
 
 
 if __name__ == "__main__":
-    # Our own processor cores, and more right to them than anything in the background.
-    # One core for each search thread, and one for Windows and the client.
-    with_threads = int((Store().get("engine_options") or {}).get("Threads", 1))
-    use_cores(LIVE_CORES[0], min(7, max(LIVE_CORES[1], with_threads)))
+    # A core of its own for each search thread. No test runs while we play, so all cores are free.
+    one_thread_each()
     normal_priority()
     hooks = Hooks()
     hooks.install()

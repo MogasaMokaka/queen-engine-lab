@@ -33,12 +33,15 @@ def starts(number: int) -> str:
     """King attacks from our games, and in later rounds the worst positions of the last one."""
     out = HOME / f"round-{number}" / "starts.txt"
     if not out.exists():
+        from lab import hard
+
         lines = (WORK / "positions.txt").read_text(encoding="utf-8").splitlines()
         fens = [x.split("|")[0] for x in lines if "|king:" in x]
         if number > 1:
             worst = HOME / f"round-{number - 1}" / "worst.txt"
             # Twice, so that many games start from them as well.
             fens += 2 * worst.read_text(encoding="utf-8").splitlines()
+        fens += 5 * hard.seeds(number)  # positions of lost games that we judged wrong
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text("\n".join(fens) + "\n", encoding="utf-8")
     return str(out)

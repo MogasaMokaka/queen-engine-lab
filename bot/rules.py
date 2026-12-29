@@ -8,7 +8,6 @@ from bot.settings import (
     BOT_GAMES_PER_DAY,
     COMPUTER_GAMES_PER_DAY,
     EXTRA,
-    FIRST_COMPUTER_LEVEL,
     FIRST_STRENGTH,
     HUMAN_STREAK,
     MIN_BATTERY,
@@ -95,25 +94,16 @@ def time_for_computer(idle_seconds: float, computer_games_last_day: int) -> bool
     return idle_seconds >= SECONDS_BEFORE_COMPUTER and computer_games_last_day < COMPUTER_GAMES_PER_DAY
 
 
-def computer_level(played: Sequence) -> int:
-    """One level up after a win and down after a loss, so the games stay close.
-    `played` is every finished computer game, oldest first."""
-    if not played:
-        return FIRST_COMPUTER_LEVEL
-    step = {"win": 1, "loss": -1}.get(played[-1]["result"], 0)
-    return min(max(played[-1]["computer"] + step, 1), 8)
-
-
-def strength(played: Sequence) -> int:
-    """Our Lichess strength from finished games, oldest first. Each result moves it towards
-    the rating at which we would score half; early games move it more."""
-    rating = float(FIRST_STRENGTH)
+def strength(played: Sequence, start: int | None = None) -> int:
+    """Where to look for opponents. Begins at our rating when this version went live and moves
+    with every result, much faster than Lichess's own rating, so that we soon meet our equals."""
+    rating = float(start or FIRST_STRENGTH)
     counted = [g for g in played if g["opponent_rating"]]
     for n, g in enumerate(counted):
         expected = 1 / (1 + 10 ** ((g["opponent_rating"] - rating) / 400))
         points = {"win": 1.0, "draw": 0.5}.get(g["result"], 0.0)
-        rating += max(24, 80 - 4 * n) * (points - expected)
-    return round(min(max(rating, 1200), 3000))
+        rating += max(40, 160 - 10 * n) * (points - expected)
+    return round(min(max(rating, 1200), 3200))
 
 
 def clock_allowed(base: int | None, increment: int | None) -> bool:

@@ -50,3 +50,18 @@ S_research_depth,773,1463,764,1.0,8.7,3000,0,14.74,7.5,69.9,32.6,5.9,3.1,14.55,7
 S_history_pruning,824,1437,739,9.8,8.5,3000,0,14.57,7.5,70.9,32.3,5.3,3.0,14.58,7.3,70.7,32.5,5.5,2.6,PASSED,Search: skip moves that kept failing,,1798505934
 S_lmr_cut,780,1492,728,6.0,8.6,3000,0,14.56,8.1,69.0,31.1,5.5,3.2,14.47,7.7,70.4,31.8,6.2,2.6,UNDECIDED,Search: less depth where a refutation is expected,,1798507050
 S_clock_by_work,804,1463,733,8.2,8.6,3000,0,14.66,7.5,70.7,33.0,5.0,2.5,14.42,7.7,70.4,30.8,4.8,2.6,UNDECIDED,Clock: more time for hard decisions,,1798507681
+S_probcut,562,1028,570,-1.3,10.1,2160,0,14.35,7.3,70.2,32.2,5.4,3.0,14.11,8.1,69.1,33.7,5.1,3.6,FAILED,Search: trust very good captures sooner,,1798508118
+S_follow_more,262,533,285,-7.4,14.4,1080,0,14.51,6.9,70.2,33.0,6.4,2.7,14.88,6.9,70.6,30.9,4.8,2.8,FAILED,Search: remember plans four half moves long,,1798508300
+S_lmr_take,810,1466,724,10.0,8.5,3000,0,14.41,7.3,69.8,30.9,5.0,2.6,14.41,8.1,69.8,32.2,5.3,2.5,PASSED,Search: less depth when a capture is best,,1798508982
+S_prune_by_real_depth,258,535,287,-9.3,13.9,1080,0,14.51,7.6,68.0,31.9,5.3,1.9,14.75,7.7,68.1,29.6,5.1,3.7,FAILED,Search: skip quiet moves by their real depth,,1798509190
+S_razor,200,432,448,-81.2,15.9,1080,0,14.07,8.7,69.7,32.0,8.2,2.8,15.36,7.7,68.2,30.7,5.8,4.9,FAILED,Search: give up hopeless lines sooner,,1798509722
+S_rfp_half,256,543,281,-8.0,14.5,1080,0,14.0,7.7,68.5,32.3,6.4,3.4,14.56,6.9,69.3,33.1,5.7,2.6,FAILED,Search: careful scores far above the target,,1798509923
+S_correction_moves,801,1468,731,8.1,8.6,3000,0,14.43,8.1,69.2,31.1,5.6,2.9,14.27,8.4,69.4,32.2,5.3,2.7,UNDECIDED,Search: learn wrong scores by the last moves too,,1798510569
+S_history_pawns,821,1422,757,7.4,8.9,3000,0,14.26,8.7,69.8,32.8,5.5,2.9,14.7,7.9,69.2,30.1,5.8,3.1,UNDECIDED,Search: remember moves by pawn structure,,1798512616
+S_history_by_score,204,490,386,-59.1,14.7,1080,0,14.16,9.0,68.3,34.7,6.5,2.3,14.61,6.6,67.9,31.8,4.7,3.1,FAILED,Search: learn from what a move does to the score,,1798512834
+S_less_after_best,828,1439,733,11.0,8.7,3000,0,14.39,8.1,69.5,32.8,5.2,3.1,14.42,7.8,69.0,31.2,5.9,2.5,PASSED,Search: less depth once a good move is found,,1798513508
+S_null_cut,592,987,581,1.8,10.5,2160,0,14.39,7.9,68.7,33.0,5.0,2.7,14.18,8.1,69.5,32.6,5.1,3.2,FAILED,Search: pass only where a cutoff is expected,,1798513946
+S_lmr_captures,562,982,616,-8.7,10.8,2160,0,14.16,8.1,69.4,33.6,6.4,2.3,14.58,8.4,68.3,30.9,5.4,3.2,FAILED,Search: less depth for late captures,,1798515912
+S_history_by_table,538,1066,556,-2.9,9.9,2160,0,14.66,7.8,69.4,32.5,5.9,2.8,14.34,7.6,68.5,31.9,5.7,2.9,FAILED,Search: reward stored refutations,,1798516348
+S_fade,555,1002,603,-7.7,10.4,2160,0,14.52,7.8,67.9,32.9,6.6,3.1,13.98,8.6,68.8,33.8,4.7,3.4,FAILED,Evaluation: a lead fades without progress,,1798516979
+S_net_material,311,517,252,19.0,14.5,1080,0,14.51,7.3,68.0,32.6,5.1,3.3,14.33,7.8,66.3,30.4,8.0,4.0,PASSED,Evaluation: the network counts less in endgames,,1798516555

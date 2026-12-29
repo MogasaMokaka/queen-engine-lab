@@ -31,7 +31,8 @@ from bot.store import Store
 
 log = logging.getLogger("supervisor")
 NO_WINDOW = 0x08000000
-REPORT_LATE = 7 * 60  # seconds without an update of the pinned report
+REPORT_LATE = 7 * 60  # seconds without an update of the pinned report; it comes every 5 minutes
+DAY_LATE = 20 * 60  # by day it comes every 15 minutes
 SCREEN_ON = 120  # seconds after a power cut, so that Windows really wakes up
 
 
@@ -141,16 +142,17 @@ class LateReport:
         self.since = self.last_look = -1e9
 
     def late(self, store: Store, now: float) -> bool:
-        """The report comes every 5 minutes; after 7 something hangs. The clock starts again
-        after a restart, and after the laptop slept: nothing could be sent then."""
+        """Something hangs when the report is late. The clock starts again after a restart, and
+        after the laptop slept: nothing could be sent then."""
         slept, self.last_look = now - self.last_look > 60, now
         if slept:
             self.since = now
-        if not store.get("report_until") or now >= store.get("report_until"):
+        night = store.get("report_until")
+        if night and now >= night:
             self.since = now
             return False
-        shown = (store.get("report_shown") or {}).get("time", 0)
-        if now - max(shown, self.since) <= REPORT_LATE:
+        shown = (store.get("report_shown" if night else "day_shown") or {}).get("time", 0)
+        if now - max(shown, self.since) <= (REPORT_LATE if night else DAY_LATE):
             return False
         self.since = now
         return True
@@ -209,6 +211,7 @@ def swap_engine(store: Store) -> None:
     store.set("previous_version", store.get("version", first))
     store.set("version", {k: new.get(k) for k in ("file", "name", "gain", "title")})
     store.set("swapped_at", time.time())
+    store.set("fresh_start", time.time())  # its strength is found again, see rules.strength
     store.alert(f"swap:{time.time()}", f"🔄 New engine version is live: {new['title']}\n{new['why']}")
     log.info("Engine is now %s", new["file"])
 

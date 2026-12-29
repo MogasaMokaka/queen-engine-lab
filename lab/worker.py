@@ -144,6 +144,8 @@ class Worker:
             return None
         t = datetime.now(TZ)
         minute = t.hour * 60 + t.minute
+        if self.store.get("released") == str(t.date()):
+            return None  # one new version a night: the one that played the final match
         if not night or not RELEASE_AT <= minute < PLAY_FROM * 60:
             return None
         if minute < FALLBACK_AT and self.store.get("cloud_on") and not promote.final_played():
@@ -257,6 +259,7 @@ class Worker:
             if not why and self.check_heat():
                 why = "cooling down"
             if why:
+                self.heat = self.thermometer.read()  # for the reports; nothing of ours runs
                 self.halt(why)
                 if why in {"playing hours", "live game"} and not live_bot_busy(self.store):
                     self.set_power(self.store.get("live_power", power.OFF))

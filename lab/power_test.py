@@ -21,8 +21,8 @@ from datetime import datetime
 import chess
 import chess.engine
 
-from bot.power import normal_priority, use_cores
-from bot.settings import LIVE_CORES, PLAY_FROM, TZ
+from bot.power import normal_priority, one_thread_each
+from bot.settings import PLAY_FROM, TZ
 from bot.store import Store
 from lab import power, sprt
 from lab.heat import STOP, Thermometer
@@ -61,7 +61,7 @@ def hotter(results: dict, setting: str, threads: int) -> str:
 
 def measure(threads: int, thermometer: Thermometer) -> dict:
     """Thinks without a break, on many different positions."""
-    use_cores(LIVE_CORES[0], min(7, max(LIVE_CORES[1], threads)))  # as bot/launch.py does
+    one_thread_each()  # as bot/launch.py does
     fens, readings, nodes, spent = openings(200, 5, "varied.epd"), [], 0, 0.0
     begun = time.monotonic()
     with chess.engine.SimpleEngine.popen_uci(BASE, timeout=60) as engine:

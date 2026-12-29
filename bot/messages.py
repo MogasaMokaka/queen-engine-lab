@@ -129,7 +129,8 @@ def rating_change(rows: list[sqlite3.Row]) -> list[str]:
     if not latest:
         return ["Rating change: none (no rated games)"]
     return [
-        f"Rating {speed}: {rating} ({signed(change.get(speed, 0))})"
+        f"Rating {speed}: {rating - change.get(speed, 0)} at the start, {rating} now"
+        f" ({signed(change.get(speed, 0))})"
         for speed, rating in sorted(latest.items())
     ]
 

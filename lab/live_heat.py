@@ -16,8 +16,8 @@ import time
 import chess
 import chess.engine
 
-from bot.power import normal_priority, use_cores
-from bot.settings import LIVE, LIVE_CORES
+from bot.power import normal_priority, one_thread_each
+from bot.settings import LIVE
 from bot.store import Store
 from lab import promote
 from lab.heat import RESTED, STOP, TOO_WARM, Thermometer
@@ -60,7 +60,7 @@ def play(engine: chess.engine.SimpleEngine, over: threading.Event, dice: random.
 
 def measure(threads: int, minutes: float, thermometer: Thermometer) -> tuple[str, list[float]]:
     """Why it is too hot, or an empty string, and the readings."""
-    use_cores(LIVE_CORES[0], min(7, max(LIVE_CORES[1], threads)))  # as bot/launch.py does
+    one_thread_each()  # as bot/launch.py does
     state = promote.read()
     store = Store()
     program = state.get("program") or str(LIVE / store.get("engine"))

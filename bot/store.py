@@ -138,6 +138,14 @@ class Store:
         finished = "result IN ('win','loss','draw') AND ended_at >= ? AND ended_at < ?"
         return self.where(f"{kind} AND {finished} ORDER BY ended_at, id", (start, end))
 
+    def rating_before(self, when: float) -> int | None:
+        """Our Lichess rating after the last rated game that ended before this moment."""
+        rows = self.where(
+            "computer=0 AND rated=1 AND rating IS NOT NULL AND ended_at < ? ORDER BY ended_at DESC LIMIT 1",
+            (when,),
+        )
+        return rows[0]["rating"] if rows else None
+
     def bot_games_last_day(self) -> int:
         day_ago = (time.time() - 86_400,)
         return len(self.where("opponent_is_bot=1 AND computer=0 AND started_at > ?", day_ago))

@@ -15,9 +15,10 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import chess.pgn
 import requests
 
-from bot.settings import ROOT, TZ, USER_AGENT
+from bot.settings import GAMES, PLAY_FROM, ROOT, TZ, USER_AGENT
 from bot.store import Store
 
 log = logging.getLogger("github")
@@ -65,6 +66,17 @@ def for_laptop(options: list[str]) -> list[str]:
     return out
 
 
+def release_pending(now: datetime | None = None) -> bool:
+    """The final match is played, but its version is not live yet. A win that arrived now would
+    change the version, and the final match would no longer count for it."""
+    from lab import promote
+
+    t = now or datetime.now(TZ)
+    if t.hour >= PLAY_FROM or read("final.json").get("day") != str(t.date()):
+        return False
+    return bool(promote.read()["waiting"])  # also after a failed try: it may be tried again
+
+
 def take_over(store: Store) -> None:
     """New results of GitHub become results of the laptop."""
     from lab import promote
@@ -75,6 +87,8 @@ def take_over(store: Store) -> None:
     state = read("state.json")
     done = store.get("jobs_done", {})
     new = {n: x["time"] for n, x in state.get("done", {}).items() if n not in done}
+    if release_pending():  # wins wait a few minutes, for the version after this one
+        new = {n: when for n, when in new.items() if n not in state.get("passed", {})}
     table = CLOUD / "results" / "matches.csv"
     rows = {}
     if table.exists():
@@ -198,14 +212,65 @@ def describe(count: int) -> dict:
     }
 
 
+def without_folders(options: dict) -> dict:
+    """The places of files on this laptop mean nothing elsewhere, and are nobody's business."""
+    out = dict(options)
+    if "Network File" in out:
+        out["Network File"] = Path(out["Network File"]).name
+    if "Syzygy Path" in out:
+        out["Syzygy Path"] = "tables"
+    return out
+
+
+def live_changes() -> list[str]:
+    from lab import promote
+
+    state = promote.read()
+    waits = {w["name"] for w in state["waiting"]}
+    return [h["name"] for h in state["history"] if h["name"] not in waits]
+
+
+def lost_on_lichess(store: Store) -> str:
+    """The lost and drawn games of the live version, for the next network. Only the moves: no
+    names. A is us."""
+    out, start = [], store.get("fresh_start", 0)
+    for r in store.counted(start) + store.counted(start, computer=True):
+        file = next(iter(GAMES.glob(f"*{r['id']}.pgn")), None)
+        if r["result"] == "win" or r["version"] != store.version() or not file:
+            continue
+        with file.open(encoding="utf-8", errors="replace") as f:
+            game = chess.pgn.read_game(f)
+        clean = chess.pgn.Game.from_board(game.end().board())
+        clean.headers.clear()
+        us = r["colour"] == "white"
+        names = {"White": "A" if us else "B", "Black": "B" if us else "A"}
+        clean.headers.update({"Event": "Lichess", **names, "Result": game.headers["Result"]})
+        out.append(str(clean))
+    return "\n\n".join(out) + "\n" if out else ""
+
+
+def share_lost_games(store: Store) -> bool:
+    path, new = CLOUD / "input" / "lichess.pgn", lost_on_lichess(store)
+    if not new or not path.parent.exists() or path.exists() and path.read_text(encoding="utf-8") == new:
+        return True
+    path.write_text(new, encoding="utf-8", newline="\n")
+    git("add", "cloud/input/lichess.pgn")
+    return (
+        git("commit", "-qm", "Lost games to learn from")
+        and git("pull", "-q", "--rebase")
+        and git("push", "-q")
+    )
+
+
 def say_what_we_play(store: Store) -> bool:
-    """Tells GitHub how many threads the laptop can cool and what the live version uses."""
+    """Tells GitHub how many threads the laptop can cool and what the live version is."""
     path = CLOUD / "laptop.json"
     before = read("laptop.json")
     after = {
         **before,
         "threads": store.get("live_threads", store.get("cool_threads", 1)),
-        "live_options": store.get("engine_options") or {},
+        "live_options": without_folders(store.get("engine_options") or {}),
+        "live_changes": live_changes(),
     }
     if after == before or not path.parent.exists():
         return True
@@ -232,7 +297,7 @@ class GitHub:
     """A thread of its own: a slow connection never delays a Telegram message."""
 
     def __init__(self) -> None:
-        self.next_pull = self.next_question = 0.0
+        self.next_pull = self.next_question = self.next_share = 0.0
         self.count, self.page = 0, None
         self.woken = 0.0
 
@@ -243,6 +308,9 @@ class GitHub:
             if git("pull", "-q", "--rebase"):
                 take_over(store)
                 say_what_we_play(store)
+            if now >= self.next_share:
+                self.next_share = now + 1800
+                share_lost_games(store)
         if now >= self.next_question:
             self.next_question = now + ASK_EVERY
             if answer := machines():

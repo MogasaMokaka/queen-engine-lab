@@ -24,6 +24,7 @@ AGAIN = 60  # after an update that failed
 STABLE = 10 * 60  # a program that has run this long is fine again
 LOOK = 30  # seconds between looks for trouble
 STUCK = 20 * 60
+PLANNED = 15  # seconds between a restart on purpose and its line in the log
 PGN = progress.RESULTS.parent / "pgn"
 SAVED = {".pgn", ".kept", ".partial"}
 HEADER = re.compile(r'^\[(White|Result|FEN) "([^"]*)"\]', re.M)
@@ -292,8 +293,9 @@ def shortened(lines: list[str], most: int = 3900) -> str:
     return "\n".join(lines)
 
 
-def crashes(since: float) -> list[tuple[str, str]]:
-    """Programs of ours that ended with an error, from the logs."""
+def crashes(since: float, planned: tuple[float, ...] = ()) -> list[tuple[str, str]]:
+    """Programs of ours that ended with an error, from the logs. A restart on purpose, noted
+    under "planned_restarts" just before, looks the same there but is none."""
     out = []
     for name in ("lab", "supervisor"):
         path = LOGS / f"{name}.log"
@@ -303,7 +305,8 @@ def crashes(since: float) -> list[tuple[str, str]]:
             f.seek(max(0, f.seek(0, 2) - 20_000))
             tail = f.read().decode("utf-8", errors="replace")
         for stamp, what, code in ENDED.findall(tail):
-            if code != "0" and datetime.fromisoformat(stamp).timestamp() >= since:
+            at = datetime.fromisoformat(stamp).timestamp()
+            if code != "0" and at >= since and not any(-1 <= at - t <= PLANNED for t in planned):
                 out.append((f"{stamp} {what}", what))
     return out
 
@@ -385,7 +388,7 @@ class NightReport:
         for r in progress.results(self.store.get("train_from") or now, now + 1):
             if r.get("verdict") == "PASSED":
                 self.store.alert(f"proven:{r['match']}", f"✅ Proven gain\n{progress.result_line(r)[2:]}")
-        for key, what in crashes(start):
+        for key, what in crashes(start, tuple(self.store.get("planned_restarts") or ())):
             self.store.alert(
                 f"stopped:{key}", f"⚠️ {what} stopped with an error. It is tried again by itself."
             )

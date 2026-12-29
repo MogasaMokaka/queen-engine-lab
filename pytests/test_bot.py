@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from bot import matching, messages, rules, telegram
+from bot import messages, rules, telegram
 from bot.lichess import describe
 from bot.settings import TZ, read_env, save_env
 from bot.store import Store, local_day
@@ -180,7 +180,7 @@ def test_summaries_on_time_late_and_never_twice(store):
         "🌙 Daily summary, 30 Dec 2026",
     ]
     assert "Humans: 1 game" in texts[0] and "Best win: Ann (human, 2000)" in texts[0]
-    assert "Bots: 1 game (1 won" in texts[1] and "Rating blitz: 1912 (+6)" in texts[1]
+    assert "Bots: 1 game (1 won" in texts[1] and "Rating blitz: 1906 at the start, 1912 now (+6)" in texts[1]
     assert "🏆 All time\nGames: 2" in texts[1]
     n.summaries(datetime(2027, 1, 3, 21, 0, tzinfo=TZ))  # Sunday
     weekly = [p["text"] for _, p in tg.outbox if p["text"].startswith("📅")]
@@ -321,18 +321,6 @@ def test_computer_games_are_shown_apart(store):
     assert "Computer" not in messages.today(store, date(2026, 12, 29))
 
 
-def test_computer_level_follows_results():
-    def games(*results):
-        return [{"computer": level, "result": r} for level, r in results]
-
-    assert rules.computer_level([]) == 6
-    assert rules.computer_level(games((6, "win"))) == 7
-    assert rules.computer_level(games((6, "win"), (7, "loss"))) == 6
-    assert rules.computer_level(games((7, "draw"))) == 7
-    assert rules.computer_level(games((8, "win"))) == 8
-    assert rules.computer_level(games((1, "loss"))) == 1
-
-
 def test_when_the_computer_steps_in():
     assert not rules.time_for_computer(59, 0)
     assert rules.time_for_computer(60, 0)
@@ -360,10 +348,11 @@ def test_a_paused_bot_still_changes_its_engine():
     assert rules.blocked_because(True, (False, 100), False) == "paused"
 
 
-def test_opponents_follow_our_results_not_the_starting_rating():
-    ours = rules.strength([])
-    assert (ours - matching.RANGE, ours + matching.RANGE) == (1800, 2300)
-    assert rules.strength([result(1, 2050)] * 5) > 2150 > 1950 > rules.strength([result(0, 2050)] * 5)
+def test_opponents_start_near_our_rating_and_rise_quickly():
+    assert rules.strength([], 2261) == 2261 and rules.strength([]) == 2050
+    five = rules.strength([result(1, 2261 + 60 * n) for n in range(5)], 2261)
+    assert five > 2550  # five wins: much stronger opponents at once
+    assert rules.strength([result(0, 2050)] * 5) < 1850
     assert rules.strength([result(0, None)] * 5) == 2050  # unrated opponents say nothing
 
 
@@ -375,4 +364,4 @@ def test_strength_settles_where_we_score_half():
         won = dice.random() < 1 / (1 + 10 ** ((opponent - 2320) / 400))
         played.append(result(int(won), opponent))
     ends = [rules.strength(played[:n]) for n in range(150, 300)]
-    assert abs(sum(ends) / len(ends) - 2320) < 60
+    assert abs(sum(ends) / len(ends) - 2320) < 90

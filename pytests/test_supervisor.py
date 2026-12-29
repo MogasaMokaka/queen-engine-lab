@@ -119,8 +119,10 @@ def test_a_late_report_is_restarted(tmp_path):
     assert found == [450, 900]  # after 7 minutes, and not again at once
     assert not late.late(store, now + 9000)  # the laptop slept: give it time
     assert not late.late(store, now + 9030)
-    store.set("report_until", None)  # by day there is no report
-    assert not any(late.late(store, now + 9030 + t) for t in range(0, 1200, 30))
+    store.set("report_until", None)  # by day it comes every 15 minutes
+    store.set("day_shown", {"time": now + 9030})
+    found = [t for t in range(0, 1500, 30) if late.late(store, now + 9030 + t)]
+    assert found == [1230]
     store.close()
 
 

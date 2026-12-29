@@ -56,7 +56,13 @@ def line(w: dict) -> str:
     return f"{w['title']}: {w['elo']:+.0f} ± {w['margin']:.0f} Elo in {w['games']} games{kind}"
 
 
-def message(waiting: list[dict], check: dict | None) -> str:
+def more_threads(name: str, threads: int) -> bool:
+    return name.startswith("T_threads_") and int(name.removeprefix("T_threads_")) > threads
+
+
+def message(waiting: list[dict], check: dict | None, threads: int = 99) -> str:
+    """Thread tests with more threads than go live are left out."""
+    waiting = [w for w in waiting if not more_threads(w["name"], threads)]
     lines = []
     if any("king" in w["title"].lower() for w in waiting):
         wrong = biggest()
@@ -304,10 +310,11 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
                 "name": str(number),
                 "gain": version["gain"] + round(row["elo"] if row else 0),
                 "title": f"version {number}",
-                "why": message(state["waiting"], row),
+                "why": message(state["waiting"], row, int(state["live_options"].get("Threads", 1))),
                 "options": own_copy(state["live_options"]),
             },
         )
+        store.set("released", str(datetime.now(TZ).date()))
         store.set("restart_client", True)
         found = github.read("rating.json")
         if found.get("day") == str(datetime.now(TZ).date()):

@@ -171,6 +171,20 @@ def network_round(n: int) -> list[Job]:
     ]
 
 
+def learning_round(n: int) -> list[Job]:
+    """A network round that also learns from our lost games, see lab/hard.py."""
+    title, more = f"Our own network, round {n}", ["--round", str(n)]
+    find = Job(f"hard_{n}", f"{title}: learning from lost games", "lab.hard", ["hard", *more])
+    check = Job(f"learned_{n}", f"{title}: did it learn from them?", "lab.hard", ["learned", *more])
+    data, *between, match = network_round(n)
+    return [find, data, *between, check, match]
+
+
+def full_strength(version: str) -> Job:
+    title = f"Version {version} against full-strength Stockfish"
+    return Job(f"F_stockfish_{version}", title, "lab.full", ["full", version], 100)
+
+
 def wide_network(n: int) -> list[Job]:
     """The same positions, a network twice as wide: slower, but does it see more?"""
     title = f"Our own network, round {n}, twice as wide"
@@ -245,6 +259,9 @@ JOBS: list[Job] = [
     *wide_network(4),
     *network_round(5),
     *network_round(6),
+    # The owner, 29 December: full-strength Stockfish, then learn from the lost games.
+    full_strength("3"),
+    *learning_round(7),
     *searching(),
     *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
@@ -255,6 +272,6 @@ JOBS: list[Job] = [
     switch("NO_GOING_BACK", "Endgame: no repeating when ahead", *ENDINGS),
     switch("HASH_FIFTY", "Endgame: respect the 50-move limit", *ENDINGS),
     # 6. More of the network, and every week again how strong we are.
-    *[job for n in range(7, ROUNDS + 1) for job in network_round(n)],
+    *[job for n in range(8, ROUNDS + 1) for job in learning_round(n)],
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
 ]

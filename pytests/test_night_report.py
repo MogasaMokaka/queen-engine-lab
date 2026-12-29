@@ -149,6 +149,14 @@ def test_silence_and_crashes(world):
     assert alerts(store) == ["stuck", "stopped"]
 
 
+def test_a_restart_on_purpose_is_no_error(world):
+    tmp = world[4]
+    (tmp / "supervisor.log").write_text("2030-01-01 10:00:05,1 WARNING supervisor: lab ended with code 1\n")
+    at = nr.datetime(2030, 1, 1, 10, 0, 0).timestamp()
+    assert len(nr.crashes(at - 60)) == 1 and nr.crashes(at - 60, (at,)) == []
+    assert len(nr.crashes(at - 60, (at - 60,))) == 1  # that one was something else
+
+
 def test_the_morning_report_counts_an_early_night(world):
     from bot.store import local_day
 

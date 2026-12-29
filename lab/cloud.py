@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from bot.settings import TZ
-from lab import jobs, promote, rating, sprt
+from lab import full, hard, jobs, promote, rating, sprt
 from lab.match import (
     CHUNK,
     RESULTS,
@@ -48,6 +48,7 @@ RATING = CLOUD / "rating.json"
 OUT = ROOT / "out"
 MACHINES = 18  # GitHub allows 20 jobs at once on a free account
 AT_ONCE = 3  # games side by side on one machine, which has 4 threads
+LONG = {"lab.nn", "lab.hard", "lab.full"}  # may take more than half an hour
 EACH = 2  # chunks one after the other in one run
 CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with the laptop
 FINAL_FROM, FINAL_UNTIL = 6 * 60 + 15, 7 * 60 + 40  # minutes after midnight, laptop time
@@ -148,12 +149,32 @@ def sprt_setup(job: jobs.Job) -> dict | None:
     }
 
 
+def for_github(options: dict) -> dict:
+    """The laptop's note names the network and the tables; their places here are others."""
+    out = dict(options)
+    if "Network File" in out:
+        out["Network File"] = (RESULTS / "network" / Path(out["Network File"]).name).as_posix()
+    if "Syzygy Path" in out:
+        out["Syzygy Path"] = jobs.TABLES
+    return out
+
+
+def live_options() -> dict:
+    return for_github(read(LAPTOP).get("live_options", {}))
+
+
+def waiting() -> list[str]:
+    """Proven changes that are not live yet. The laptop knows what is live."""
+    live = set(read(LAPTOP).get("live_changes", []))
+    return [w["name"] for w in promote.read()["waiting"] if w["name"] not in live]
+
+
 def final_setup() -> dict:
     """Everything proven together against the live version, as the laptop would play it."""
     from lab import checkup
 
     laptop, state = read(LAPTOP), promote.read()
-    new, old = dict(state["live_options"]), laptop.get("live_options", {})
+    new, old = dict(state["live_options"]), live_options()
     if "Threads" in new:  # never more than the laptop can cool
         new["Threads"] = min(new["Threads"], laptop.get("threads", 1))
     plain = ["QueenStyle=0", "OwnBook=false"]
@@ -171,14 +192,13 @@ def final_setup() -> dict:
         "source": checkup.source_id(),
         "network": checkup.network_id(new),
         "options": new,
-        "waiting": [w["name"] for w in state["waiting"]],
+        "waiting": waiting(),
     }
 
 
 def final_due(state: dict) -> bool:
-    waiting = [w["name"] for w in promote.read()["waiting"]]
     before = read(FINAL)
-    if not waiting or before.get("day") == today():
+    if not waiting() or before.get("day") == today():
         return False
     return FINAL_FROM <= minute_now() < FINAL_UNTIL
 
@@ -234,10 +254,10 @@ def next_plan(state: dict) -> dict | None:
         return rating_plan()
     # The final match must be on time: until then no network steps, and no tests that need one.
     late = NO_LONG_JOBS <= minute_now() < FINAL_UNTIL
-    missing = {j.name for j in pending(state) if j.module == "lab.nn"}
+    missing = {j.name for j in pending(state) if j.module in LONG}
     for job in pending(state):
         kind = kind_of(job)
-        if late and (job.module == "lab.nn" or training_for(job.name) in missing):
+        if late and (job.module in LONG or training_for(job.name) in missing):
             continue
         plan = {"kind": kind, "name": job.name, "title": job.title, "args": job.args}
         if kind == "sprt":
@@ -245,8 +265,20 @@ def next_plan(state: dict) -> dict | None:
             if setup is None:
                 return {**plan, "kind": "nothing"}
             plan |= setup
+        if kind == "full":
+            plan |= full_setup()
         return plan
     return None
+
+
+def full_setup() -> dict:
+    ours = [f"{k}={v}" for k, v in live_options().items() if k not in {"Threads", "Hash"}]
+    same = [f"Threads={full.THREADS}", f"Hash={full.HASH}"]
+    return {
+        "a": ["QueenStyle=0", "OwnBook=false", *ours, *same],
+        "b": [*same, "SyzygyPath=" + ":".join(jobs.TABLES.split(";"))],
+        "tc": full.CLOCK,
+    }
 
 
 def parts_for(plan: dict) -> dict:
@@ -266,6 +298,7 @@ def parts_for(plan: dict) -> dict:
         "tune": 1,
         "train": 1,
         "nothing": 1,
+        "learned": 1,
     }.get(kind, MACHINES)
     return {"machines": machines}
 
@@ -294,7 +327,7 @@ def plan_step() -> None:
 
 def network_number(plan: dict) -> int:
     """For network training: the round. 0 for everything else."""
-    return int(plan["args"][-1]) if plan["kind"] in {"data", "train"} else 0
+    return int(plan["args"][-1]) if plan["kind"] in {"data", "train", "hard", "learned"} else 0
 
 
 # --- one machine
@@ -325,7 +358,7 @@ def play_weekly(plan: dict, part: int) -> None:
 
     middle = weekly.last_rating(plan["args"][0])
     level = weekly.levels(middle)[part // 2]
-    options = [f"{k}={v}" for k, v in read(LAPTOP).get("live_options", {}).items()]
+    options = [f"{k}={v}" for k, v in live_options().items()]
     options = [x for x in options if not x.startswith(("Threads=", "Hash="))]
     us = engine_args("A", frozen(TOOLS / "builds" / "base-5.exe"), ["Hash=64", *sprt.PLAIN[1:], *options])
     strength = ["Hash=64", "UCI_LimitStrength=true", f"UCI_Elo={level}"]
@@ -340,6 +373,29 @@ def play_weekly(plan: dict, part: int) -> None:
 
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(play, range(2)))
+
+
+def play_full(plan: dict, part: int) -> None:
+    """One game at a time: each side uses all four threads of the machine."""
+    us = engine_args("A", frozen(TOOLS / "builds" / "base-5.exe"), plan["a"])
+    them = engine_args("B", tool("stockfish/**/stockfish*.exe"), plan["b"])
+    for i, fen in enumerate(openings(full.GAMES // 2, 300, "varied.epd")):
+        if i % plan["machines"] == part:
+            play_chunk(OUT / f"chunk_{i:04}.pgn", [fen], [*us, *them], plan["tc"])
+
+
+def lost_games() -> list:
+    """Every game against full-strength Stockfish and the lost and drawn ones on Lichess."""
+    folder = ROOT / "lost-games"
+    files = [f for z in (CLOUD / "games").glob("F_stockfish_*.zip") for f in unpack(z, folder)]
+    lichess = CLOUD / "input" / "lichess.pgn"
+    return list(read_games([*sorted(files), *([lichess] if lichess.exists() else [])]))
+
+
+def unpack(z: Path, folder: Path) -> list[Path]:
+    with zipfile.ZipFile(z) as f:
+        f.extractall(folder / z.stem)
+        return [folder / z.stem / n for n in f.namelist()]
 
 
 def study_part(part: int, machines: int) -> None:
@@ -465,6 +521,12 @@ def play_step(plan: dict, part: int) -> None:
         play_weekly(plan, part)
     elif kind == "rating":
         play_rating(plan, part)
+    elif kind == "full":
+        play_full(plan, part)
+    elif kind == "hard":
+        hard.work(network_number(plan), part, plan["machines"], lost_games(), OUT)
+    elif kind == "learned":
+        hard.learned(network_number(plan), OUT)
     elif kind == "study":
         study_part(part, plan["machines"])
     elif kind == "labels":
@@ -583,6 +645,14 @@ def combine_other(plan: dict, new: list[Path], state: dict) -> None:
     elif kind == "tune":
         for f in new:
             shutil.copy(f, king.HOME / f.name)
+    elif kind == "full":
+        store_games(plan["name"], new)
+        print(full.judge(plan["args"][1], new))
+    elif kind == "hard":
+        print(hard.combine(network_number(plan), new))
+    elif kind == "learned":
+        for f in new:
+            shutil.copy(f, hard.HOME / f.name)
     elif kind == "train":
         home = RESULTS / "network"
         home.mkdir(parents=True, exist_ok=True)

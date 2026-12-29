@@ -154,7 +154,9 @@ fn uneven(dice: &mut Dice) -> Option<Board> {
 
 /// Where a game begins, the keys of the moves before, and how uneven it may be.
 fn start(dice: &mut Dice, starts: &[Board]) -> Option<(Board, Vec<u64>, i32)> {
-    let (b, limit) = match dice.below(20) {
+    // ONLY_STARTS: every game begins at or near a position of the file, see lab/hard.py.
+    let only = !starts.is_empty() && std::env::var_os("ONLY_STARTS").is_some();
+    let (b, limit) = match if only { 0 } else { dice.below(20) } {
         0..5 if !starts.is_empty() => {
             let mut b = starts[dice.below(starts.len())].clone();
             for _ in 0..dice.below(3) {

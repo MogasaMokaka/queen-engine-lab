@@ -48,7 +48,7 @@ def test_morning_message_once_a_day(tmp_path):
     n.morning(eight)
     assert len(tg.outbox) == 1
     text = tg.outbox[0][1]["text"]
-    assert "B_style25" in text and "old" not in text
+    assert "• B_style25" in text and "• old" not in text
     assert "Tuning (40 of 400 games)" in text and "about 2 h" in text
     store.close()
 

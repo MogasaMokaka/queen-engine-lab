@@ -285,8 +285,9 @@ def report(done: list[dict]) -> dict:
 
 def biggest() -> str:
     """The largest group of mistakes in plain words, for messages."""
-    path = HOME / "report.json"
-    if not path.exists():
+    there = ROOT.parent / "queen-engine-lab" / "cloud" / "results" / "king_defence"  # studied on GitHub
+    path = next((p for p in (HOME / "report.json", there / "report.json") if p.exists()), None)
+    if path is None:
         return ""
     groups = json.loads(path.read_text(encoding="utf-8"))["groups"]
     return GROUPS[max(groups, key=groups.get)] if groups else ""

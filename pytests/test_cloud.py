@@ -226,6 +226,37 @@ def test_results_come_to_the_laptop_once(there, monkeypatch):
     s.close()
 
 
+def test_a_new_win_waits_until_the_version_of_the_final_match_is_live(there, monkeypatch):
+    from lab import match
+
+    monkeypatch.setattr(github, "CLOUD", cloud.CLOUD)
+    monkeypatch.setattr(match, "RESULTS", there)
+    monkeypatch.setattr(match, "frozen", lambda p: p)
+    (cloud.CLOUD / "results").mkdir()
+    lines = ["match,title,elo,margin,games,verdict"]
+    lines += [f"{name},X,10,5,3000,PASSED" for name in ("S_first", "S_second")]
+    (cloud.CLOUD / "results" / "matches.csv").write_text("\n".join(lines) + "\n")
+    s, how = Store(there / "s.db"), {"new": ["P X=1"], "live": None}
+
+    def arrive(*names: str) -> list[str]:
+        state = {"done": {n: {"time": 5} for n in names}, "passed": {n: how for n in names}}
+        cloud.STATE.write_text(json.dumps(state))
+        github.take_over(s)
+        return [w["name"] for w in promote.read()["waiting"]]
+
+    assert arrive("S_first") == ["S_first"]
+    today = datetime.now(TZ)
+    cloud.FINAL.write_text(json.dumps({"day": str(today.date()), "elo": 50}))
+    assert github.release_pending(today.replace(hour=6)) and not github.release_pending(today.replace(hour=8))
+    real = github.release_pending
+    monkeypatch.setattr(github, "release_pending", lambda: real(today.replace(hour=6)))
+    assert arrive("S_first", "S_second") == ["S_first"]
+    state = promote.read() | {"waiting": []}  # the version is live
+    promote.FILE.write_text(json.dumps(state))
+    assert arrive("S_first", "S_second") == ["S_second"]
+    s.close()
+
+
 def test_long_training_never_delays_the_final_match(there, monkeypatch):
     others = {j.name: {} for j in cloud.queue() if not j.name.startswith("nn_")}
     assert cloud.next_plan(READY | {"done": others})["kind"] == "data"
@@ -244,3 +275,86 @@ def test_each_network_test_waits_for_its_own_training():
         if name.startswith("N_"):
             assert names.index(cloud.training_for(name)) < names.index(name)
     assert cloud.training_for("N_wide_4") == "nn_train_wide_4"
+
+
+def test_the_build_finds_the_newest_network_beside_other_files(tmp_path, monkeypatch):
+    from lab import build
+
+    monkeypatch.setattr(build, "ROOT", tmp_path / "queen-engine")
+    folder = tmp_path / "queen-engine-lab" / "cloud" / "results" / "network"
+    folder.mkdir(parents=True)
+    for name in ("network-2.nn", "network-10.nn", "network-wide-4.nn", "worst-2.txt.gz"):
+        (folder / name).touch()
+    assert build.newest_network() == [str(folder / "network-10.nn")]
+
+
+def test_the_release_message_leaves_out_threads_that_do_not_go_live():
+    row = {"part": "", "elo": 50, "margin": 9, "games": 100}
+    waiting = [row | {"name": f"T_threads_{n}", "title": f"{n} threads"} for n in (2, 4, 6)]
+    text = promote.message(waiting, None, 4)
+    assert "4 threads" in text and "6 threads" not in text
+
+
+def test_github_knows_what_is_live(there, monkeypatch):
+    note = {"title": "x", "elo": 9, "margin": 3, "games": 900, "part": "", "time": 1}
+    names = [note | {"name": n} for n in ("N_network_6", "S_new")]
+    state = {"options": {}, "live_options": {"Threads": 4, "P NEW": 1}, "waiting": names, "history": names}
+    promote.FILE.write_text(json.dumps(state))
+    live = {"Threads": 4, "Network File": "C:/some/where/network-6.nn", "Syzygy Path": "C:/x/wdl;C:/x/dtz"}
+    clean = github.without_folders(live)
+    assert "C:" not in json.dumps(clean)
+    laptop = {"threads": 4, "live_options": clean, "live_changes": ["N_network_6"]}
+    cloud.LAPTOP.write_text(json.dumps(laptop))
+    monkeypatch.setattr("lab.checkup.network_id", lambda _: "")
+    setup = cloud.final_setup()
+    assert setup["waiting"] == ["S_new"]
+    there_net = (cloud.RESULTS / "network" / "network-6.nn").as_posix()
+    assert f"Network File={there_net}" in setup["b"] and f"Syzygy Path={jobs.TABLES}" in setup["b"]
+    monkeypatch.setattr(cloud, "minute_now", lambda: cloud.FINAL_FROM)
+    assert cloud.final_due({})
+    cloud.LAPTOP.write_text(json.dumps(laptop | {"live_changes": ["N_network_6", "S_new"]}))
+    assert not cloud.final_due({})  # everything proven is live already
+
+
+def test_full_strength_is_fair(there):
+    cloud.LAPTOP.write_text(json.dumps({"live_options": {"Threads": 4, "Syzygy Path": "tables", "P X": 1}}))
+    plan = plan_for("F_stockfish_3")
+    assert plan["machines"] == 18 and plan["tc"] == "60+0.6"
+    for side in (plan["a"], plan["b"]):
+        assert {"Threads=4", "Hash=128"} <= set(side) and any(x.startswith("Syzygy") for x in side)
+    assert not any("Limit" in x or "Elo" in x for x in plan["b"])
+
+
+def test_kept_games_are_never_trained_on(tmp_path, monkeypatch):
+    import chess
+    import chess.pgn
+
+    from lab import hard
+
+    games = []
+    for first in list(chess.Board().legal_moves):
+        g = chess.pgn.Game()
+        g.add_variation(first)
+        games.append(g)
+    kept = [hard.aside(g) for g in games]
+    assert 0 < sum(kept) < len(games) / 2 and kept == [hard.aside(g) for g in games]
+    monkeypatch.setattr(hard, "HOME", tmp_path)
+    (tmp_path / "seeds_00.txt").write_text("a\nb\n")
+    (tmp_path / "aside_00.txt").write_text("c|10\n")
+    (tmp_path / "x.bin").touch()
+    assert hard.combine(7, sorted(tmp_path.iterdir())).startswith("2 badly judged")
+    assert hard.seeds(7) == ["a", "b"] and hard.seeds(8) == []
+
+
+def test_lost_lichess_games_carry_no_names(tmp_path, monkeypatch):
+    s = Store(tmp_path / "s.db")
+    s.set("version", {"name": "3"})
+    monkeypatch.setattr(github, "GAMES", tmp_path)
+    s.add_game("abc", "SomeBot", opponent_is_bot=1)
+    s.update_game("abc", result="loss", ended_at=5, colour="black", version="3")
+    (tmp_path / "SomeBot vs me - abc.pgn").write_text(
+        '[White "SomeBot"]\n[Black "me"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n'
+    )
+    text = github.lost_on_lichess(s)
+    assert "SomeBot" not in text and '[Black "A"]' in text and "e4 e5" in text
+    s.close()

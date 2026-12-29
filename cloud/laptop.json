@@ -8,7 +8,7 @@
  "threads": 4,
  "live_options": {
   "Threads": 4,
-  "Syzygy Path": "C:/Users/mokaka/queen-tools/syzygy/wdl;C:/Users/mokaka/queen-tools/syzygy/dtz",
+  "Syzygy Path": "tables",
   "P KING_THREATS": 90,
   "P KING_CENTRE": 51,
   "P KING_DANGER": 90,
@@ -27,11 +27,29 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "C:/Users/mokaka/queen-tools/live/network-6.nn",
+  "Network File": "network-6.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
   "P LMR_TAKE": 1,
   "P LESS_AFTER_BEST": 1
- }
+ },
+ "live_changes": [
+  "T_threads_2",
+  "T_threads_4",
+  "T_threads_6",
+  "Y_tables",
+  "K_king_tuned",
+  "N_network_1",
+  "S_singular",
+  "S_correction",
+  "N_network_2",
+  "N_network_3",
+  "N_network_4",
+  "N_network_5",
+  "N_network_6",
+  "S_history_pruning",
+  "S_lmr_take",
+  "S_less_after_best"
+ ]
 }

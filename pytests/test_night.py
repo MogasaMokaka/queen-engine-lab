@@ -39,6 +39,10 @@ def test_proven_changes_go_live_before_eight(night):
         assert w.release_due(False) is None
     clock[0] = datetime(2026, 12, 29, 7, 30, tzinfo=TZ)
     assert w.release_due(False) is None and w.release_due(True)
+    w.store.set("released", "2026-12-29")  # only one new version a night
+    assert w.release_due(True) is None
+    w.store.set("released", "2026-12-28")
+    assert w.release_due(True)
     state["held"] = "Not live"
     assert w.release_due(True) is None
     state.update(held="", waiting=[])

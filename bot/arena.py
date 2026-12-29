@@ -17,8 +17,10 @@ from datetime import datetime
 
 import requests
 
+from bot.messages import opponent
+from bot.power import battery
 from bot.settings import LICHESS, NEVER, PLAY_FROM, PLAY_UNTIL, TEAM, TZ
-from bot.store import Store
+from bot.store import Store, best_win
 
 log = logging.getLogger("queen-arena")
 QUIET = 5 * 60  # seconds before the start: from now on no other games
@@ -104,12 +106,32 @@ def clock_time(t: float) -> str:
     return f"{datetime.fromtimestamp(t, TZ):%H:%M}"
 
 
-def reminder(event: dict, now: float) -> str:
+def health(store: Store, now: float) -> list[str]:
+    """What could spoil the tournament, looked at half an hour before."""
+    lab, beat = store.get("lab", {}), store.get("heartbeat", {})
+    (unplugged, percent), heat = battery(), lab.get("temperature")
+    warm = heat is not None and now - lab.get("time", 0) < 180
+    used, connected = store.bot_games_last_day(), now - beat.get("time", 0) < 90
+    fine = {True: "✅", False: "⚠️"}
+    return [
+        f"{fine[connected]} Internet: {'connected' if connected else 'NOT connected to Lichess'}",
+        f"{fine[not unplugged]} Charger: {'NOT plugged in' if unplugged else 'plugged in'}, {percent}%",
+        f"{fine[warm and heat <= 85]} Temperature: {f'{heat:.0f} °C' if warm else 'not known'}",
+        f"{fine[used + most_games_left(store, now) <= 100]} Bot games in 24 hours: {used} of 100",
+    ]
+
+
+def most_games_left(store: Store, now: float) -> int:
+    return min((most_games(e) for e in planned(store) if e["end"] > now), default=0)
+
+
+def reminder(event: dict, now: float, checks: list[str] | None = None) -> str:
     return "\n".join(
         [
             f"⏰ Tournament in {max(1, round((event['start'] - now) / 60))} minutes",
             f"🏆 {event['name']}",
             f"{clock_time(event['start'])} to {clock_time(event['end'])}. I have joined.",
+            *(checks or []),
             "",
             f"👀 {link(event)}",
         ]
@@ -151,7 +173,14 @@ def final_text(store: Store, event: dict, place: dict | None) -> str:
         lines += [f"Final place: {place['rank']} of {place['players']}", f"Points: {place['score']}"]
     else:
         lines.append("I am not in the final table, because I did not play.")
-    return "\n".join([*lines, results(store, event), "", f"🔗 {link(event)}"])
+    rows = store.where("arena=? ORDER BY ended_at", (event["id"],))
+    lines.append(results(store, event))
+    if best := best_win(rows):
+        lines += ["", f"🥇 Best win: {opponent(best)}", f"{LICHESS}/{best['id']}"]
+    if lost := [r for r in rows if r["result"] == "loss"]:
+        lines += ["", "❌ Lost:", *[f"• {opponent(r)}: {LICHESS}/{r['id']}" for r in lost]]
+        lines.append("Why they were lost follows in a message of its own.")
+    return "\n".join([*lines, "", f"🔗 {link(event)}"])
 
 
 class Arena:
@@ -220,7 +249,7 @@ class Arena:
         for event in planned(self.store):
             if event["start"] - REMIND <= now < event["start"] and not event.get("reminded"):
                 self.change(event, reminded=True)
-                self.store.alert(f"arena:{event['id']}:soon", reminder(event, now))
+                self.store.alert(f"arena:{event['id']}:soon", reminder(event, now, health(self.store, now)))
         if event := running(self.store, now):
             self.play(event, now)
         for event in planned(self.store):

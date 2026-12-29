@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 import requests
 
 from bot import arena, github, messages, progress, schedule
+from bot.day_report import DayReport
 from bot.lichess import BadToken, Lichess, describe
 from bot.night_report import NightReport
 from bot.settings import (
@@ -145,6 +146,7 @@ class Notifier:
         self.next_catch_up = 0.0
         self.look_again: dict[str, float] = {}
         self.night_report = NightReport(store, tg, titles)
+        self.day_report = DayReport(store, tg)
 
     def refresh(self, row, require_end: bool = False) -> None:
         """Copy the official facts about one game into the database."""
@@ -304,6 +306,7 @@ class Notifier:
         self.finish_games()
         schedule.announce(self.store, bool(self.store.get("heartbeat", {}).get("games")))
         self.night_report.tick()
+        self.day_report.tick()
         self.send_alerts()
         self.morning()
         self.summaries()

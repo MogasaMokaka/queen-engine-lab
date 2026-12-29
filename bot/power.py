@@ -110,6 +110,14 @@ def use_cores(first: int, last: int) -> None:
     kernel.SetProcessAffinityMask(wintypes.HANDLE(kernel.GetCurrentProcess()), ctypes.c_size_t(mask))
 
 
+def one_thread_each() -> None:
+    """Keep this process, and all it starts, on the first thread of each of the eight cores. Two
+    search threads then never share one core, which would cost each of them much of its speed."""
+    kernel = ctypes.windll.kernel32
+    kernel.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel.SetProcessAffinityMask(wintypes.HANDLE(kernel.GetCurrentProcess()), ctypes.c_size_t(0x5555))
+
+
 def normal_priority() -> None:
     """Undo a lowered priority. Programs started from here get the same."""
     kernel = ctypes.windll.kernel32

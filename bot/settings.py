@@ -29,12 +29,12 @@ SECONDS_BETWEEN_CHALLENGES = 3
 SECONDS_FOR_ANSWER = 15  # then the challenge is taken back and the next bot is asked
 SECONDS_AFTER_GAME = 1
 SECONDS_BEFORE_COMPUTER = 60  # no bot accepted for this long: play the computer
-FIRST_COMPUTER_LEVEL = 6
+COMPUTER_LEVEL = 8  # the strongest
 # 0 plays for strength only; 100 brings the queen out first.
 QUEEN_STYLE = 0
 LIVE_CORES = (0, 2)  # only the live bot, Windows and the user; tests stay on the others
 # Opponents are chosen by our own results, not by the 3000 Lichess gives to new bots:
-# first 1800 to 2300, then around the strength our finished games show.
+# at first around our rating, then around the strength our finished games show.
 FIRST_STRENGTH = 2050
 # Challenges we accept: seconds on the clock and extra seconds a move. What we offer ourselves
 # is in matching.py.

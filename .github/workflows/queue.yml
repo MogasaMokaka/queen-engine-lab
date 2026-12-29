@@ -161,6 +161,31 @@ jobs:
           path: ~/scored-10
           key: scored-10
           fail-on-cache-miss: true
+      # From round 7 on also positions from our lost games.
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 6
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-hard-7
+          key: scored-hard-7
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 7
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-hard-8
+          key: scored-hard-8
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 8
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-hard-9
+          key: scored-hard-9
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 9
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-hard-10
+          key: scored-hard-10
+          fail-on-cache-miss: true
       - name: Play part ${{ matrix.part }}
         env:
           PLAN: ${{ needs.plan.outputs.plan }}
@@ -218,8 +243,17 @@ jobs:
         with:
           path: ~/scored-${{ needs.plan.outputs.network }}
           key: scored-${{ needs.plan.outputs.network }}
+      - if: fromJson(needs.plan.outputs.plan).kind == 'hard'
+        run: |
+          mkdir -p "$HOME/scored-hard-${{ needs.plan.outputs.network }}"
+          find parts -name '*.bin' -exec cp {} "$HOME/scored-hard-${{ needs.plan.outputs.network }}/" \;
+      - if: fromJson(needs.plan.outputs.plan).kind == 'hard'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/scored-hard-${{ needs.plan.outputs.network }}
+          key: scored-hard-${{ needs.plan.outputs.network }}
       # The positions are in the cache now; their copies would fill the free storage.
-      - if: fromJson(needs.plan.outputs.plan).kind == 'data'
+      - if: fromJson(needs.plan.outputs.plan).kind == 'data' || fromJson(needs.plan.outputs.plan).kind == 'hard'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
