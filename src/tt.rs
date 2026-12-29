@@ -18,6 +18,8 @@ pub struct Entry {
     pub eval: i32,
     pub depth: i32,
     pub bound: Bound,
+    /// This position was once part of a main line.
+    pub line: bool,
 }
 
 /// One cache line: four places of (key xor data, data). A torn write fails the key check
@@ -30,6 +32,9 @@ pub struct Tt {
     generation: AtomicU8,
 }
 
+/// The one bit of a packed move that is free.
+const LINE: u16 = 1 << 15;
+
 pub fn pack_move(mv: Option<Move>) -> u16 {
     let Some(m) = mv else { return 0 };
     let promotion = m.promotion.map_or(0, |p| p as u16);
@@ -40,7 +45,7 @@ pub fn unpack_move(v: u16) -> Option<Move> {
     if v == 0 {
         return None;
     }
-    let promotion = match v >> 12 {
+    let promotion = match (v >> 12) & 7 {
         0 => None,
         i => Piece::try_index(i as usize),
     };
@@ -121,7 +126,8 @@ impl Tt {
             _ => return None,
         };
         Some(Entry {
-            mv: unpack_move(data as u16),
+            mv: unpack_move(data as u16 & !LINE),
+            line: data as u16 & LINE != 0,
             score: i32::from((data >> 16) as i16),
             eval: i32::from((data >> 32) as i16),
             depth: i32::from((data >> 48) as u8),
@@ -151,9 +157,9 @@ impl Tt {
             return;
         }
         if same && e.mv.is_none() {
-            e.mv = unpack_move(old as u16);
+            e.mv = unpack_move(old as u16 & !LINE);
         }
-        let data = u64::from(pack_move(e.mv))
+        let data = u64::from(pack_move(e.mv) | if e.line { LINE } else { 0 })
             | (u64::from(e.score as i16 as u16) << 16)
             | (u64::from(e.eval as i16 as u16) << 32)
             | ((e.depth.clamp(0, 255) as u64) << 48)
@@ -192,6 +198,7 @@ mod tests {
             eval: 0,
             depth,
             bound: Bound::Lower,
+            line: false,
         };
         // Keys this close together share a row.
         for (key, depth) in [(1, 9), (2, 3), (3, 12), (4, 8), (5, 7)] {

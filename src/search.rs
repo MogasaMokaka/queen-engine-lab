@@ -118,10 +118,15 @@ const AHEAD: i32 = 120;
 
 /// Memory one search thread keeps between moves.
 pub struct Worker {
-    history: Box<[[[i32; 64]; 64]; 2]>,
+    /// By side; with HISTORY_DANGER also by whether the piece leaves or enters an attacked square.
+    history: Box<[[[i32; 64]; 64]; 8]>,
     /// Indexed by (previous piece, its square), then (piece, square).
     follow: Vec<[i16; 6 * 64]>,
     killers: [[Option<Move>; 2]; MAX_PLY + 2],
+    /// The squares the other side attacks, at each ply.
+    danger: [BitBoard; MAX_PLY + 2],
+    /// How many moves at this ply were refuted since its parent began.
+    refuted: [i32; MAX_PLY + 3],
     /// How well captures did: (moving piece, target square, captured piece).
     takes: Vec<[i32; 6]>,
     /// How far the static score was off, by pawns and by each side's pieces.
@@ -169,7 +174,9 @@ impl Default for Worker {
 impl Worker {
     pub fn new() -> Self {
         Worker {
-            history: Box::new([[[0; 64]; 64]; 2]),
+            history: Box::new([[[0; 64]; 64]; 8]),
+            danger: [BitBoard::EMPTY; MAX_PLY + 2],
+            refuted: [0; MAX_PLY + 3],
             follow: vec![[0; 6 * 64]; NO_PIECE + 1],
             killers: [[None; 2]; MAX_PLY + 2],
             takes: vec![[0; 6]; 12 * 64],
@@ -205,7 +212,15 @@ impl Worker {
         }
     }
 
+    /// Which part of the move memory belongs to this move.
+    fn part(&self, us: usize, ply: usize, mv: Move) -> usize {
+        let d = self.danger[ply];
+        us + 2 * usize::from(d.has(mv.from)) + 4 * usize::from(d.has(mv.to))
+    }
+
     fn age(&mut self) {
+        self.danger = [BitBoard::EMPTY; MAX_PLY + 2];
+        self.refuted = [0; MAX_PLY + 3];
         self.killers = [[None; 2]; MAX_PLY + 2];
         self.excluded = [None; MAX_PLY + 2];
         self.cut = [false; MAX_PLY + 2];
@@ -339,6 +354,23 @@ fn pawn_place(b: &Board) -> usize {
     let h = (white.wrapping_mul(0xD6E8_FEB8_6659_FD93) ^ black.rotate_left(29))
         .wrapping_mul(0xA076_1D64_78BD_642F);
     (h >> 54) as usize
+}
+
+/// Every square this side attacks.
+fn attacked(b: &Board, side: Color) -> BitBoard {
+    let occupied = b.occupied();
+    let mut all = BitBoard::EMPTY;
+    for from in b.colors(side) {
+        all |= match b.piece_on(from).unwrap() {
+            Piece::Pawn => get_pawn_attacks(from, side),
+            Piece::Knight => get_knight_moves(from),
+            Piece::Bishop => get_bishop_moves(from, occupied),
+            Piece::Rook => get_rook_moves(from, occupied),
+            Piece::Queen => get_bishop_moves(from, occupied) | get_rook_moves(from, occupied),
+            Piece::King => get_king_moves(from),
+        };
+    }
+    all
 }
 
 fn is_capture(b: &Board, mv: Move) -> bool {
@@ -475,7 +507,8 @@ impl Ctx<'_> {
 
     fn reward(&mut self, b: &Board, ply: usize, mv: Move, bonus: i32) {
         let us = b.side_to_move() as usize;
-        let h = &mut self.w.history[us][mv.from as usize][mv.to as usize];
+        let part = self.w.part(us, ply, mv);
+        let h = &mut self.w.history[part][mv.from as usize][mv.to as usize];
         *h = bump(*h, bonus);
         let piece = b.piece_on(mv.from).unwrap() as usize;
         let idx = piece * 64 + mv.to as usize;
@@ -526,7 +559,7 @@ impl Ctx<'_> {
                 } else if self.w.killers[ply][1] == Some(mv) {
                     (1 << 21) - 1
                 } else {
-                    self.w.history[us][mv.from as usize][mv.to as usize]
+                    self.w.history[self.w.part(us, ply, mv)][mv.from as usize][mv.to as usize]
                         + plans.score(pm.piece as usize * 64 + mv.to as usize)
                         + if early { self.early_score(ply, mv) } else { 0 }
                         + pawns.map_or(0, |t| {
@@ -660,6 +693,7 @@ impl Ctx<'_> {
             Entry {
                 mv: best_move,
                 score: to_tt(best, ply),
+                line: false,
                 eval: if in_check { 0 } else { raw },
                 depth: 0,
                 bound,
@@ -738,7 +772,12 @@ impl Ctx<'_> {
             };
         }
 
+        if p::HISTORY_DANGER.on() {
+            self.w.danger[ply] = attacked(b, !b.side_to_move());
+        }
+        self.w.refuted[ply + 1] = 0;
         let entry = self.tt.probe(table_key(b));
+        let line = pv_node || entry.is_some_and(|e| e.line);
         let hash_move = entry.and_then(|e| e.mv).filter(|&m| b.is_legal(m));
         let excluded = self.w.excluded[ply];
         if let Some(e) = entry
@@ -806,7 +845,8 @@ impl Ctx<'_> {
             // Both scores are from the view of the side to move, so their sum is what the
             // opponent's quiet move lost.
             let bonus = (-6 * (self.w.evals[ply - 1] + own_eval)).clamp(-900, 900);
-            let h = &mut self.w.history[!b.side_to_move() as usize][m.from as usize][m.to as usize];
+            let part = self.w.part(!b.side_to_move() as usize, ply - 1, m);
+            let h = &mut self.w.history[part][m.from as usize][m.to as usize];
             *h = bump(*h, bonus);
         }
         let mut eval = own_eval;
@@ -962,7 +1002,7 @@ impl Ctx<'_> {
             if p::SINGULAR.on()
                 && ply > 0
                 && room
-                && depth >= 7
+                && depth >= p::SINGULAR_FROM.get()
                 && Some(mv) == hash_move
                 && excluded.is_none()
                 && let Some(e) = entry
@@ -1022,6 +1062,8 @@ impl Ctx<'_> {
                     r += i32::from(cut) * p::LMR_CUT.get();
                     r -= i32::from(!quiet && order >= 0);
                     r += i32::from(quiet && best_takes && p::LMR_TAKE.on());
+                    r -= i32::from(line && !pv_node && p::KEEP_LINE.on());
+                    r += i32::from(p::REFUTED.on() && self.w.refuted[ply + 1] > 3);
                     if quiet {
                         r -= (order.min(1 << 20) / p::LMR_HISTORY.get()).clamp(-2, 2);
                     }
@@ -1068,6 +1110,7 @@ impl Ctx<'_> {
                     head[ply].push(mv);
                     head[ply].extend_from_slice(&tail[0]);
                     if score >= beta {
+                        self.w.refuted[ply] += 1;
                         if quiet {
                             let bonus = (170 * depth - 100).min(1_700);
                             self.reward(b, ply, mv, bonus);
@@ -1135,6 +1178,7 @@ impl Ctx<'_> {
                 eval: raw_eval,
                 depth: full_depth,
                 bound,
+                line,
             },
         );
         best
@@ -1189,6 +1233,7 @@ impl Ctx<'_> {
         let entry = Entry {
             mv: Some(mv),
             score: to_tt(score, ply),
+            line: false,
             eval: raw_eval,
             depth: depth - 3,
             bound: Bound::Lower,

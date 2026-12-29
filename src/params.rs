@@ -76,6 +76,14 @@ params! {
     HINDSIGHT = 0 in 0..1;
     // When all other quiet moves are far worse, look three steps deeper.
     TRIPLE = 0 in 0..1;
+    // From this depth on, test whether the stored move is the only good one.
+    SINGULAR_FROM = 7 in 4..9;
+    // A position that was once part of a main line deserves more care.
+    KEEP_LINE = 0 in 0..1;
+    // Where the moves before were refuted again and again, look less deep at the next.
+    REFUTED = 0 in 0..1;
+    // Learn moves apart by whether the piece leaves, or enters, an attacked square.
+    HISTORY_DANGER = 0 in 0..1;
     // Skip quiet moves by the depth they would really be searched to.
     PRUNE_BY_REAL_DEPTH = 0 in 0..1;
     // Far above beta: return a score between the two.

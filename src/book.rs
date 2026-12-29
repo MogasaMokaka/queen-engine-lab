@@ -62,11 +62,31 @@ pub fn load(path: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn sound() -> &'static RwLock<Book> {
+    static BOOK: OnceLock<RwLock<Book>> = OnceLock::new();
+    BOOK.get_or_init(|| RwLock::new(build(OWN).expect("our own book is legal")))
+}
+
+/// Uses another sound book from a file, for comparing books. Returns its number of positions.
+pub fn load_own(path: &str) -> Result<usize, String> {
+    let book = build(&std::fs::read_to_string(path).map_err(|e| e.to_string())?)?;
+    let size = book.len();
+    if size == 0 {
+        return Err("the file is empty".into());
+    }
+    *sound().write().unwrap() = book;
+    Ok(size)
+}
+
+/// Reads the built-in book now, so that the first move of a game does not wait for it.
+pub fn prepare() {
+    sound();
+}
+
 /// A move from our own sound book, which is used when no queen style is wanted.
 /// `dice` is any number that varies between games.
 pub fn own(board: &Board, dice: u64) -> Option<Move> {
-    static BOOK: OnceLock<Book> = OnceLock::new();
-    let book = BOOK.get_or_init(|| build(OWN).expect("our own book is legal"));
+    let book = sound().read().unwrap();
     let moves = book.get(&repetition_key(board))?;
     Some(moves[(dice % moves.len() as u64) as usize].mv)
 }
@@ -156,6 +176,7 @@ mod tests {
     fn illegal_books_are_refused() {
         assert!(build("white e4 e5 Ke3").is_err());
         assert!(load("no such file").is_err());
+        assert!(load_own("no such file").is_err());
     }
 
     #[test]

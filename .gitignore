@@ -13,6 +13,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 /target-dev/
+/target-ideas/
 /target-native/
 /lab/results/pgn_backup/
 lab/results/best-games/

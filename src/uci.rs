@@ -199,7 +199,18 @@ impl Uci {
             (name, Some(n)) if name.starts_with("p ") && params::set(&name[2..], n) => {
                 self.with_memory(|m| m.tt.clear());
             }
-            ("ownbook", _) => self.use_book = value.eq_ignore_ascii_case("true"),
+            ("ownbook", _) => {
+                self.use_book = value.eq_ignore_ascii_case("true");
+                if self.use_book {
+                    book::prepare();
+                }
+            }
+            ("own book file", _) if !value.is_empty() && value != "<empty>" => {
+                match book::load_own(value) {
+                    Ok(n) => println!("info string own book with {n} positions"),
+                    Err(e) => println!("info string own book not loaded: {e}"),
+                }
+            }
             ("network file", _) => {
                 let path = if value == "<empty>" { "" } else { value };
                 if let Err(e) = nnue::load(path) {
@@ -362,6 +373,7 @@ impl Uci {
                  option name Max Move Time type spin default 0 min 0 max 600000\n\
                  option name QueenStyle type spin default 100 min 0 max 100\n\
                  option name OwnBook type check default true\n\
+                 option name Own Book File type string default <empty>\n\
                  option name Network File type string default <empty>\n\
                  option name Syzygy Path type string default <empty>\n\
                  option name Book File type string default <empty>\n\
