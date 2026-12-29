@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 36,
- "next": "Search: give up hopeless lines sooner",
- "seconds": 29537.085884571075,
- "updated": 1798509190.0385332,
+ "left": 35,
+ "next": "Search: careful scores far above the target",
+ "seconds": 30048.162167787552,
+ "updated": 1798509722.4425218,
  "setups": {},
  "now": null,
  "check": {
@@ -154,6 +154,9 @@
   },
   "S_prune_by_real_depth": {
    "time": 1798509190.0384958
+  },
+  "S_razor": {
+   "time": 1798509722.442462
   }
  },
  "problems": [
