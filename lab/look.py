@@ -1,7 +1,10 @@
 """Where was a game lost, and would more thinking time have helped? On a spare GitHub machine
 (.github/workflows/look.yml), so that it never slows the live bot.
 
-look.json: {"games": [{"moves": "e2e4 ...", "us": "white", "times": [seconds we thought]}]}
+look.json: {"games": [{"moves": "e2e4 ...", "us": "white", "at": [moves played before a position]}]}
+
+With "at" only these positions are looked at, much deeper: the three best moves by Stockfish, the
+move of the game, and what our engine finds. For draws by repetition.
 """
 
 import json
@@ -17,6 +20,7 @@ from lab.match import TOOLS, frozen, tool
 from lab.promote import as_options
 
 DEEP, LOSS = 4_000_000, 0.06
+VERY_DEEP = 40_000_000
 TIMES = (1, 3, 10)  # seconds for our engine
 WORST = 6
 
@@ -62,6 +66,31 @@ def look(game: dict, sf, ours) -> None:
             print(f" Stockfish says {true / 100:+.2f}")
 
 
+def think(ours, board: chess.Board, seconds: float):
+    """A fresh search with the whole game known, so that repetitions count."""
+    return ours.play(board, chess.engine.Limit(time=seconds), info=chess.engine.INFO_ALL, game=object())
+
+
+def draws(game: dict, sf, ours) -> None:
+    us, board = game["us"] == "white", chess.Board()
+    print("\n=====", game.get("name", ""), "we are", game["us"])
+    for ply, text in enumerate(game["moves"].split()):
+        move = chess.Move.from_uci(text)
+        if ply in game["at"]:
+            deep = chess.engine.Limit(nodes=VERY_DEEP)
+            here = chess.Board(board.fen())  # without the moves before: what the position is worth
+            best = sf.analyse(here, deep, multipv=3, game=object())
+            played = sf.analyse(here, deep, root_moves=[move], game=object())
+            shown = ", ".join(f"{here.san(x['pv'][0])} {score(x, us) / 100:+.2f}" for x in best)
+            print(f"\nMove {here.fullmove_number}, before {here.san(move)}: {here.fen()}")
+            print(f"  Stockfish: {shown}; the move of the game {score(played, us) / 100:+.2f}")
+            for seconds in TIMES:
+                r = think(ours, board, seconds)
+                said = score(r.info, us) / 100
+                print(f"  ours, {seconds} s: {here.san(r.move)} {said:+.2f} depth {r.info.get('depth')}")
+        board.push(move)
+
+
 def main() -> None:
     games = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["games"]
     with (
@@ -72,7 +101,7 @@ def main() -> None:
         options = {**as_options([f"{k}={v}" for k, v in cloud.live_options().items()]), "Threads": 4}
         ours.configure({"Hash": 128, "QueenStyle": 0, "OwnBook": False, **options})
         for g in games:
-            look(g, sf, ours)
+            (draws if g.get("at") else look)(g, sf, ours)
 
 
 if __name__ == "__main__":
