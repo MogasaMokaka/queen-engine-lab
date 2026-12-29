@@ -28,4 +28,5 @@ def no_plan(monkeypatch, tmp_path):
     """What I am doing just now must not show up in the texts that are tested."""
     from bot import plan
 
-    monkeypatch.setattr(plan, "FILE", tmp_path / "progress.json")
+    monkeypatch.setattr(plan, "FILE", str(tmp_path / "progress.json"))
+    monkeypatch.setattr(plan, "LIVE", str(tmp_path / "live.json"))

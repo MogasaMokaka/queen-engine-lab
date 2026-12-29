@@ -19,7 +19,16 @@ import zipfile
 
 from bot.settings import ROOT, read_env
 
-KEPT_PRIVATE = ("kaggle/", "lab/kaggle.py", "pytests/test_kaggle.py", "logs/", "state/", ".env")
+KEPT_PRIVATE = (
+    "bot/live.py",
+    "pytests/test_live.py",
+    "kaggle/",
+    "lab/kaggle.py",
+    "pytests/test_kaggle.py",
+    "logs/",
+    "state/",
+    ".env",
+)
 MODULES = rb"(?m)^\s*(?:from lab import [^\n]*\bkaggle\b|import lab\.kaggle|from lab\.kaggle)"
 APPROVED = ROOT / "data" / "public.txt"
 RESULTS = ("cloud/games/", "cloud/results/", "cloud/input/")  # made by our programs, checked inside

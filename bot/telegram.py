@@ -19,6 +19,7 @@ from bot.settings import (
     BOT_GAMES_PER_DAY,
     MIN_BATTERY,
     MORNING_HOUR,
+    ROOT,
     SUMMARY_HOUR,
     TZ,
     dry_run,
@@ -408,6 +409,21 @@ def listen(tg: Telegram, stop: threading.Event) -> None:
             stop.wait(15)
 
 
+def keep_live() -> None:
+    """The live numbers come from a small program of their own; started again when it stops."""
+    if not (ROOT / "bot" / "live.py").exists():
+        return
+    from bot import live
+
+    while True:
+        try:
+            if live.ensure():
+                log.info("Started the helper for the live numbers")
+        except Exception:
+            log.exception("The helper for the live numbers did not start")
+        time.sleep(60)
+
+
 def main() -> None:
     env = read_env()
     store = Store()
@@ -422,6 +438,7 @@ def main() -> None:
         tg.chat_id = found
     show_menu(tg)
     github.start()
+    threading.Thread(target=keep_live, daemon=True).start()
     stop = threading.Event()
     threading.Thread(target=listen, args=(Telegram(tg.token, tg.chat_id), stop), daemon=True).start()
     notifier = Notifier(store, tg, Lichess(env.get("LICHESS_TOKEN", "")), env.get("LICHESS_USERNAME", ""))

@@ -15,58 +15,102 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timedelta
-from pathlib import Path
 
-FILE = Path(__file__).resolve().parent.parent / "state" / "progress.json"
+FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "state")
+FILE = os.path.join(FOLDER, "progress.json")  # the plan: only this program writes it
+LIVE = os.path.join(FOLDER, "live.json")  # only bot/live.py writes it
 SIGNS = {"done": "✅", "working": "🔄", "waiting": "⏳", "not started": "⬜", "failed": "❌"}
 OLD = 30 * 60
-SHOWN = 2  # of the things that happen now
+STOPPED = 150  # seconds without a word from bot/live.py, which looks every minute
+SHOWN = 2  # of the things with a known time
+NAMES = {"queen-speed-test": "GPU speed test", "queen-train-test": "practice training"}
 
 
-def read(file: Path | None = None) -> dict:
+def read(file: str | None = None) -> dict:
     try:
-        return json.loads((file or FILE).read_text(encoding="utf-8"))
+        with open(file or FILE, encoding="utf-8") as f:
+            return json.load(f)
     except (OSError, ValueError):
         return {}
 
 
-def write(plan: dict, file: Path | None = None) -> None:
-    file = file or FILE
-    file.parent.mkdir(parents=True, exist_ok=True)
-    fresh = file.with_suffix(f".{os.getpid()}.new")
-    fresh.write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(fresh, file)  # nobody ever reads half a file
+def write(plan: dict, file: str | None = None) -> None:
+    file = str(file or FILE)
+    os.makedirs(os.path.dirname(file), exist_ok=True)
+    fresh = f"{file}.{os.getpid()}.new"
+    with open(fresh, "w", encoding="utf-8") as f:
+        json.dump(plan, f, indent=1, ensure_ascii=False)
+    for attempt in range(5):
+        try:
+            return os.replace(fresh, file)  # nobody ever reads half a file
+        except PermissionError:  # Windows: somebody is reading it this very moment
+            if attempt == 4:
+                raise
+            time.sleep(0.05)
 
 
 def clock(text: str, now: float) -> float:
     """The next time the clock shows this."""
-    here = datetime.fromtimestamp(now)
+    here = time.localtime(now)
     hour, minute = map(int, text.split(":"))
-    then = here.replace(hour=hour, minute=minute, second=0, microsecond=0)
-    return (then if then > here - timedelta(hours=2) else then + timedelta(days=1)).timestamp()
+    then = time.mktime((*here[:3], hour, minute, 0, 0, 0, -1))
+    return then if then > now - 7200 else then + 86400
 
 
 def at(moment: float) -> str:
-    return datetime.fromtimestamp(moment).strftime("%H:%M")
+    return time.strftime("%H:%M", time.localtime(moment))
 
 
-def left(seconds: float) -> str:
-    minutes = round(seconds / 60)
-    hours, minutes = divmod(minutes, 60)
-    return f"about {hours}h {minutes:02}m left" if hours else f"about {minutes}m left"
+def length(seconds: float, exact: bool = False) -> str:
+    """1h 07m, or 33m 10s when it is less than an hour and somebody is counting."""
+    seconds = max(0, int(seconds))
+    if seconds >= 3600:
+        return f"{seconds // 3600}h {seconds % 3600 // 60:02}m"
+    return f"{seconds // 60}m {seconds % 60:02}s" if exact else f"{seconds // 60}m"
 
 
-def doing(item: dict, now: float) -> str:
-    until = item.get("until")
-    if not until:
-        return f"{item['text']}, no time known"
-    if until < now - 60:
-        return f"{item['text']}, expected {at(until)}, late"
-    return f"{item['text']}, ready about {at(until)}"
+def countdown(item: dict, now: float) -> str:
+    until = item["until"]
+    if until > now:
+        return f"{item['text']}: ready in {length(until - now, True)}"
+    late = int((now - until) // 60)
+    return f"{item['text']}: late by {late} min" if late else f"{item['text']}: should be ready now"
 
 
-def lines(plan: dict, now: float | None = None) -> list[str]:
+def kaggle_line(jobs: dict, now: float) -> list[str]:
+    name = lambda n: NAMES.get(n, n.removeprefix("queen-"))  # noqa: E731
+    out = [
+        f"{name(n)}: running {length(now - j['since'])}" for n, j in jobs.items() if j["state"] == "running"
+    ]
+    queued = [j["since"] for j in jobs.values() if j["state"] == "queued"]
+    if queued:
+        more = f" ({len(queued)} jobs)" if len(queued) > 1 else ""
+        out.append(f"GPU queue: waiting {length(now - min(queued))}{more}")
+    failed = [n for n, j in jobs.items() if j["state"] == "failed" and now - j["since"] < 3600]
+    return out + [f"❌ {name(n)} failed on Kaggle" for n in failed]
+
+
+def github_line(g: dict) -> str:
+    if g.get("stopped"):
+        return "GitHub: stopped"
+    if not g.get("title"):
+        return f"GitHub: {g.get('machines', 0)} machines working"
+    title = g["title"].split(": ", 1)[-1]
+    if not g.get("games"):
+        return f"GitHub: {title}, first games are being played"
+    most = f" of {g['most']:,}" if g.get("most") else ""
+    elo = f", {g['score'][3]:+.1f} ± {g['score'][4]:.0f}" if g.get("score") else ""
+    return f"GitHub: {title}, {g['games']:,}{most} games{elo}"
+
+
+def laptop_line(x: dict) -> str:
+    what = "playing" if x.get("playing") else x.get("job") or "free"
+    heat = f", {x['heat']:.0f} °C" if x.get("heat") else ""
+    power = "" if x.get("plugged_in", True) else " (on battery)"
+    return f"Laptop: {what}{heat}, battery {x.get('battery', 0)}%{power}"
+
+
+def lines(plan: dict, live: dict, now: float | None = None, icons: bool = False) -> list[str]:
     now = now or time.time()
     phases = plan.get("phases")
     if not phases:
@@ -74,28 +118,46 @@ def lines(plan: dict, now: float | None = None) -> list[str]:
     share = sum(100 if p["status"] == "done" else p.get("done", 0) for p in phases) / len(phases)
     open_ones = [i for i, p in enumerate(phases) if p["status"] != "done"]
     busy = [i for i in open_ones if phases[i]["status"] == "working"]
-    end = plan.get("end")
+    number = (busy or open_ones or [len(phases) - 1])[0] + 1
     head = [
-        f"Phase {(busy or open_ones or [len(phases) - 1])[0] + 1} of {len(phases)}",
+        time.strftime("%H:%M:%S", time.localtime(now)),
+        f"Phase {number} of {len(phases)}",
         f"{share:.0f}%",
-        "all done" if not open_ones else left(end - now) if end and end > now else "end not known yet",
     ]
-    out = [" · ".join(head), "  ".join(f"{SIGNS[p['status']]} {p['name']}" for p in phases)]
+    if (end := plan.get("end")) and end > now:
+        head.append(f"about {length(end - now)} left")
+    if now - plan.get("updated", 0) > OLD:
+        head.append(f"⚠ plan not updated since {at(plan.get('updated', 0))}")
+    out = [" · ".join(head)]
+    if icons:
+        out.append("  ".join(f"{SIGNS[p['status']]} {p['name']}" for p in phases))
     items = list(plan.get("now", {}).values())
-    # What ends first is the most interesting; what has no known time comes last.
-    items.sort(key=lambda x: x.get("until") or float("inf"))
-    if items:
-        more = f" (+{len(items) - SHOWN} more)" if len(items) > SHOWN else ""
-        out.append("Now: " + " | ".join(doing(x, now) for x in items[:SHOWN]) + more)
-    updated = plan.get("updated", 0)
-    out.append(("⚠ not updated since " if now - updated > OLD else "Updated ") + at(updated))
+    timed = sorted((x for x in items if x.get("until")), key=lambda x: x["until"])[:SHOWN]
+    second = [countdown(x, now) for x in timed] + kaggle_line(live.get("kaggle", {}), now)
+    second += [f"{x['text']}, no time known" for x in items if not x.get("until")][
+        : max(0, SHOWN - len(second))
+    ]
+    if second:
+        out.append(" · ".join(second))
+    if "github" in live:
+        out.append(github_line(live["github"]))
+    age = now - live.get("time", 0)
+    last = [laptop_line(live["laptop"])] if "laptop" in live else []
+    last.append(
+        f"Last check: {length(age, True) if age >= 60 else f'{int(max(0, age))}s'} ago" if live else ""
+    )
+    if age > STOPPED:
+        last.append("⚠ helper stopped")
+    for name in live.get("problems", {}):
+        last.append(f"⚠ no answer from {name.capitalize()}")
+    out.append(" · ".join(x for x in last if x))
     return out
 
 
 def header() -> str:
     """For the top of a Telegram report; empty when there is no plan."""
     plan = read()
-    return "\n".join(lines(plan)) + "\n\n" if plan.get("phases") else ""
+    return "\n".join(lines(plan, read(LIVE), icons=True)) + "\n\n" if plan.get("phases") else ""
 
 
 def change(plan: dict, args: list[str], now: float) -> dict:
@@ -132,7 +194,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) > 1:
         write(change(read(), sys.argv[1:], time.time()))
-    print("\n".join(lines(read())))
+    print("\n".join(lines(read(), read(LIVE))))
 
 
 if __name__ == "__main__":

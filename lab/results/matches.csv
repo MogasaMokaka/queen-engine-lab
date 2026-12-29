@@ -70,3 +70,4 @@ N_network_7,731,832,597,21.6,11.4,2160,0,14.49,8.2,68.5,31.5,6.9,3.5,14.45,7.9,6
 K_clock_3_0_safe,19,233,36,-20.5,15.6,288,,,,,,,,,,,,,,FAILED,"Clock in 3+0: a fifth more time early, the same care late",3+0,1798535917,,,,
 S_follow_long,265,532,283,-5.8,14.1,1080,0,14.29,7.5,67.9,31.0,6.4,3.6,14.45,6.9,68.7,32.0,4.9,3.9,FAILED,"Search: longer memory, three to six half moves",,1798545545,e81fb7680385abbc,network-7.nn,e81fb7680385abbc,network-7.nn
 S_early_history,580,994,586,-1.0,10.3,2160,0,14.13,8.3,69.0,31.6,5.0,3.1,14.35,8.1,68.4,31.7,5.3,3.1,FAILED,Search: own memory for the first moves,,1798546190,e81fb7680385abbc,network-7.nn,e81fb7680385abbc,network-7.nn
+S_hindsight,852,1653,735,12.6,8.1,3240,0,14.62,7.8,70.5,31.7,5.0,2.9,14.19,8.1,68.8,31.8,5.4,2.9,PASSED,Search: correct the depth in hindsight,,1798547316,bfb5167b5f303aaf,network-7.nn,bfb5167b5f303aaf,network-7.nn
