@@ -93,6 +93,9 @@ def draws(game: dict, sf, ours) -> None:
 
 def main() -> None:
     games = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["games"]
+    if len(sys.argv) > 2:  # this machine's share: "0/3" is the first of three
+        part, parts = map(int, sys.argv[2].split("/"))
+        games = games[part::parts]
     with (
         chess.engine.SimpleEngine.popen_uci(str(tool("stockfish/**/stockfish*.exe"))) as sf,
         chess.engine.SimpleEngine.popen_uci(str(frozen(TOOLS / "builds" / "base-5.exe"))) as ours,
