@@ -32,7 +32,7 @@ CLOUD = HERE / "cloud"
 PULL_EVERY = 120
 ASK_EVERY = 240  # GitHub allows 60 questions an hour without signing in; this makes 30
 NO_WINDOW = 0x08000000
-FILES = ("Network File", "Syzygy Path")
+FILES = ("Network File", "Syzygy Path", "Own Book File")
 
 
 def git(*args: str) -> bool:
@@ -65,6 +65,8 @@ def for_laptop(options: list[str]) -> list[str]:
             value = TABLES
         elif name == "Network File":
             value = (CLOUD / "results" / "network" / Path(value).name).as_posix()
+        elif name == "Own Book File":
+            value = (HERE / "lab" / Path(value).name).as_posix()
         out.append(f"{name}={value}")
     return out
 
@@ -276,6 +278,8 @@ def without_folders(options: dict) -> dict:
         out["Network File"] = Path(out["Network File"]).name
     if "Syzygy Path" in out:
         out["Syzygy Path"] = "tables"
+    if "Own Book File" in out:
+        out["Own Book File"] = Path(out["Own Book File"]).name
     return out
 
 

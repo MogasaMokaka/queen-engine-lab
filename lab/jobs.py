@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from bot.settings import TZ
-from lab import book_test
+from lab import book_test, wide_test
 from lab.match import RESULTS, ROOT, TOOLS, WORK
 from lab.promote import most_threads, threads_so_far
 
@@ -187,6 +187,12 @@ def own_book() -> list[Job]:
     return [job] if book_test.ready() else []
 
 
+def wider_book() -> list[Job]:
+    """The owner, 29 December: after Leela's networks and the long match; see lab/wide_test.py."""
+    job = Job(wide_test.NAME, wide_test.TITLE, "lab.wide_test", ["wide"], wide_test.GAMES)
+    return [job] if wide_test.ready() else []
+
+
 def full_strength(version: str) -> Job:
     title = f"Version {version} against full-strength Stockfish"
     return Job(f"F_stockfish_{version}", title, "lab.full", ["full", version], 100)
@@ -321,6 +327,7 @@ JOBS: list[Job] = [
     # The owner, 29 December: Leela's networks first, then what may join version 4 this evening.
     *leela_networks(),
     *own_book(),
+    *wider_book(),
     *bigger_hash(),
     *newest_ideas(),
     *laptop_ideas(),

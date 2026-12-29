@@ -37,6 +37,7 @@ from lab import (
     rating,
     sprt,
     stamp,
+    wide_test,
 )
 from lab.match import (
     CHUNK,
@@ -174,6 +175,8 @@ def for_github(options: dict) -> dict:
         out["Network File"] = (RESULTS / "network" / Path(out["Network File"]).name).as_posix()
     if "Syzygy Path" in out:
         out["Syzygy Path"] = jobs.TABLES
+    if "Own Book File" in out:
+        out["Own Book File"] = (ROOT / "lab" / Path(out["Own Book File"]).name).as_posix()
     return out
 
 
@@ -319,6 +322,8 @@ def next_plan(state: dict) -> dict | None:
             plan |= hash_setup(int(job.args[-1]))
         if kind == "book":
             plan |= book_setup()
+        if kind == "wide":
+            plan |= wide_setup()
         return plan
     return None
 
@@ -333,8 +338,20 @@ def full_setup() -> dict:
     }
 
 
+def wide_setup() -> dict:
+    plan = book_setup()
+    both = [*plan["b"], book_test.OPTION]
+    return plan | {
+        "max": wide_test.GAMES,
+        "tc": wide_test.CLOCK,
+        "openings": wide_test.STARTS,
+        "a": [*both, wide_test.OPTION],
+        "b": both,
+    }
+
+
 def book_setup() -> dict:
-    ours = [f"{k}={v}" for k, v in live_options().items() if k not in {"Threads", "Hash", "OwnBook"}]
+    ours = [f"{k}={v}" for k, v in live_options().items() if k not in promote.ONLY_LIVE]
     same = [*sprt.PLAIN, *ours, "Hash=64"]
     return {
         "max": book_test.GAMES,
@@ -361,7 +378,7 @@ def hash_setup(size: int) -> dict:
 def parts_for(plan: dict) -> dict:
     """Which chunks are played in this run, and on how many machines."""
     kind = plan["kind"]
-    if kind in {"sprt", "final", "book"}:
+    if kind in {"sprt", "final", "book", "wide"}:
         side_by_side = AT_ONCE if threads_of([*plan["a"], *plan["b"]]) == 1 else 1
         known = known_chunks(plan["name"])
         left = [i for i in range(plan["max"] // CHUNK) if i not in known]
@@ -427,7 +444,7 @@ def play_games(plan: dict, part: int) -> None:
     mine = plan["chunks"][part :: plan["machines"]]
     engine = frozen(TOOLS / "builds" / "base-5.exe")
     for x in plan["a"]:  # a missing file would silently test the engine against itself
-        if x.startswith(("Network File=", "Syzygy Path=")):
+        if x.startswith(("Network File=", "Syzygy Path=", "Own Book File=")):
             for file in x.split("=", 1)[1].split(";"):
                 if not Path(file).exists():
                     raise SystemExit(f"{file} does not exist, nothing to test")
@@ -627,7 +644,7 @@ def play_step(plan: dict, part: int) -> None:
     kind = plan["kind"]
     if plan.get("stamped"):
         stamp.part(plan, part, OUT)
-    if kind in {"sprt", "final", "book"}:
+    if kind in {"sprt", "final", "book", "wide"}:
         play_games(plan, part)
     elif kind == "proof":
         try_everything()
@@ -803,6 +820,24 @@ def combine_book(plan: dict, new: list[Path], state: dict) -> bool:
     return True
 
 
+def combine_wide(plan: dict, new: list[Path], state: dict) -> bool:
+    files, row = show_games(plan, new, state, CHUNK)
+    answer, _, value = ordered_verdict(files, book_test.GAIN)
+    state["now"]["note"] = {"evidence": round(value, 2), "bound": round(sprt.BOUND, 2)}
+    if not wide_test.over(row, answer):
+        return False
+    found = wide_test.finish(row, list(read_games(files)), answer)
+    print(found)
+    verdict = "PASSED" if found["keep"] else "FAILED"
+    save(row | {"verdict": verdict, "title": plan["title"], "part": "openings", "time": round(time.time())})
+    if found["keep"]:
+        engine, new_option = frozen(TOOLS / "builds" / "base-5.exe"), [book_test.OPTION, wide_test.OPTION]
+        note = row | {"part": "openings"}
+        promote.passed(plan["name"], plan["title"], engine, new_option, note, new_option)
+        state.setdefault("passed", {})[plan["name"]] = {"new": new_option, "live": new_option}
+    return True
+
+
 def combine_hash(plan: dict, new: list[Path], state: dict) -> bool:
     """True when all games of this size are played."""
     files, row = show_games(plan, new, state, 2)
@@ -955,6 +990,7 @@ def result_files(plan: dict) -> list[Path]:
         "final": FINAL,
         "clock": clock_test.FILE,
         "book": book_test.RESULT,
+        "wide": wide_test.RESULT,
         "long": LONG_FINAL,
     }
     return [known[kind]] if kind in known else []
@@ -991,6 +1027,8 @@ def combine_step(plan: dict, folder: Path) -> None:
             over = combine_long(plan, new, state)
         elif plan["kind"] == "book":
             over = combine_book(plan, new, state)
+        elif plan["kind"] == "wide":
+            over = combine_wide(plan, new, state)
         elif plan["kind"] == "clock":
             over = combine_clock(plan, new, state)
         elif plan["kind"] == "choose":

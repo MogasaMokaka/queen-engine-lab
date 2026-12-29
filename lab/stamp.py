@@ -98,7 +98,7 @@ def stockfish(sf) -> dict:
 
 # --- the queue
 
-LIVE = {"full", "hash", "clock", "book", "weekly"}  # one side or both are the live version
+LIVE = {"full", "hash", "clock", "book", "wide", "weekly"}  # one side or both are the live version
 OURS_ALONE = {"full", "rating", "weekly"}  # the other side is Stockfish
 
 

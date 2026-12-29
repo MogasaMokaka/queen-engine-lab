@@ -11,6 +11,7 @@ times shorter, so the share of the clock that the book saves is the same.
 import json
 import random
 import re
+from pathlib import Path
 
 import chess
 
@@ -32,10 +33,10 @@ def ready() -> bool:
     return starts.exists() and len(BOOK.read_text(encoding="utf-8").splitlines()) > 20
 
 
-def known(side: str) -> dict[str, set[str]]:
+def known(side: str, book: Path | None = None) -> dict[str, set[str]]:
     """Our moves in each position of the book."""
     out: dict[str, set[str]] = {}
-    for line in BOOK.read_text(encoding="utf-8").splitlines():
+    for line in (book or BOOK).read_text(encoding="utf-8").splitlines():
         first, *words = line.split()
         board = chess.Board()
         for word in words if first == side else []:

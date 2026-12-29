@@ -33,7 +33,12 @@ from lab.match import (
 from lab.safe import write_text
 
 FILE = RESULTS / "proven.json"
-ONLY_LIVE = {"Threads", "Hash", "OwnBook"}  # would make later tests slower or tell nothing more
+ONLY_LIVE = {
+    "Threads",
+    "Hash",
+    "OwnBook",
+    "Own Book File",
+}  # would make later tests slower or tell nothing more
 
 
 def read() -> dict:
@@ -116,13 +121,15 @@ def rebuilt(program: Path, source: str = "") -> None:
 
 def own_copy(options: dict) -> dict:
     """The live bot keeps its own copy of the network, so no later step can change it."""
-    network = options.get("Network File")
-    if not network:
-        return options
-    copy = LIVE / Path(network).name
-    if not copy.exists() or copy.read_bytes() != Path(network).read_bytes():
-        shutil.copy(network, copy)
-    return {**options, "Network File": copy.as_posix()}
+    out = dict(options)
+    for name in ("Network File", "Own Book File"):
+        if not (file := options.get(name)):
+            continue
+        copy = LIVE / Path(file).name
+        if not copy.exists() or copy.read_bytes() != Path(file).read_bytes():
+            shutil.copy(file, copy)
+        out[name] = copy.as_posix()
+    return out
 
 
 def threads_so_far() -> int:
