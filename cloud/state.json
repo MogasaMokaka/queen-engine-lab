@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 35,
- "next": "Our own network, round 6: training",
- "seconds": 23953.47461271286,
- "updated": 1798502696.9623373,
+ "left": 34,
+ "next": "Our own network, round 6",
+ "seconds": 25459.157166957855,
+ "updated": 1798504250.5612404,
  "setups": {
   "S_capture_history": {
    "new": [
@@ -193,6 +193,9 @@
   },
   "nn_data_6": {
    "time": 1798502696.9622881
+  },
+  "nn_train_6": {
+   "time": 1798504250.5612144
   }
  },
  "problems": [
