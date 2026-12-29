@@ -55,8 +55,10 @@ FILES = {b: RESULTS / f"clock_smart_{b}.json" for b in BASES}
 
 
 def ready() -> bool:
-    """The engine must know the new clock."""
-    return "CLOCK_BY_PIECES" in (ROOT / "src" / "params.rs").read_text(encoding="utf-8")
+    """The engine must know the new clock, and the first Leela networks must be here: their matches go
+    first, and the clock is tested with the winner."""
+    engine = "CLOCK_BY_PIECES" in (ROOT / "src" / "params.rs").read_text(encoding="utf-8")
+    return engine and any((RESULTS / "network").glob("leela-*.nn"))
 
 
 def found(base: int) -> dict:
