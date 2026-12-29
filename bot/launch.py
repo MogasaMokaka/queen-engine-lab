@@ -35,8 +35,11 @@ from bot.settings import (  # noqa: E402
     COMPUTERS_IN_A_ROW,
     RECENT_BOTS,
     SECONDS_AFTER_GAME,
+    SECONDS_BEFORE_COMPUTER,
     SECONDS_BETWEEN_CHALLENGES,
     SECONDS_FOR_ANSWER,
+    SECONDS_FOR_OUR_RANGE,
+    SECONDS_FOR_WEAKER,
     STATE,
 )
 from bot.store import Store  # noqa: E402
@@ -56,6 +59,8 @@ class Hooks:
         self.nobody = False  # no bot fits at this moment
         self.answered = False  # Lichess refused our last challenge at once
         self.free_bots = 0  # how many we could ask, when we last looked
+        self.looking_since: float | None = None  # when we began to look for the next bot
+        self.weaker = False  # nobody in our range accepted in time: weaker bots may be asked too
         self.bots: list[dict] = []
         self.bots_time = -1e9
         self.dice = random.Random()
@@ -256,10 +261,14 @@ class Hooks:
         playing = [g for g in active_games.game_ids() if g != matchmaker.challenge_id]
         if playing or self.waiting or self.blocked() or arena.minutes_free(self.store) < 10:
             self.idle_since = None  # a computer game takes up to 10 minutes
+            self.looking_since, self.weaker = None, False
         elif self.idle_since is None:
             self.idle_since = time.monotonic()
+        idle = time.monotonic() - self.idle_since if self.idle_since is not None else 0
+        if idle >= SECONDS_BEFORE_COMPUTER and self.weaker_bots_next():
+            idle = 0  # they get a minute before the computer
         if self.idle_since is not None and rules.time_for_computer(
-            time.monotonic() - self.idle_since,
+            idle,
             self.store.computer_games_last_day(),
             self.in_a_row(),
             self.bots_to_ask(),
@@ -277,6 +286,21 @@ class Hooks:
             self.nobody = False
             matchmaker.rate_limit_timer = Timer(seconds(10))
         return None
+
+    def weaker_bots_next(self) -> bool:
+        """Two minutes for the bots in our range, then one for weaker ones, then the computer."""
+        if not self.bots_possible():
+            return False
+        looked = time.monotonic() - (self.looking_since or time.monotonic())
+        nobody = self.weaker and not self.free_bots
+        return looked < SECONDS_FOR_OUR_RANGE + (0 if nobody else SECONDS_FOR_WEAKER)
+
+    def our_range(self) -> matching.Range:
+        """Moves up with our Lichess rating in blitz."""
+        rows = self.store.where(
+            "computer=0 AND rated=1 AND speed='blitz' AND rating IS NOT NULL ORDER BY ended_at DESC LIMIT 1"
+        )
+        return matching.Range.at(rows[0]["rating"] if rows else None)
 
     def play_computer(self, active_games) -> None:
         level = COMPUTER_LEVEL
@@ -318,8 +342,9 @@ class Hooks:
         if time.monotonic() - self.bots_time > 120:
             self.bots, self.bots_time = self.computer.bots(), time.monotonic()
         memory = matching.Memory.read(self.store.answers())
-        since = self.store.get("fresh_start", 0)
-        strength = rules.strength(self.store.counted(since), self.store.rating_before(since))
+        wanted = self.our_range()
+        self.looking_since = self.looking_since or time.monotonic()
+        self.weaker = time.monotonic() - self.looking_since >= SECONDS_FOR_OUR_RANGE
         skip = {r["opponent"].lower() for r in self.store.recent_opponents(RECENT_BOTS)}
         skip |= {matchmaker.username().lower()}
         skip |= {b["username"].lower() for b in self.bots if matchmaker.in_block_list(b["username"])}
@@ -329,17 +354,19 @@ class Hooks:
         for first in (True, False):  # rated games of the usual clocks, then any game
             gap = 0 if first else self.gap()
             found = matching.candidates(
-                self.bots, memory, skip, now, self.longest(), gap, first, only, self.dice
+                self.bots, memory, skip, now, self.longest(), gap, first, only, wanted, self.weaker, self.dice
             )
             found = found[:100]
             if found:
                 busy = self.computer.busy([b["username"] for b, _ in found])
                 found = [x for x in found if x[0]["username"].lower() not in busy]
-            log.info("%s bots are free, %s", len(found), "rated blitz" if first else "any game")
+            low = matching.LOWEST if self.weaker else wanted.low
+            kind = "rated blitz" if first else "any game"
+            log.info("%s bots from %s to %s are free, %s", len(found), low, wanted.high, kind)
             if found:
                 break
         self.free_bots = len(found)
-        return matching.pick(found, self.dice, strength)
+        return matching.pick(found, self.dice, wanted)
 
     def declined(self, original, matchmaker, event, active_games):
         c = event["challenge"]

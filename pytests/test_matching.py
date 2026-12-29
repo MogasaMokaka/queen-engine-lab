@@ -15,7 +15,7 @@ from bot.store import Store
 NOW = time.time()
 
 
-def bot(name="rival", bullet=(100, 2000), blitz=(100, 2000), rapid=(100, 2000)):
+def bot(name="rival", bullet=(100, 2500), blitz=(100, 2500), rapid=(100, 2500)):
     games = {"bullet": bullet, "blitz": blitz, "rapid": rapid}
     return {"username": name, "perfs": {k: {"games": g, "rating": r} for k, (g, r) in games.items()}}
 
@@ -81,20 +81,32 @@ def test_range_and_choice():
     def rated(name, r):
         return bot(name, (100, r), (100, r), (100, r))
 
-    bots = [rated("low", 1990), rated("a", 2010), rated("b", 2790), rated("high", 2810), rated("me", 2300)]
+    bots = [rated("low", 1990), rated("weak", 2210), rated("a", 2310), rated("b", 2550), rated("c", 2790)]
+    bots += [rated("high", 2860), rated("me", 2355)]
     found = matching.candidates(bots, Memory(), {"me"}, NOW)
-    assert {b["username"] for b, _ in found} == {"a", "b"}
+    assert {b["username"] for b, _ in found} == {"a", "b", "c"}
+    # Nobody accepted for two minutes: weaker ones too, but never below 2000.
+    more = matching.candidates(bots, Memory(), {"me"}, NOW, weaker=True)
+    assert {b["username"] for b, _ in more} == {"weak", "a", "b", "c"}
     # First only rated games with the clocks the owner likes best.
     memory = remember(("a", (180, 0), True, "casual", 90_000))
     first = matching.candidates(bots, memory, {"me"}, NOW, first=True)
-    assert [b["username"] for b, _ in first] == ["b"]
-    assert first[0][1].rated and first[0][1].clock in matching.FIRST_GAMES
+    assert {b["username"] for b, _ in first} == {"b", "c"}
+    assert all(c.rated and c.clock in matching.FIRST_GAMES for _, c in first)
     trial = matching.candidates(bots, Memory(), {"me"}, NOW, first=True, only=(180, 0))
     assert {c.clock for _, c in trial} == {(180, 0)} and all(c.rated for _, c in trial)
-    # The nearer to our own strength, the more often.
+    # Mostly 2400 to 2700, also when a bot outside has accepted before.
     dice = random.Random(1)
-    names = [matching.pick(found, dice, 2700)[0]["username"] for _ in range(200)]
-    assert 150 < names.count("b") < 200 and matching.pick([], dice) is None
+    liked = remember(("a", (300, 3), True, "yes", 100))
+    found = matching.candidates(bots, liked, {"me"}, NOW)
+    names = [matching.pick(found, dice)[0]["username"] for _ in range(300)]
+    assert 210 < names.count("b") < 270 and {"a", "c"} < set(names) and matching.pick([], dice) is None
+    # The weaker ones only when no one in our range is left.
+    assert all(matching.pick(more, dice)[0]["username"] != "weak" for _ in range(50))
+    assert matching.pick([x for x in more if x[0]["username"] == "weak"], dice)
+    # The range follows our rating up, never down.
+    assert matching.Range.at(2455) == matching.Range(2400, 2950, 2500, 2800)
+    assert matching.Range.at(2300) == matching.Range.at(None) == matching.Range()
     # Close to 23:00 only short games.
     late = matching.candidates(bots, Memory(), {"me"}, NOW, longest=6)
     assert GAMES[late[0][1].clock] <= 6
@@ -119,6 +131,26 @@ def test_after_two_computer_games_a_bot_comes_first(client):
     c.hooks.free_bots = 5
     c.m.challenge(c.games, [], 1)
     assert not played and len(c.sent) == 1 and c.sent[0][1]["rated"]
+
+
+def test_two_minutes_for_our_range_then_weaker_bots_then_the_computer(client):
+    c, now = client, time.monotonic()
+    weak = {"bullet": (100, 2200), "blitz": (100, 2200), "rapid": (100, 2200)}
+    c.hooks.computer.bots = lambda: [bot("weak", **weak)]
+    played = []
+    c.hooks.play_computer = lambda games: played.append(1)
+    c.m.challenge(c.games, [], 1)
+    assert not c.sent and not played  # only a weaker bot is there: not yet
+    c.m.rate_limit_timer = c.launch.Timer()
+    c.hooks.idle_since = c.hooks.looking_since = now - 125
+    c.m.challenge(c.games, [], 1)
+    assert not played and [x[0] for x in c.sent] == ["weak"]
+    c.hooks.looking_since = now - 185
+    c.m.challenge(c.games, [], 1)
+    assert c.sent[-1] == ("cancel", "c1") and not played  # first our open challenge is taken back
+    c.hooks.wait_until = 0
+    c.m.challenge(c.games, [], 1)
+    assert played
 
 
 def test_games_and_challenges_last_until_the_evening():

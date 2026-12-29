@@ -9,7 +9,6 @@ from bot.settings import (
     COMPUTER_GAMES_PER_DAY,
     COMPUTERS_IN_A_ROW,
     EXTRA,
-    FIRST_STRENGTH,
     HUMAN_STREAK,
     MIN_BATTERY,
     NEVER,
@@ -105,18 +104,6 @@ def time_for_computer(
         return False
     most = 1 if free_bots >= few else COMPUTERS_IN_A_ROW
     return not free_bots or in_a_row < most
-
-
-def strength(played: Sequence, start: int | None = None) -> int:
-    """Where to look for opponents. Begins at our rating when this version went live and moves
-    with every result, much faster than Lichess's own rating, so that we soon meet our equals."""
-    rating = float(start or FIRST_STRENGTH)
-    counted = [g for g in played if g["opponent_rating"]]
-    for n, g in enumerate(counted):
-        expected = 1 / (1 + 10 ** ((g["opponent_rating"] - rating) / 400))
-        points = {"win": 1.0, "draw": 0.5}.get(g["result"], 0.0)
-        rating += max(40, 160 - 10 * n) * (points - expected)
-    return round(min(max(rating, 1200), 3200))
 
 
 def clock_allowed(base: int | None, increment: int | None) -> bool:

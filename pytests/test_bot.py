@@ -1,4 +1,3 @@
-import random
 import time
 from datetime import date, datetime
 from types import SimpleNamespace
@@ -344,30 +343,7 @@ def test_limits_count_a_rolling_day(store):
     assert len(store.challenges_last_day()) == 2
 
 
-def result(points, rating):
-    return {"result": {1: "win", 0.5: "draw", 0: "loss"}[points], "opponent_rating": rating}
-
-
 def test_a_paused_bot_still_changes_its_engine():
     assert rules.blocked_because(True, (False, 100), False, restarting=True) == "restarting"
     assert rules.blocked_because(True, (False, 100), True, restarting=True) == "stopping"
     assert rules.blocked_because(True, (False, 100), False) == "paused"
-
-
-def test_opponents_start_near_our_rating_and_rise_quickly():
-    assert rules.strength([], 2261) == 2261 and rules.strength([]) == 2050
-    five = rules.strength([result(1, 2261 + 60 * n) for n in range(5)], 2261)
-    assert five > 2550  # five wins: much stronger opponents at once
-    assert rules.strength([result(0, 2050)] * 5) < 1850
-    assert rules.strength([result(0, None)] * 5) == 2050  # unrated opponents say nothing
-
-
-def test_strength_settles_where_we_score_half():
-    dice, played = random.Random(3), []
-    for _ in range(300):
-        now = rules.strength(played)
-        opponent = now + dice.randint(-250, 250)
-        won = dice.random() < 1 / (1 + 10 ** ((opponent - 2320) / 400))
-        played.append(result(int(won), opponent))
-    ends = [rules.strength(played[:n]) for n in range(150, 300)]
-    assert abs(sum(ends) / len(ends) - 2320) < 90

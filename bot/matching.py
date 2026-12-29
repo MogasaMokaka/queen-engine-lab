@@ -21,7 +21,8 @@ GAMES = {
 }
 # Rated ones of these are asked for first. 3+0 comes back when the engine uses its clock better there.
 FIRST_GAMES = {(180, 2), (300, 0), (300, 3)}
-LOWEST, HIGHEST = 2000, 2800  # the owner, 29 December
+LOWEST = 2000  # never weaker bots than this
+MOSTLY = 0.8  # so often a bot from the middle of our range, while one is free
 FEW_GAMES = 15  # Lichess gives new bots 3000; that says nothing yet
 FEW = 8  # fewer free bots than this: a quiet hour
 HOUR, DAY = 3600, 86_400
@@ -166,6 +167,22 @@ def follow_up(bot: dict, memory: Memory, last: Offer, now: float, longest: float
     return others[0]
 
 
+@dataclass(frozen=True)
+class Range:
+    """Whom we ask. The owner, 29 December, at a rating of 2355: 2300 to 2850, mostly 2400 to
+    2700. It moves up with our rating, and never below these numbers."""
+
+    low: int = 2300
+    high: int = 2850
+    core_low: int = 2400
+    core_high: int = 2700
+
+    @classmethod
+    def at(cls, rating: int | None) -> "Range":
+        up = max(0, (rating or 0) - 2355)
+        return cls(2300 + up, 2850 + up, 2400 + up, 2700 + up)
+
+
 def in_range(bot: dict, clock: tuple[int, int], low: int, high: int) -> bool:
     perf = bot.get("perfs", {}).get(speed(*clock), {})
     new = perf.get("prov") and perf.get("games", 0) < FEW_GAMES
@@ -181,17 +198,20 @@ def candidates(
     gap: float = 0,
     first: bool = False,
     only: tuple[int, int] | None = None,
+    wanted_range: Range = Range(),
+    weaker: bool = False,
     dice: random.Random | None = None,
 ) -> list[tuple[dict, Choice]]:
     """Bots in our range and a game for each. `first`: only rated games of the usual blitz clocks.
-    `only`: just this clock, for a trial."""
-    out = []
+    `only`: just this clock, for a trial. `weaker`: bots below our range too, when nobody in it
+    accepts."""
+    out, low = [], min(LOWEST, wanted_range.low) if weaker else wanted_range.low
     for bot in bots:
         name = bot["username"]
         if name.lower() in skip or leave_alone(memory.of(name), now):
             continue
         choices = best_games(bot, memory, now, longest, gap)
-        fitting = [c for c in choices if in_range(bot, c.clock, LOWEST, HIGHEST)]
+        fitting = [c for c in choices if in_range(bot, c.clock, low, wanted_range.high)]
         if first:
             wanted = {only} if only else FIRST_GAMES
             fitting = [c for c in fitting if c.rated and c.clock in wanted]
@@ -203,16 +223,20 @@ def candidates(
 
 
 def pick(
-    found: Sequence[tuple[dict, Choice]], dice: random.Random, strength: int = 2400
+    found: Sequence[tuple[dict, Choice]], dice: random.Random, wanted_range: Range = Range()
 ) -> tuple[dict, Choice] | None:
-    """Mostly the likeliest and those near our strength, but not always the same bots."""
-    aim = min(max(strength, LOWEST), HIGHEST)
+    """Mostly from the middle of our range, then rather stronger than weaker bots. Among those
+    mostly the likeliest to accept, but not always the same ones."""
 
-    def weight(bot: dict, c: Choice) -> float:
-        far = abs(bot["perfs"][speed(*c.clock)]["rating"] - aim)
-        return c.score**2 * 0.5 ** (far / 200)
+    def rating(x: tuple[dict, Choice]) -> int:
+        return x[0]["perfs"][speed(*x[1].clock)]["rating"]
 
-    return dice.choices(found, [weight(*x) for x in found])[0] if found else None
+    r = wanted_range
+    core = [x for x in found if r.core_low <= rating(x) <= r.core_high]
+    others = [x for x in found if x not in core and rating(x) >= r.low]
+    groups = [core, others] if dice.random() < MOSTLY else [others, core]
+    group = next((g for g in groups if g), list(found))
+    return dice.choices(group, [x[1].score ** 2 for x in group])[0] if group else None
 
 
 def minutes_between(games_left: int, seconds_left: float) -> float:

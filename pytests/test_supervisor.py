@@ -44,6 +44,19 @@ def test_crashing_part_is_restarted_slower_and_reported_once(child, tmp_path, mo
     assert "hello" in (tmp_path / "part-output.log").read_text(encoding="utf-8")
 
 
+def test_a_planned_restart_is_no_crash(child, tmp_path):
+    store = Store(tmp_path / "x.db")
+    part = child("raise SystemExit(1)")
+    for _ in range(4):
+        store.set("planned_restarts", [time.time()])
+        part.next_start = 0
+        part.watch(store)
+        part.process.wait(20)
+        part.watch(store)
+    assert not part.crashes and not store.open_alerts()
+    store.close()
+
+
 def test_single_copy_lock_is_freed_when_its_owner_dies():
     code = (
         "from bot.power import only_copy; import time;"

@@ -97,7 +97,12 @@ class Child:
         if self.process is not None:
             code, self.process = self.process.returncode, None
             log.warning("%s ended with code %s", self.name, code)
-            self.crashes = [t for t in self.crashes if now - t < 1800] + [now]
+            self.crashes = [t for t in self.crashes if now - t < 1800]
+            planned = store.get("planned_restarts") or []
+            if any(0 <= time.time() - t < 120 for t in planned):  # stopped on purpose for new code
+                self.next_start = now + 5
+                return
+            self.crashes.append(now)
             self.next_start = now + min(5 * 2 ** (len(self.crashes) - 1), 300)
             if len(self.crashes) == 3:
                 store.alert(
