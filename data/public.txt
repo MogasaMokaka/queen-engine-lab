@@ -63,6 +63,7 @@ lab/discover.py
 lab/draw_check.py
 lab/endings.epd
 lab/endings.py
+lab/exam.jsonl
 lab/exam.py
 lab/finals.py
 lab/full.py
@@ -170,6 +171,7 @@ pytests/test_position_study.py
 pytests/test_power.py
 pytests/test_publish.py
 pytests/test_quick_moves.py
+pytests/test_safe.py
 pytests/test_schedule.py
 pytests/test_sprt.py
 pytests/test_stamp.py

@@ -1,12 +1,15 @@
 """A fixed exam for networks: quiet middlegames and endgames with deep Stockfish scores.
 
 python -m lab.exam make PART PARTS OUT.jsonl    on GitHub (.github/workflows/exam.yml)
-python -m lab.exam join A.jsonl B.jsonl         writes lab/exam.jsonl, once and for all
+python -m lab.exam early PART PARTS OUT.jsonl   the same for moves 5 to 12
+python -m lab.exam join NAME A.jsonl B.jsonl    writes lab/NAME.jsonl, once and for all
 python -m lab.exam mark ENGINE NET...           each network's error on both parts
 
 The positions come from the long matches of 29 December, at most one of each kind from a game. They
 must never be used for training. What counts is what the network alone says, without any search, so
 the exam shows where its judgement is weak. It does not replace a match: speed does not count here.
+exam_early.jsonl has positions from moves 5 to 12. Our trainings leave out the first 16 half moves,
+so nobody knew how good the networks are there.
 """
 
 import io
@@ -24,14 +27,17 @@ import chess.pgn
 from lab.hard import points
 from lab.match import ROOT, tool
 
-EXAM = ROOT / "lab" / "exam.jsonl"
+EXAMS = (ROOT / "lab" / "exam.jsonl", ROOT / "lab" / "exam_early.jsonl")
+NAMES = {"middle": "middlegame", "end": "endgame", "early": "moves 5-12"}
 FROM = ("Z_long_2026-12-29-evening", "Z_long_2026-12-29-late")
 EACH, NODES, DECIDED = 1000, 10_000_000, 700
 SCALES = [x / 20 for x in range(8, 41)]
 
 
-def kind(b: chess.Board) -> str:
+def kind(b: chess.Board, early: bool = False) -> str:
     """By the pieces on the board, without kings and pawns, of both sides together."""
+    if early:
+        return "early" if 5 <= b.fullmove_number <= 12 else ""
     pieces = sum(p.piece_type not in {chess.PAWN, chess.KING} for p in b.piece_map().values())
     if pieces <= 4 and b.occupied.bit_count() >= 6:
         return "end"
@@ -53,19 +59,19 @@ def quiet(b: chess.Board, best: chess.Move) -> bool:
     return not (b.is_check() or b.is_capture(best) or best.promotion or b.gives_check(best))
 
 
-def make(part: int, parts: int, out: Path) -> None:
+def make(part: int, parts: int, out: Path, early: bool = False) -> None:
     program = str(tool("stockfish/**/stockfish*.exe"))
-    count = {"middle": 0, "end": 0}
+    count = {"early": 0} if early else {"middle": 0, "end": 0}
     with chess.engine.SimpleEngine.popen_uci(program) as sf, out.open("w") as f:
         sf.configure({"Threads": 4, "Hash": 1024})
         for number, game in enumerate(games()):
             if number % parts != part:
                 continue
-            chance, found = random.Random(number), {"middle": [], "end": []}
+            chance, found = random.Random(number), {k: [] for k in count}
             b = game.board()
             for m in game.mainline_moves():
                 b.push(m)
-                if (k := kind(b)) and not b.is_check():
+                if (k := kind(b, early)) and not b.is_check():
                     found[k].append(b.fen())
             for k, fens in found.items():
                 for fen in chance.sample(fens, min(4, len(fens))):  # until one of them is quiet
@@ -101,30 +107,31 @@ def mistake(said: list[int], true: list[int], scale: float = 1.0) -> float:
 
 
 def mark(engine: str, nets: list[str]) -> None:
-    rows = [json.loads(x) for x in EXAM.read_text().splitlines()]
-    print(f"{'network':28} middlegame  endgame  (in brackets: with its scores stretched to fit best)")
+    rows = [json.loads(x) for file in EXAMS if file.exists() for x in file.read_text().splitlines()]
+    print("error in expected points; in brackets: with the scores stretched to fit best")
     for net in nets:
-        shown = []
-        said = answers(engine, net, [r["fen"] for r in rows])
-        for k in ("middle", "end"):
+        said, shown = answers(engine, net, [r["fen"] for r in rows]), []
+        for k, name in NAMES.items():
             a = [x for x, r in zip(said, rows, strict=True) if r["kind"] == k]
             b = [r["score"] for r in rows if r["kind"] == k]
-            best = min(SCALES, key=lambda s, a=a, b=b: mistake(a, b, s))
-            shown.append(f"{mistake(a, b):.4f} ({mistake(a, b, best):.4f} x{best:.2f})")
-        print(f"{Path(net).name:28} {shown[0]}  {shown[1]}")
+            if b:
+                best = min(SCALES, key=lambda s, a=a, b=b: mistake(a, b, s))
+                shown.append(f"{name} {mistake(a, b):.4f} ({mistake(a, b, best):.4f} x{best:.2f})")
+        print(f"{Path(net).name:24}", " | ".join(shown))
 
 
 def main() -> None:
     what, more = sys.argv[1], sys.argv[2:]
-    if what == "make":
-        make(int(more[0]), int(more[1]), Path(more[2]))
+    if what in {"make", "early"}:
+        make(int(more[0]), int(more[1]), Path(more[2]), what == "early")
     elif what == "join":
-        if EXAM.exists():
-            raise SystemExit("the exam exists already and never changes")
-        text = "".join(Path(x).read_text() for x in more)
-        EXAM.write_text(text, encoding="utf-8", newline="\n")
+        target = ROOT / "lab" / f"{more[0]}.jsonl"
+        if target not in EXAMS or target.exists():
+            raise SystemExit("an exam that exists never changes")
+        text = "".join(Path(x).read_text() for x in more[1:])
+        target.write_text(text, encoding="utf-8", newline="\n")
         kinds = [json.loads(x)["kind"] for x in text.splitlines()]
-        print({k: kinds.count(k) for k in ("middle", "end")})
+        print({k: kinds.count(k) for k in NAMES})
     else:
         mark(more[0], more[1:])
 

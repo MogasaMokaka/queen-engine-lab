@@ -7,6 +7,8 @@ from lab import exam
 
 def test_kinds():
     assert exam.kind(chess.Board()) == ""  # too early
+    b = chess.Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 6")
+    assert exam.kind(b, early=True) == "early" and exam.kind(chess.Board(), early=True) == ""
     b = chess.Board("r2q1rk1/ppp2ppp/2n2n2/8/8/2N2N2/PPP2PPP/R2Q1RK1 w - - 0 14")
     assert exam.kind(b) == "middle"
     assert exam.kind(chess.Board("8/5pk1/6p1/8/8/6P1/r4PK1/4R3 w - - 0 40")) == "end"

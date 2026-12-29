@@ -24,7 +24,7 @@ jobs:
       - run: bash scripts/cloud-tools.sh | tail -3
       - run: |
           ln -s "$HOME/queen-tools" ../queen-tools
-          python -m lab.exam make ${{ matrix.part }} 2 exam-${{ matrix.part }}.jsonl
+          python -m lab.exam early ${{ matrix.part }} 2 exam-${{ matrix.part }}.jsonl
       - if: always()
         uses: actions/upload-artifact@v7
         with:
