@@ -25,7 +25,8 @@
   "P HISTORY_PRUNING": 1,
   "P LMR_TAKE": 1,
   "P LESS_AFTER_BEST": 1,
-  "P NET_MATERIAL": 1
+  "P NET_MATERIAL": 1,
+  "P HINDSIGHT": 1
  },
  "live_options": {
   "Threads": 4,
@@ -54,7 +55,8 @@
   "P HISTORY_PRUNING": 1,
   "P LMR_TAKE": 1,
   "P LESS_AFTER_BEST": 1,
-  "P NET_MATERIAL": 1
+  "P NET_MATERIAL": 1,
+  "P HINDSIGHT": 1
  },
  "waiting": [
   {
@@ -209,6 +211,15 @@
    "elo": 21.6,
    "margin": 11.4,
    "games": 2160
+  },
+  {
+   "name": "S_hindsight",
+   "title": "Search: correct the depth in hindsight",
+   "time": 1798547316.4508326,
+   "part": "",
+   "elo": 12.6,
+   "margin": 8.1,
+   "games": 3240
   }
  ],
  "history": [
@@ -364,8 +375,17 @@
    "elo": 21.6,
    "margin": 11.4,
    "games": 2160
+  },
+  {
+   "name": "S_hindsight",
+   "title": "Search: correct the depth in hindsight",
+   "time": 1798547316.4508326,
+   "part": "",
+   "elo": 12.6,
+   "margin": 8.1,
+   "games": 3240
   }
  ],
- "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-f6fea1b6679d.exe",
+ "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-0e2e99cb7117.exe",
  "held": ""
 }

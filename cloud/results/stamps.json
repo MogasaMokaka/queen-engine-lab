@@ -53,18 +53,18 @@
  "S_hindsight": {
   "a": {
    "engine": "Queen Engine 0.1.0",
-   "source": "8b889b1ba8943e72",
+   "source": "bfb5167b5f303aaf",
    "bench": 860754,
    "network": "network-7.nn",
    "network_id": "e3e8d2c87bc16e52"
   },
   "b": {
    "engine": "Queen Engine 0.1.0",
-   "source": "8b889b1ba8943e72",
+   "source": "bfb5167b5f303aaf",
    "bench": 860754,
    "network": "network-7.nn",
    "network_id": "e3e8d2c87bc16e52"
   },
-  "run": "52519186598"
+  "run": "52520044868"
  }
 }
