@@ -27,12 +27,15 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "network-6.nn",
+  "Network File": "network-7.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
   "P LMR_TAKE": 1,
-  "P LESS_AFTER_BEST": 1
+  "P LESS_AFTER_BEST": 1,
+  "P NET_MATERIAL": 1,
+  "P HINDSIGHT": 1,
+  "OwnBook": "true"
  },
  "live_changes": [
   "T_threads_2",
@@ -50,8 +53,12 @@
   "N_network_6",
   "S_history_pruning",
   "S_lmr_take",
-  "S_less_after_best"
+  "S_less_after_best",
+  "S_net_material",
+  "N_network_7",
+  "S_hindsight",
+  "B_own_book"
  ],
- "live_version": "3",
- "live_network_id": "2fdf2bc379a459f5"
+ "live_version": "4",
+ "live_network_id": "e3e8d2c87bc16e52"
 }
