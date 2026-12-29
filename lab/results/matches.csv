@@ -69,3 +69,4 @@ K_clock_3_0,13,56,3,48.6,38.3,72,,,,,,,,,,,,,,FAILED,Clock in 3+0: more time for
 N_network_7,731,832,597,21.6,11.4,2160,0,14.49,8.2,68.5,31.5,6.9,3.5,14.45,7.9,69.2,33.5,8.5,3.1,PASSED,"Our own network, round 7",,1798531086,,,,
 K_clock_3_0_safe,19,233,36,-20.5,15.6,288,,,,,,,,,,,,,,FAILED,"Clock in 3+0: a fifth more time early, the same care late",3+0,1798535917,,,,
 S_follow_long,265,532,283,-5.8,14.1,1080,0,14.29,7.5,67.9,31.0,6.4,3.6,14.45,6.9,68.7,32.0,4.9,3.9,FAILED,"Search: longer memory, three to six half moves",,1798545545,e81fb7680385abbc,network-7.nn,e81fb7680385abbc,network-7.nn
+S_early_history,580,994,586,-1.0,10.3,2160,0,14.13,8.3,69.0,31.6,5.0,3.1,14.35,8.1,68.4,31.7,5.3,3.1,FAILED,Search: own memory for the first moves,,1798546190,e81fb7680385abbc,network-7.nn,e81fb7680385abbc,network-7.nn

@@ -297,11 +297,12 @@ JOBS: list[Job] = [
     # The owner, 29 December: full-strength Stockfish, then learn from the lost games.
     full_strength("3"),
     *learning_round(7),
+    # The owner, 29 December: Leela's networks first, then what may join version 4 this evening.
     *leela_networks(),
-    *newest_ideas(),
     *own_book(),
-    clock_plans(),
     *bigger_hash(),
+    *newest_ideas(),
+    clock_plans(),
     *searching(),
     *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
