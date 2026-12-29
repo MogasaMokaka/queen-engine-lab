@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 31,
  "next": "Search: three steps deeper for the only move",
- "seconds": 61416.46104860306,
- "updated": 1798546784.6841958,
+ "seconds": 61699.300503730774,
+ "updated": 1798547093.1675873,
  "setups": {
   "S_hindsight": {
    "new": [
@@ -92,20 +92,20 @@
  "now": {
   "name": "S_hindsight",
   "title": "Search: correct the depth in hindsight",
-  "games": 1080,
+  "games": 2160,
   "most": 12000,
   "score": [
-   278,
-   552,
-   250,
+   547,
+   1122,
+   491,
    9.0,
-   14.2
+   9.9
   ],
   "note": {
-   "evidence": 0.69,
+   "evidence": 1.42,
    "bound": 2.94
   },
-  "games_a_second": 3.018859420286688
+  "games_a_second": 3.818445515846968
  },
  "check": {
   "agrees": true,
