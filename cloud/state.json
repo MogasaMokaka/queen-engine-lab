@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 35,
- "next": "Search: careful scores far above the target",
- "seconds": 30048.162167787552,
- "updated": 1798509722.4425218,
+ "left": 34,
+ "next": "Search: learn wrong scores by the last moves too",
+ "seconds": 30226.435477018356,
+ "updated": 1798509922.891899,
  "setups": {},
  "now": null,
  "check": {
@@ -157,6 +157,9 @@
   },
   "S_razor": {
    "time": 1798509722.442462
+  },
+  "S_rfp_half": {
+   "time": 1798509922.891849
   }
  },
  "problems": [
