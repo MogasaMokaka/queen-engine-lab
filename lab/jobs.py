@@ -294,6 +294,34 @@ def laptop_ideas() -> list[Job]:
     ]
 
 
+def margins() -> list[Job]:
+    """The numbers that depend on the network's scores were found with a network of ours that was
+    much weaker. Do they still fit the ones from Leela data? On the laptop, one after the other."""
+    tests = (
+        ("full_weight", "the network counts fully in endgames", ["P NET_MATERIAL=0"]),
+        ("rfp_less", "stop sooner when far above the target", ["P RFP_MARGIN=62"]),
+        ("rfp_more", "stop later when far above the target", ["P RFP_MARGIN=100"]),
+        ("futility_less", "skip hopeless quiet moves sooner", ["P FUTILITY_BASE=70", "P FUTILITY_STEP=70"]),
+        ("futility_more", "skip hopeless quiet moves later", ["P FUTILITY_BASE=130", "P FUTILITY_STEP=115"]),
+    )
+    return [
+        Job(
+            f"L_new_{n}",
+            f"New network: {title}",
+            "lab.sprt",
+            [f"L_new_{n}", BASE, BASE, "--max", "3000", "--a", *x],
+        )
+        for n, title, x in tests
+    ]
+
+
+def proven_here() -> list[Job]:
+    """The laptop found +18.8 +- 13.6 in 1,220 games. GitHub plays it again, on its own: then it can
+    join a version."""
+    title = "Search: test the only good move sooner"
+    return [sprt("S_singular_six", title, ["P SINGULAR_FROM=6"], "--max", "12000")]
+
+
 def newest_ideas() -> list[Job]:
     """The owner, 29 December: longer memory in the search, next to the bigger networks."""
     most = ("--max", "12000")
@@ -303,7 +331,6 @@ def newest_ideas() -> list[Job]:
         switch("HINDSIGHT", "Search: correct the depth in hindsight", *most),
         switch("TRIPLE", "Search: three steps deeper for the only move", *most),
         switch("HISTORY_DANGER", "Search: learn moves to and from attacked squares apart", *most),
-        sprt("S_singular_six", "Search: test the only good move sooner", ["P SINGULAR_FROM=6"], *most),
         sprt("S_follow_three", "Search: memory of three half moves", ["P FOLLOW_LONG=1"], *most),
     ]
 
@@ -336,11 +363,13 @@ JOBS: list[Job] = [
     *learning_round(7),
     # The owner, 29 December: Leela's networks first, then what may join version 4 this evening.
     *leela_networks(),
+    *proven_here(),
     *own_book(),
     *clock_plans(),
     *wider_book(),
     *newest_ideas(),
     *laptop_ideas(),
+    *margins(),
     *searching(),
     *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
