@@ -74,3 +74,17 @@
 [Result "1/2-1/2"]
 
 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. O-O Qf6 6. d4 exd4 7. Bg5 Qd6 8. Nxd4 Bd7 9. Bh4 Qh6 10. Nf3 Bg4 11. Bg3 Bd6 12. Nbd2 O-O-O 13. Bxd6 Rxd6 14. Qe1 Rd7 15. Ne5 Qxd2 16. Nxg4 Qxe1 17. Rfxe1 Ne7 18. Rad1 Rhd8 19. Rxd7 Rxd7 20. Kf1 Rd2 21. Re2 Rd4 22. c3 Rd1+ 23. Re1 Rd2 24. Re2 Rd1+ 25. Re1 Rd2 26. Re2 Rd1+ 1/2-1/2
+
+[Event "Lichess"]
+[White "A"]
+[Black "B"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 d6 3. d4 exd4 4. Nxd4 Nf6 5. Nc3 a6 6. h3 g6 7. g4 Bg7 8. Bg2 Nc6 9. Nxc6 bxc6 10. e5 Nd5 11. Nxd5 cxd5 12. exd6 O-O 13. O-O c6 14. Bf4 Bxb2 15. Rb1 Qf6 16. Bh6 Rd8 17. c4 Be5 18. f4 Bd4+ 19. Kh1 dxc4 20. Bg5 Qxd6 21. Bxd8 Qxd8 22. Bxc6 Ra7 23. Re1 Bd7 24. Bd5 Bf2 25. Re4 Rc7 26. Bxc4 Ba7 27. Bd5 Kg7 28. Qd2 h5 29. f5 gxf5 30. Re2 Bb5 31. Rg2 fxg4 32. hxg4 h4 33. g5 h3 34. Rg4 Rc2 35. Qxc2 Qxd5+ 36. Qe4 Qxa2 37. Qe5+ Kg8 38. Rb2 Qa1+ 39. Kh2 Qd1 40. Qf4 Be3 41. Qb8+ Kg7 42. Qe5+ Kg8 43. Qxe3 Qxg4 44. Qe5 Bd7 45. Rf2 Be6 46. Qb8+ Kg7 47. Qe5+ Kg8 48. Rd2 Kh7 49. Qf6 Qh5 50. Rf2 Qg4 51. Qe5 Qb4 52. Rb2 Qc4 53. Rf2 Qb4 54. Qf6 Qg4 55. Rd2 Qh5 56. Rf2 Qg4 1/2-1/2
+
+[Event "Lichess"]
+[White "A"]
+[Black "B"]
+[Result "0-1"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Nf3 b6 5. e3 O-O 6. Qb3 c5 7. dxc5 Bxc5 8. Be2 Bb7 9. O-O Nc6 10. Bd2 Qb8 11. Na4 Be7 12. Rfd1 Rc8 13. Rac1 Ba6 14. Bf1 h6 15. h3 Qb7 16. a3 Rab8 17. Be1 Na5 18. Bxa5 bxa5 19. Qxb7 Bxb7 20. Nd4 Ne4 21. g3 f5 22. Bg2 Bf6 23. Rc2 Kf8 24. Rb1 Ba6 25. Bxe4 fxe4 26. Rbc1 Ke7 27. Kh2 Rc7 28. Kg2 Rbc8 29. b3 Rb8 30. g4 g6 31. Rc3 h5 32. R3c2 Be5 33. g5 h4 34. Rc3 Bd6 35. c5 Be5 36. R3c2 Bg7 37. Rd2 Bxd4 38. exd4 Rxb3 39. Rc3 Rcb7 40. d5 Rxc3 41. Nxc3 Rb3 42. Nxe4 exd5 43. Rxd5 Rxa3 44. f4 Bc4 45. Re5+ Be6 46. Nd6 Kd8 47. f5 Rg3+ 48. Kf2 gxf5 49. c6 a4 50. Ra5 dxc6 51. Rxa4 Ke7 52. Rxh4 Rxg5 53. Nb7 Bd5 54. Ke3 Rg3+ 55. Kd4 Rb3 56. Rh7+ Kf6 57. Nd6 Rb4+ 58. Kc5 a5 59. h4 Rb1 60. Kd4 Rd1+ 61. Ke3 a4 62. Ra7 Ke5 63. Nf7+ Bxf7 64. Rxf7 a3 65. Ra7 Ra1 66. Kf3 a2 67. Kg2 f4 68. Ra5+ Ke4 69. h5 f3+ 70. Kf2 Rh1 71. Ra4+ Kd5 72. Ra5+ c5 73. Kxf3 a1=Q 74. Rxa1 Rxa1 75. Ke2 c4 76. h6 Kd4 77. Kf3 Rh1 78. Kg4 Rxh6 79. Kg5 Rc6 80. Kg4 c3 81. Kg5 c2 82. Kf4 c1=Q+ 83. Kg3 Rg6+ 84. Kf2 Qe3+ 85. Kf1 Rg1# 0-1
