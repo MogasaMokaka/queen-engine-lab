@@ -5,9 +5,9 @@
  },
  "failures": 0,
  "left": 32,
- "next": "Our own network, round 7: playing training games",
- "seconds": 42476.136452674866,
- "updated": 1798524363.2926598,
+ "next": "Our own network, round 7: training",
+ "seconds": 44768.160987615585,
+ "updated": 1798526682.8760245,
  "setups": {},
  "now": null,
  "check": {
@@ -205,6 +205,9 @@
   },
   "K_clock_3_0": {
    "time": 1798524363.2926192
+  },
+  "nn_data_7": {
+   "time": 1798526682.8759828
   }
  },
  "problems": [
