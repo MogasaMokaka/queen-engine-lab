@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 30,
  "next": "Leela network 9 once more, with scores 40% larger",
- "seconds": 96741.1456964016,
- "updated": 1798586368.4556909,
+ "seconds": 96951.72865128517,
+ "updated": 1798586608.3900695,
  "setups": {
   "N_leela_12": {
    "new": [
@@ -94,20 +94,20 @@
  "now": {
   "name": "N_leela_12",
   "title": "Leela network 3 once more, with scores 18% larger",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   244,
-   600,
-   236,
-   2.6,
-   13.0
+   485,
+   1214,
+   461,
+   3.9,
+   9.3
   ],
   "note": {
-   "evidence": -0.93,
+   "evidence": -1.14,
    "bound": 2.94
   },
-  "games_a_second": 5.09614746937391
+  "games_a_second": 5.128668888965002
  },
  "check": {
   "agrees": true,
