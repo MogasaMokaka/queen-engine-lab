@@ -59,3 +59,20 @@ def test_we_do_not_walk_into_a_bad_line():
     good = mb.sound(rows, True, -30)
     assert good[chess.Board().epd()] == {"d2d4": -20}
     assert mb.lines(good, True) == ["white d4 Nf6 c4", "white d4 d5 c4"]
+
+
+def test_a_second_run_goes_on_from_the_first(monkeypatch):
+    monkeypatch.setattr(mb.chess.engine.SimpleEngine, "popen_uci", Fake)
+    monkeypatch.setattr(mb, "tool", lambda _: "x")
+    monkeypatch.setattr(mb, "MOVES", 2)
+    known, first, second = {"replies": {}, "games": []}, io.StringIO(), io.StringIO()
+    mb.Builder("white", known, 1, first).run(1)
+    rows = [json.loads(x) for x in first.getvalue().splitlines()]
+    for r in rows:
+        r["moves"] = dict.fromkeys(r["moves"], 7)
+    monkeypatch.setattr(mb, "MOVES", 3)
+    mb.Builder("white", known, 1, second, rows).run(1)
+    again = [json.loads(x) for x in second.getvalue().splitlines()]
+    kept = {tuple(r["path"]): r["moves"] for r in again}
+    assert len(again) > len(rows)
+    assert all(kept[tuple(r["path"])] == r["moves"] for r in rows)  # nothing is looked at twice

@@ -30,6 +30,7 @@ from lab.safe import write_text
 
 INPUT = ROOT / "cloud" / "input" / "book.json"
 BOOK = ROOT / "src" / "own_book.txt"
+BEFORE = ROOT / "cloud" / "input" / "book"
 LIMIT = -30  # hundredths of a pawn, from our side
 LOOK, DEEP, REPLY = 4_000_000, 25_000_000, 1_000_000  # nodes
 NEAR = 15  # as good as the best move
@@ -66,6 +67,20 @@ def inputs() -> None:
     print(len(replies), "positions,", len(games), "games")
 
 
+def epd_after(path: list[str]) -> str:
+    board = chess.Board()
+    for m in path:
+        board.push_uci(m)
+    return board.epd()
+
+
+def earlier(us: str) -> list[dict]:
+    """What earlier runs have found, so that a new run goes on where they stopped."""
+    file = BEFORE / f"book-{us}.jsonl"
+    text = file.read_text(encoding="utf-8").splitlines() if file.exists() else []
+    return [json.loads(x) for x in text if '"stamp"' not in x]
+
+
 def played(games: list[dict], us: str) -> dict[str, set[str]]:
     """The moves of our own games in each position, of both sides."""
     out: dict[str, set[str]] = {}
@@ -83,7 +98,8 @@ def choices(number: int) -> int:
 
 
 class Builder:
-    def __init__(self, us: str, known: dict, minutes: float, out) -> None:
+    def __init__(self, us: str, known: dict, minutes: float, out, before: list[dict] = ()) -> None:
+        self.before = {epd_after(r["path"]): r["moves"] for r in before}  # looked at in an earlier run
         self.us, self.out = us == "white", out
         self.replies, self.games = known["replies"], played(known["games"], us)
         self.until = time.time() + 60 * minutes
@@ -107,6 +123,8 @@ class Builder:
 
     def ours(self, sf, board: chess.Board) -> list[tuple[chess.Move, int]]:
         """Our moves worth playing here, each looked at deeply."""
+        if moves := self.before.get(board.epd()):
+            return [(chess.Move.from_uci(m), s) for m, s in moves.items()]
         lines = sf.analyse(board, chess.engine.Limit(nodes=LOOK), multipv=5)
         found = {x["pv"][0]: self.score(x) for x in lines}
         best = max(found.values())
@@ -289,7 +307,7 @@ def main() -> None:
         with Path(sys.argv[4]).open("w", encoding="utf-8") as out:
             known = json.loads(INPUT.read_text(encoding="utf-8"))
             out.write(json.dumps({"stamp": {"engine": stamp.STOCKFISH, "network": "its own"}}) + "\n")
-            Builder(sys.argv[2], known, float(sys.argv[3]), out).run(4)
+            Builder(sys.argv[2], known, float(sys.argv[3]), out, earlier(sys.argv[2])).run(4)
     else:
         write_text(BOOK, "\n".join(finish([Path(x) for x in sys.argv[2:]])) + "\n")
 
