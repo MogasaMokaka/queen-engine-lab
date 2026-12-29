@@ -23,7 +23,8 @@
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
-  "P LMR_TAKE": 1
+  "P LMR_TAKE": 1,
+  "P LESS_AFTER_BEST": 1
  },
  "live_options": {
   "Threads": 4,
@@ -50,7 +51,8 @@
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
-  "P LMR_TAKE": 1
+  "P LMR_TAKE": 1,
+  "P LESS_AFTER_BEST": 1
  },
  "waiting": [
   {
@@ -177,6 +179,15 @@
    "part": "",
    "elo": 10.0,
    "margin": 8.5,
+   "games": 3000
+  },
+  {
+   "name": "S_less_after_best",
+   "title": "Search: less depth once a good move is found",
+   "time": 1798513507.5202858,
+   "part": "",
+   "elo": 11.0,
+   "margin": 8.7,
    "games": 3000
   }
  ],
@@ -305,6 +316,15 @@
    "part": "",
    "elo": 10.0,
    "margin": 8.5,
+   "games": 3000
+  },
+  {
+   "name": "S_less_after_best",
+   "title": "Search: less depth once a good move is found",
+   "time": 1798513507.5202858,
+   "part": "",
+   "elo": 11.0,
+   "margin": 8.7,
    "games": 3000
   }
  ],

@@ -31,3 +31,4 @@ S_rfp_half,256,543,281,-8.0,14.5,1080,0,14.0,7.7,68.5,32.3,6.4,3.4,14.56,6.9,69.
 S_correction_moves,801,1468,731,8.1,8.6,3000,0,14.43,8.1,69.2,31.1,5.6,2.9,14.27,8.4,69.4,32.2,5.3,2.7,UNDECIDED,Search: learn wrong scores by the last moves too,,1798510569
 S_history_pawns,821,1422,757,7.4,8.9,3000,0,14.26,8.7,69.8,32.8,5.5,2.9,14.7,7.9,69.2,30.1,5.8,3.1,UNDECIDED,Search: remember moves by pawn structure,,1798512616
 S_history_by_score,204,490,386,-59.1,14.7,1080,0,14.16,9.0,68.3,34.7,6.5,2.3,14.61,6.6,67.9,31.8,4.7,3.1,FAILED,Search: learn from what a move does to the score,,1798512834
+S_less_after_best,828,1439,733,11.0,8.7,3000,0,14.39,8.1,69.5,32.8,5.2,3.1,14.42,7.8,69.0,31.2,5.9,2.5,PASSED,Search: less depth once a good move is found,,1798513508
