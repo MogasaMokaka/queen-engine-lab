@@ -27,7 +27,7 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "network-7.nn",
+  "Network File": "leela-1-512-10.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
@@ -57,8 +57,9 @@
   "S_net_material",
   "N_network_7",
   "S_hindsight",
-  "B_own_book"
+  "B_own_book",
+  "N_leela_1"
  ],
- "live_version": "4",
- "live_network_id": "e3e8d2c87bc16e52"
+ "live_version": "5",
+ "live_network_id": "fdbf33e5101f0d0e"
 }
