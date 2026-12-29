@@ -32,4 +32,14 @@ def test_sides_get_opposite_numbers():
     a, b = tuning.options(middle, signs, 1), tuning.options(middle, signs, -1)
     assert "P RFP_MARGIN=90" in a and "P RFP_MARGIN=70" in b
     names = [j.name for j in jobs.JOBS]
-    assert names.index("tuning_1") < names.index("tuning_5") < names.index("S_numbers")
+    assert names.index("tuning_11") < names.index("tuning_15") < names.index("S_numbers_leela")
+
+
+def test_a_new_network_begins_a_series_of_its_own(tmp_path, monkeypatch):
+    monkeypatch.setattr(tuning, "HOME", tmp_path)
+    fresh = {k: float(v[0]) for k, v in tuning.NUMBERS.items()}
+    rows = [{"signs": {k: s for k in tuning.NUMBERS}, "won": s / 9, "games": 10} for s in (1, 1, -1)]
+    tuning.learn(5, rows)
+    tuning.learn(10, rows)
+    assert tuning.start(11) == fresh != tuning.learn(11, rows)["after"] == tuning.start(12)
+    assert {p.name for p in tmp_path.glob("tuned*")} == {"tuned.txt", "tuned-1.txt"}

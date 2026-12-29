@@ -237,13 +237,13 @@ def wide_network(n: int) -> list[Job]:
 def search_numbers() -> list[Job]:
     from lab import tuning
 
-    title = "Search: learning better numbers by playing"
+    title, first = "Search: learning numbers for the new network", tuning.SERIES + 1
     rounds = [
-        Job(f"tuning_{n}", f"{title}, round {n}", "lab.tuning", ["numbers", "--round", str(n)])
-        for n in range(1, tuning.ROUNDS + 1)
+        Job(f"tuning_{n}", f"{title}, round {n % 10}", "lab.tuning", ["numbers", "--round", str(n)])
+        for n in range(first, first + tuning.ROUNDS)
     ]
-    tuned = str(RESULTS / "tuning" / "tuned.txt")
-    return [*rounds, sprt("S_numbers", "Search: numbers learned by playing", [], "--a-file", tuned)]
+    title = "Search: numbers learned with the new network"
+    return [*rounds, sprt("S_numbers_leela", title, [], "--a-file", str(tuning.tuned(first)))]
 
 
 def searching() -> list[Job]:
@@ -367,11 +367,11 @@ JOBS: list[Job] = [
     *own_book(),
     *clock_plans(),
     *wider_book(),
+    *search_numbers(),
     *newest_ideas(),
     *laptop_ideas(),
     *margins(),
     *searching(),
-    *search_numbers(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
     switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
     switch("RUNNER", "Endgame: pawns nobody can catch", *ENDINGS),

@@ -4,6 +4,9 @@ In each round all games start from the same numbers. Every ten games both sides 
 small random changes of all numbers at once. Over thousands of games it shows for each number
 which direction wins more. Then all numbers move a little and the next round begins. What
 comes out is only a proposal: a normal test against the old numbers decides.
+
+Rounds 1 to 3 were played with our own network 7. The networks from Leela data judge differently, so
+their rounds are a series of their own, 11 to 15, which begins with the numbers of the engine again.
 """
 
 import json
@@ -19,6 +22,7 @@ from lab.safe import write_text
 
 HOME = RESULTS / "tuning"
 ROUNDS = 5
+SERIES = 10  # the first round of the series is the next one
 MINUTES = 12
 CLOCK = "1+0.01"
 # Name: value in the engine, size of the change, least, most.
@@ -36,10 +40,15 @@ NUMBERS = {
 }
 
 
+def tuned(number: int) -> Path:
+    """What the series of this round has learned."""
+    return HOME / (f"tuned-{number // 10}.txt" if number > 10 else "tuned.txt")
+
+
 def start(number: int) -> dict[str, float]:
     """The numbers this round begins with."""
     before = HOME / f"round-{number - 1}.json"
-    if number > 1 and before.exists():
+    if number % 10 != 1 and before.exists():
         return json.loads(before.read_text(encoding="utf-8"))["after"]
     return {k: float(v[0]) for k, v in NUMBERS.items()}
 
@@ -97,7 +106,7 @@ def learn(number: int, rows: list[dict]) -> dict:
     result = {"games": sum(r["games"] for r in rows), "before": middle, "slopes": slopes, "after": after}
     HOME.mkdir(parents=True, exist_ok=True)
     write_text(HOME / f"round-{number}.json", json.dumps(result, indent=1))
-    write_text(HOME / "tuned.txt", "\n".join(f"P {k}={round(v)}" for k, v in after.items()) + "\n")
+    write_text(tuned(number), "\n".join(f"P {k}={round(v)}" for k, v in after.items()) + "\n")
     return result
 
 
