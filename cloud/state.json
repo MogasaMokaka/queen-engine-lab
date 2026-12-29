@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 37,
- "next": "Search: skip quiet moves by their real depth",
- "seconds": 29348.18939971924,
- "updated": 1798508981.601839,
+ "left": 36,
+ "next": "Search: give up hopeless lines sooner",
+ "seconds": 29537.085884571075,
+ "updated": 1798509190.0385332,
  "setups": {},
  "now": null,
  "check": {
@@ -151,6 +151,9 @@
   },
   "S_lmr_take": {
    "time": 1798508981.601791
+  },
+  "S_prune_by_real_depth": {
+   "time": 1798509190.0384958
   }
  },
  "problems": [
