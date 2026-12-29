@@ -25,6 +25,7 @@ bot/losses.py
 bot/matching.py
 bot/messages.py
 bot/night_report.py
+bot/plan.py
 bot/power.py
 bot/progress.py
 bot/rules.py
@@ -58,6 +59,7 @@ lab/discover.py
 lab/draw_check.py
 lab/endings.epd
 lab/endings.py
+lab/finals.py
 lab/full.py
 lab/guard.py
 lab/hard.py
@@ -138,6 +140,7 @@ pytests/test_convert.py
 pytests/test_day_report.py
 pytests/test_delay.py
 pytests/test_draws.py
+pytests/test_finals.py
 pytests/test_guard.py
 pytests/test_heat.py
 pytests/test_kaggle.py
@@ -148,6 +151,7 @@ pytests/test_matching.py
 pytests/test_night.py
 pytests/test_night_report.py
 pytests/test_openings.py
+pytests/test_plan.py
 pytests/test_ponder_check.py
 pytests/test_power.py
 pytests/test_publish.py

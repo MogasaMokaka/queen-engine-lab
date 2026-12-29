@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-from bot import arena, github, messages, progress, schedule
+from bot import arena, github, messages, plan, progress, schedule
 from bot.day_report import DayReport
 from bot.lichess import BadToken, Lichess, describe
 from bot.night_report import NightReport
@@ -282,7 +282,9 @@ class Notifier:
         if self.store.get(key):
             return
         self.store.set(key, True)
-        for i, part in enumerate(messages.split(progress.morning(self.store, now.date(), titles()))):
+        for i, part in enumerate(
+            messages.split(plan.header() + progress.morning(self.store, now.date(), titles()))
+        ):
             if self.tg.send(part) is None and i == 0:
                 self.store.set(key, False)
                 break
@@ -323,7 +325,8 @@ def titles() -> dict[str, str]:
 def status_text(store: Store) -> str:
     beat = store.get("heartbeat", {})
     fresh = time.time() - beat.get("time", 0) < 90
-    lines = ["🟢 Online" if fresh else "🔴 Not connected to Lichess"]
+    lines = [plan.header().rstrip()] if plan.header() else []
+    lines += ["🟢 Online" if fresh else "🔴 Not connected to Lichess"]
     playing = store.where("result IS NULL AND done=0 ORDER BY started_at DESC LIMIT 1")
     if playing and fresh and playing[0]["id"] in beat.get("games", []):
         lines += [f"Playing: {messages.opponent(playing[0])}", f"👀 {messages.link(playing[0])}"]

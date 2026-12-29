@@ -7,7 +7,7 @@ import logging
 import time
 from datetime import datetime
 
-from bot import messages, schedule
+from bot import messages, plan, schedule
 from bot.night_report import about, problems
 from bot.power import battery
 from bot.settings import MORNING_HOUR, STATE, TZ
@@ -86,7 +86,7 @@ def text(store: Store, power: tuple[bool, int], now: float) -> str:
         + (f"NOT plugged in, battery {percent}%" if unplugged else "plugged in")
     )
     trouble = problems(store, start, now, not unplugged, now)
-    return "\n".join([*lines, "⚠️ Problems:" if trouble else "⚠️ Problems: none", *trouble])
+    return plan.header() + "\n".join([*lines, "⚠️ Problems:" if trouble else "⚠️ Problems: none", *trouble])
 
 
 def start_night(store: Store, now: float) -> None:

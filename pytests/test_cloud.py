@@ -8,7 +8,12 @@ import pytest
 from bot import github
 from bot.settings import TZ
 from bot.store import Store
-from lab import checkup, cloud, jobs, promote, sprt
+from lab import checkup, cloud, finals, jobs, promote, sprt
+
+
+def at(minute):
+    """Today, at this minute of the day."""
+    return lambda: datetime.now(TZ).replace(hour=minute // 60, minute=minute % 60)
 
 
 def chunk(folder, number, results):
@@ -44,7 +49,8 @@ def there(tmp_path, monkeypatch):
     monkeypatch.setattr(cloud, "save", lambda row: cloud.saved.append(row))
     monkeypatch.setattr(cloud, "frozen", lambda p: p)
     monkeypatch.setattr(promote, "FILE", home / "proven.json")
-    monkeypatch.setattr(cloud, "minute_now", lambda: 0)
+    monkeypatch.setattr(cloud, "now", at(0))
+    monkeypatch.setattr(finals, "EVENINGS", {})
     (home / "laptop.json").write_text(
         json.dumps({"threads_2": {"verdict": "PASSED", "elo": 107.5, "margin": 39.3}, "threads": 3})
     )
@@ -146,7 +152,7 @@ def test_final_match_uses_what_the_laptop_can_cool(there, monkeypatch):
     note = {"name": "T", "title": "t", "elo": 1, "margin": 1, "games": 2}
     state = {"options": {}, "live_options": {"Threads": 4, "Hash": 512}, "waiting": [note], "history": []}
     promote.FILE.write_text(json.dumps(state))
-    monkeypatch.setattr(cloud, "minute_now", lambda: cloud.FINAL_FROM)
+    monkeypatch.setattr(cloud, "now", at(finals.FROM))
     plan = cloud.next_plan(dict(READY))
     assert plan["kind"] == "final" and "Threads=3" in plan["a"] and "Hash=512" in plan["a"]
     plan |= cloud.parts_for(plan) | {"began": 0}
@@ -260,7 +266,7 @@ def test_a_new_win_waits_until_the_version_of_the_final_match_is_live(there, mon
 def test_long_training_never_delays_the_final_match(there, monkeypatch):
     others = {j.name: {} for j in cloud.queue() if not j.name.startswith("nn_")}
     assert cloud.next_plan(READY | {"done": others})["kind"] == "data"
-    monkeypatch.setattr(cloud, "minute_now", lambda: cloud.NO_LONG_JOBS + 5)
+    monkeypatch.setattr(cloud, "now", at(4 * 60 + 5))
     assert cloud.next_plan(READY | {"done": others}) is None
 
 
@@ -310,7 +316,7 @@ def test_github_knows_what_is_live(there, monkeypatch):
     assert setup["waiting"] == ["S_new"]
     there_net = (cloud.RESULTS / "network" / "network-6.nn").as_posix()
     assert f"Network File={there_net}" in setup["b"] and f"Syzygy Path={jobs.TABLES}" in setup["b"]
-    monkeypatch.setattr(cloud, "minute_now", lambda: cloud.FINAL_FROM)
+    monkeypatch.setattr(cloud, "now", at(finals.FROM))
     assert cloud.final_due({})
     cloud.LAPTOP.write_text(json.dumps(laptop | {"live_changes": ["N_network_6", "S_new"]}))
     assert not cloud.final_due({})  # everything proven is live already

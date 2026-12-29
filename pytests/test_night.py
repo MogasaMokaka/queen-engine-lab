@@ -6,7 +6,7 @@ import pytest
 
 from bot.settings import TZ
 from bot.store import Store
-from lab import jobs, promote, sprt, worker
+from lab import finals, jobs, promote, sprt, worker
 
 
 @pytest.fixture
@@ -21,6 +21,7 @@ def night(tmp_path, monkeypatch):
     state = {"waiting": [{"name": "x"}], "held": ""}
     monkeypatch.setattr(worker, "Store", lambda: Store(tmp_path / "s.db"))
     monkeypatch.setattr(worker, "datetime", Clock)
+    monkeypatch.setattr(finals, "EVENINGS", {})
     monkeypatch.setattr(promote, "read", lambda: state)
     return worker.Worker(), clock, state
 

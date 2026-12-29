@@ -22,6 +22,7 @@ import requests
 from bot import draws, losses
 from bot.settings import GAMES, PLAY_FROM, ROOT, TZ, USER_AGENT
 from bot.store import Store
+from lab import finals
 
 log = logging.getLogger("github")
 REPO = "MogasaMokaka/queen-engine-lab"
@@ -74,7 +75,7 @@ def release_pending(now: datetime | None = None) -> bool:
     from lab import promote
 
     t = now or datetime.now(TZ)
-    if t.hour >= PLAY_FROM or read("final.json").get("day") != str(t.date()):
+    if (t.hour >= PLAY_FROM and not finals.evening(t)) or read("final.json").get("day") != finals.name(t):
         return False
     return bool(promote.read()["waiting"])  # also after a failed try: it may be tried again
 
@@ -191,12 +192,12 @@ def describe(count: int) -> dict:
         shown = {k: now[k] for k in ("title", "games", "most", "score")}
         shown |= {"where": "GitHub", "left": left / speed if left and speed else None}
     elif count and state.get("next"):
-        title, t, day = state["next"], datetime.now(TZ), str(datetime.now(TZ).date())
-        if 6 * 60 + 15 <= t.hour * 60 + t.minute < 7 * 60 + 40:
-            if read("final.json").get("day") != day:
-                title = "Final match of the new version"
-            elif read("rating.json").get("day") != day:
-                title = "Rating of the new version, against Stockfish's levels"
+        title, t = state["next"], datetime.now(TZ)
+        coming = finals.due([finals.BEFORE[0]], t)  # at the latest time: nobody here knows more
+        if coming and read("final.json").get("day") != finals.name(t):
+            title = "Final match of the new version"
+        elif coming and not finals.evening(t) and read("rating.json").get("day") != str(t.date()):
+            title = "Rating of the new version, against Stockfish's levels"
         shown = {
             "title": title,
             "where": "GitHub",
@@ -400,8 +401,8 @@ class GitHub:
                 self.count, self.page = answer
                 self.watch(store, now)
                 t = datetime.now(TZ)
-                final = 6 * 60 + 16 <= t.hour * 60 + t.minute < 7 * 60 + 30
-                missing = read("final.json").get("day") != str(t.date())
+                final = finals.due([finals.BEFORE[0]], t)
+                missing = read("final.json").get("day") != finals.name(t)
                 if not self.count and final and missing and now - self.woken > 900:
                     self.woken = now
                     wake_up()

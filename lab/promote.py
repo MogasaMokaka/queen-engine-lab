@@ -16,6 +16,7 @@ from pathlib import Path
 
 from bot.settings import LIVE, TZ
 from bot.store import Store
+from lab import finals
 from lab.king_defence import biggest
 from lab.match import (
     CHUNK,
@@ -129,8 +130,7 @@ def cloud_final(state: dict) -> dict | None:
     from bot import github
 
     final = github.read("final.json")
-    day = str(datetime.now(TZ).date())
-    if PRACTICE or final.get("day") != day or final.get("failed"):
+    if PRACTICE or final.get("day") != finals.name() or final.get("failed"):
         return None
     # Thread tests may end on the laptop alone; the number of threads itself is compared below.
     new = {w["name"] for w in state["waiting"]} ^ set(final["waiting"])
@@ -148,7 +148,7 @@ def final_played() -> bool:
     from bot import github
 
     final = github.read("final.json")
-    return final.get("day") == str(datetime.now(TZ).date()) and "elo" in final
+    return final.get("day") == finals.name() and "elo" in final
 
 
 def same_version(final: dict, state: dict) -> bool:
@@ -345,7 +345,7 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
                 "options": own_copy(state["live_options"]),
             },
         )
-        store.set("released", str(datetime.now(TZ).date()))
+        store.set("released", finals.name())
         store.set("restart_client", True)
         found = github.read("rating.json")
         if found.get("day") == str(datetime.now(TZ).date()):

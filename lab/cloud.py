@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from bot.settings import TZ
-from lab import book_test, clock_test, full, hard, hash_test, jobs, promote, rating, sprt, stamp
+from lab import book_test, clock_test, finals, full, hard, hash_test, jobs, promote, rating, sprt, stamp
 from lab.match import (
     CHUNK,
     RESULTS,
@@ -57,8 +57,6 @@ LONG = {
 }  # may take more than half an hour
 EACH = 2  # chunks one after the other in one run
 CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with the laptop
-FINAL_FROM, FINAL_UNTIL = 6 * 60 + 15, 7 * 60 + 40  # minutes after midnight, laptop time
-NO_LONG_JOBS = 4 * 60  # network training started after this could delay the final match
 FINAL_GAMES = 600
 RATING_UNTIL = 12 * 60  # the rating belongs to the morning; later it waits for the next final match
 PROOF = "proof"  # ten games and one try of every program, before anything counts
@@ -69,9 +67,8 @@ def read(path: Path, other=None):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else (other or {})
 
 
-def minute_now() -> int:
-    t = datetime.now(TZ)
-    return t.hour * 60 + t.minute
+def now() -> datetime:
+    return datetime.now(TZ)
 
 
 def today() -> str:
@@ -206,7 +203,7 @@ def final_setup() -> dict:
         "max": FINAL_GAMES,
         "tc": "3+0.03",
         "openings": "varied.epd",
-        "seed": 100 + int(today().replace("-", "")) % 1000,
+        "seed": 100 + int(today().replace("-", "")) % 1000 + 500 * finals.evening(now()),
         "a": side(new),
         "b": side(old),
         "source": checkup.source_id(),
@@ -217,16 +214,15 @@ def final_setup() -> dict:
 
 
 def final_due(state: dict) -> bool:
-    before = read(FINAL)
-    if not waiting() or before.get("day") == today():
+    if not waiting() or read(FINAL).get("day") == finals.name(now()):
         return False
-    return FINAL_FROM <= minute_now() < FINAL_UNTIL
+    return finals.due([j.name for j in pending(state)], now())
 
 
 def rating_due() -> bool:
     final = read(FINAL)
     played = final.get("day") == today() and "elo" in final
-    return played and read(RATING).get("day") != today() and minute_now() < RATING_UNTIL
+    return played and read(RATING).get("day") != today() and finals.minute_of(now()) < RATING_UNTIL
 
 
 def rating_plan() -> dict:
@@ -268,12 +264,12 @@ def next_plan(state: dict) -> dict | None:
         return {"kind": "sprt", "name": CHECK, "title": job.title, "args": job.args, **sprt_setup(job)}
     if final_due(state):
         setup = state.get("final_setup") or final_setup()
-        name = f"Z_final_{today()}"
+        name = f"Z_final_{finals.name(now())}"
         return {"kind": "final", "name": name, "title": "Final match of the new version", **setup}
     if rating_due():
         return rating_plan()
     # The final match must be on time: until then no network steps, and no tests that need one.
-    late = NO_LONG_JOBS <= minute_now() < FINAL_UNTIL
+    late = finals.near(now())
     missing = {j.name for j in pending(state) if j.module in LONG}
     for job in pending(state):
         kind = kind_of(job)
@@ -657,11 +653,16 @@ def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
     folder = ROOT / "all-games"
     files = saved_games(name, folder)
     if plan["kind"] == "final":
-        if len(files) * CHUNK < plan["max"] // 2 and minute_now() < FINAL_UNTIL:
+        if len(files) * CHUNK < plan["max"] // 2 and not finals.over(now()):
             return False
         row = summarise(name, files) | {"title": "Final match", "time": round(time.time())}
         save(row)
-        final = {"day": today(), "time": time.time(), "options": plan["options"], "waiting": plan["waiting"]}
+        final = {
+            "day": finals.name(now()),
+            "time": time.time(),
+            "options": plan["options"],
+            "waiting": plan["waiting"],
+        }
         final |= {k: plan.get(k, "") for k in ("source", "network")}
         final |= {k: row[k] for k in ("elo", "margin", "games", "wins", "draws", "losses")}
         write_text(FINAL, json.dumps(final, indent=1))

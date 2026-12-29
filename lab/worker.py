@@ -17,10 +17,10 @@ from datetime import datetime
 from bot import schedule
 from bot.power import battery, children_die_with_me, lowest_priority, use_cores
 from bot.rules import tests_may_run
-from bot.settings import LOGS, PLAY_FROM, ROOT, STATE, TZ
+from bot.settings import LOGS, PLAY_FROM, PLAY_UNTIL, ROOT, STATE, TZ
 from bot.store import Store
 from bot.supervisor import NO_WINDOW, rotating_log
-from lab import jobs, power, promote
+from lab import finals, jobs, power, promote
 from lab.heat import STOP, Thermometer, Thermostat
 from lab.jobs import Job
 from lab.match import RESULTS
@@ -144,8 +144,12 @@ class Worker:
             return None
         t = datetime.now(TZ)
         minute = t.hour * 60 + t.minute
-        if self.store.get("released") == str(t.date()):
-            return None  # one new version a night: the one that played the final match
+        if self.store.get("released") == finals.name(t):
+            return None  # one new version for each final match: the one that played it
+        if finals.evening(t):  # a day on which the owner wants one in the evening too, from GitHub
+            if minute >= PLAY_UNTIL * 60 + 45 or not promote.final_played():
+                return None
+            return Job(f"release_{finals.name(t)}", "Making the next version", "lab.promote", [])
         if not night or not RELEASE_AT <= minute < PLAY_FROM * 60:
             return None
         if minute < FALLBACK_AT and self.store.get("cloud_on") and not promote.final_played():

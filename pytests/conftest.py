@@ -21,3 +21,11 @@ def nothing_is_built(monkeypatch):
     from lab import checkup
 
     monkeypatch.setattr(checkup, "build", lambda: None)
+
+
+@pytest.fixture(autouse=True)
+def no_plan(monkeypatch, tmp_path):
+    """What I am doing just now must not show up in the texts that are tested."""
+    from bot import plan
+
+    monkeypatch.setattr(plan, "FILE", tmp_path / "progress.json")

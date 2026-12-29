@@ -11,7 +11,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from bot import progress
+from bot import plan, progress
 from bot.power import battery
 from bot.rules import tests_may_run
 from bot.settings import LOGS, MIN_BATTERY, STATE, TZ
@@ -248,6 +248,7 @@ def text(
         return f"{datetime.fromtimestamp(t, TZ):%H:%M}"
 
     lines = [
+        *plan.header().splitlines(),
         "🔬 Training progress",
         f"Updated: {clock(now)} (next update: {clock(next_update(now))})",
         "",
