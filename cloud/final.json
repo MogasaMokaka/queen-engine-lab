@@ -1,6 +1,6 @@
 {
- "day": "2026-12-29-evening",
- "time": 1798550414.6329148,
+ "day": "2026-12-29-late",
+ "time": 1798560254.9495301,
  "options": {
   "Threads": 4,
   "Syzygy Path": "/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
@@ -22,7 +22,7 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-7.nn",
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-1-512-10.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
@@ -33,33 +33,30 @@
   "OwnBook": "true"
  },
  "waiting": [
-  "S_net_material",
-  "N_network_7",
-  "S_hindsight",
-  "B_own_book"
+  "N_leela_1"
  ],
- "source": "bfb5167b5f303aaf",
- "network": "e3e8d2c87bc16e52",
- "elo": 37.2,
- "margin": 19.4,
+ "source": "2c7c3a5b9a093db2",
+ "network": "fdbf33e5101f0d0e",
+ "elo": 254.7,
+ "margin": 26.6,
  "games": 600,
- "wins": 196,
- "draws": 272,
- "losses": 132,
+ "wins": 409,
+ "draws": 157,
+ "losses": 34,
  "played_by": {
   "a": {
    "engine": "Queen Engine 0.1.0",
-   "source": "bfb5167b5f303aaf",
+   "source": "2c7c3a5b9a093db2",
    "bench": 860754,
-   "network": "network-7.nn",
-   "network_id": "e3e8d2c87bc16e52"
+   "network": "leela-1-512-10.nn",
+   "network_id": "fdbf33e5101f0d0e"
   },
   "b": {
    "engine": "Queen Engine 0.1.0",
-   "source": "bfb5167b5f303aaf",
+   "source": "2c7c3a5b9a093db2",
    "bench": 860754,
-   "network": "network-6.nn",
-   "network_id": "2fdf2bc379a459f5"
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
   }
  }
 }
