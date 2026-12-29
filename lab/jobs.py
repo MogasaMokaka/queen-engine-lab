@@ -365,9 +365,9 @@ JOBS: list[Job] = [
     *leela_networks(),
     *proven_here(),
     *own_book(),
-    *clock_plans(),
-    *wider_book(),
     *search_numbers(),
+    *wider_book(),
+    *clock_plans(),  # about six hours, so the shorter tests go first
     *newest_ideas(),
     *laptop_ideas(),
     *margins(),
