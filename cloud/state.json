@@ -6,109 +6,10 @@
  "failures": 0,
  "left": 30,
  "next": "Leela network 9 once more, with scores 40% larger",
- "seconds": 96951.72865128517,
- "updated": 1798586608.3900695,
- "setups": {
-  "N_leela_12": {
-   "new": [
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-12-1024-10.nn"
-   ],
-   "live": null,
-   "title": "Leela network 3 once more, with scores 18% larger",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-3-1024-10.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1",
-    "P HINDSIGHT=1",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-12-1024-10.nn"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-3-1024-10.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1",
-    "P HINDSIGHT=1"
-   ]
-  }
- },
- "now": {
-  "name": "N_leela_12",
-  "title": "Leela network 3 once more, with scores 18% larger",
-  "games": 2160,
-  "most": 3000,
-  "score": [
-   485,
-   1214,
-   461,
-   3.9,
-   9.3
-  ],
-  "note": {
-   "evidence": -1.14,
-   "bound": 2.94
-  },
-  "games_a_second": 5.128668888965002
- },
+ "seconds": 97161.07076573372,
+ "updated": 1798586853.1250389,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -397,6 +298,9 @@
   },
   "N_leela_11_full": {
    "time": 1798586129.7908614
+  },
+  "N_leela_12": {
+   "time": 1798586853.1249726
   }
  },
  "problems": [
