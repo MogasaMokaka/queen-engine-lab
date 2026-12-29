@@ -1,4 +1,4 @@
-# Do we play worse after thinking on the opponent's time? See lab/ponder_check.py.
+# Do we play worse after thinking on the opponent's time? See lab/ponder_check.py and lab/replay.py.
 name: Waiting
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
       - run: bash scripts/cloud-tools.sh | tail -3
       - run: |
           ln -s "$HOME/queen-tools" ../queen-tools
-          python -m lab.ponder_check play ${{ matrix.part }} 2 105 waiting-${{ matrix.part }}.jsonl
+          python -m lab.replay ${{ matrix.part }} 45 waiting-${{ matrix.part }}.jsonl
       - if: always()
         uses: actions/upload-artifact@v7
         with:

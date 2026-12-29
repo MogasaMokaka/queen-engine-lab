@@ -27,3 +27,13 @@ def test_worse_play_while_waiting_is_seen():
     assert gain["gain"] + gain["margin"] < 0 and gain["worse"] == 4
     assert found["arms"]["live"]["unfinished"] == 4 and found["arms"]["live"]["unfinished_gain"][0] < -10
     assert found["compare"]["again - fresh"]["gain"] == 0
+
+
+def test_a_replay_shows_the_clocks_of_the_game():
+    from lab import replay
+
+    game = {"clocks": [18000, 18000, 17700, 17900, 17000, 17800], "increment": 200, "us": "white"}
+    assert replay.used(game) == [0, 0, 5.0, 3.0, 9.0, 3.0]
+    assert replay.clock_text(game, 4) == "wtime 177000 btime 179000 winc 2000 binc 2000"
+    assert replay.clock_text(game, 5) == "wtime 170000 btime 179000 winc 2000 binc 2000"
+    assert replay.clock_text(game, 0).startswith("wtime 180000 btime 180000")
