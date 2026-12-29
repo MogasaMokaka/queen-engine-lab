@@ -130,6 +130,8 @@ lab/varied.epd
 lab/watch_live.py
 lab/weekly.py
 lab/wide_book.py
+lab/wide_book.txt
+lab/wide_book_starts.epd
 lab/wide_test.py
 lab/worker.py
 pyproject.toml
