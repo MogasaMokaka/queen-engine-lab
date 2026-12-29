@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 28,
- "next": "Smarter clock in 3+0",
- "seconds": 96335.46277713776,
- "updated": 1798585729.5362132,
+ "left": 30,
+ "next": "Leela network 3 once more, with scores 18% larger",
+ "seconds": 96529.21900439262,
+ "updated": 1798586129.7909315,
  "setups": {},
  "now": null,
  "check": {
@@ -295,6 +295,9 @@
   },
   "N_leela_11": {
    "time": 1798585729.536145
+  },
+  "N_leela_11_full": {
+   "time": 1798586129.7908614
   }
  },
  "problems": [
@@ -463,5 +466,5 @@
    "live": null
   }
  },
- "left_leela": 0
+ "left_leela": 2
 }
