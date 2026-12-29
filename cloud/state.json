@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 38,
  "next": "Search: skip quiet moves by their real depth",
- "seconds": 28955.983273506165,
- "updated": 1798508552.3060036,
+ "seconds": 29147.227565288544,
+ "updated": 1798508760.0658295,
  "setups": {
   "S_lmr_take": {
    "new": [
@@ -86,20 +86,20 @@
  "now": {
   "name": "S_lmr_take",
   "title": "Search: less depth when a capture is best",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   291,
-   541,
-   248,
-   13.8,
-   14.0
+   573,
+   1050,
+   537,
+   5.8,
+   10.0
   ],
   "note": {
-   "evidence": 1.86,
+   "evidence": -0.1,
    "bound": 2.94
   },
-  "games_a_second": 4.602558325960687
+  "games_a_second": 5.647233627432741
  },
  "check": {
   "agrees": true,
