@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from bot import supervisor
+from bot import power, rules, supervisor
 from bot.power import alive, battery, only_copy
 from bot.rules import stay_awake
 from bot.store import Store
@@ -86,10 +86,48 @@ def test_the_main_loop_asks_windows(tmp_path, monkeypatch):
     assert asked == [(True, True), (False, True)]
 
 
+def test_tests_go_on_above_half_a_battery():
+    enough = rules.tests_may_run
+    assert enough((True, 51)) and enough((False, 5)) and not enough((True, 50))
+    assert stay_awake((True, 51), connected=False, in_game=False, may_play=False, testing=True)
+    assert not stay_awake((True, 50), connected=True, in_game=False, may_play=False, testing=True)
+
+
+@pytest.mark.parametrize(
+    ("line", "draining", "unplugged"), [(0, True, True), (0, False, False), (0, None, True), (1, True, False)]
+)
+def test_a_battery_that_is_not_emptied_counts_as_plugged_in(monkeypatch, line, draining, unplugged):
+    class Kernel:
+        @staticmethod
+        def GetSystemPowerStatus(status):
+            status._obj.ACLineStatus, status._obj.BatteryLifePercent = line, 99
+            return 1
+
+    monkeypatch.setattr(power.ctypes.windll, "kernel32", Kernel)
+    monkeypatch.setattr(power, "draining", lambda: draining)
+    assert power.battery() == (unplugged, 99)
+
+
+def test_a_late_report_is_restarted(tmp_path):
+    store, late, now = Store(tmp_path / "x.db"), supervisor.LateReport(), 1e9
+    store.set("report_until", now + 90_000)
+    store.set("report_shown", {"time": now})
+    found = []
+    for t in range(0, 1200, 30):
+        if late.late(store, now + t):
+            found.append(t)
+    assert found == [450, 900]  # after 7 minutes, and not again at once
+    assert not late.late(store, now + 9000)  # the laptop slept: give it time
+    assert not late.late(store, now + 9030)
+    store.set("report_until", None)  # by day there is no report
+    assert not any(late.late(store, now + 9030 + t) for t in range(0, 1200, 30))
+    store.close()
+
+
 def test_after_a_power_cut_the_laptop_wakes_up_for_good(tmp_path, monkeypatch):
     asked, clock, unplugged = [], [1000.0], [True]
     monkeypatch.setattr(supervisor, "keep_awake", lambda yes, screen: asked.append((yes, screen)))
-    monkeypatch.setattr(supervisor, "battery", lambda: (unplugged[0], 99))
+    monkeypatch.setattr(supervisor, "battery", lambda: (unplugged[0], 45))
     monkeypatch.setattr(supervisor.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(supervisor.schedule, "training", lambda _: True)  # night
     store, cut = Store(tmp_path / "x.db"), supervisor.PowerCut()

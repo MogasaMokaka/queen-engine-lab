@@ -172,8 +172,14 @@ def describe(count: int) -> dict:
         shown = {k: now[k] for k in ("title", "games", "most", "score")}
         shown |= {"where": "GitHub", "left": left / speed if left and speed else None}
     elif count and state.get("next"):
+        title, t, day = state["next"], datetime.now(TZ), str(datetime.now(TZ).date())
+        if 6 * 60 + 15 <= t.hour * 60 + t.minute < 7 * 60 + 40:
+            if read("final.json").get("day") != day:
+                title = "Final match of the new version"
+            elif read("rating.json").get("day") != day:
+                title = "Rating of the new version, against Stockfish's levels"
         shown = {
-            "title": state["next"],
+            "title": title,
             "where": "GitHub",
             "games": 0,
             "most": None,

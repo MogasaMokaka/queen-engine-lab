@@ -21,6 +21,8 @@ env:
 
 jobs:
   plan:
+    # The private copy of this repository has this file too; the queue only runs in the public one.
+    if: github.repository == 'MogasaMokaka/queen-engine-lab'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -134,6 +136,30 @@ jobs:
         with:
           path: ~/scored-6
           key: scored-6
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 6
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-7
+          key: scored-7
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 7
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-8
+          key: scored-8
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 8
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-9
+          key: scored-9
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 9
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-10
+          key: scored-10
           fail-on-cache-miss: true
       - name: Play part ${{ matrix.part }}
         env:

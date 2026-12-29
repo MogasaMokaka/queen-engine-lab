@@ -47,6 +47,7 @@ def test_the_fastest_cool_setting_is_used_whatever_the_match_says(tmp_path, monk
     monkeypatch.setattr(power_test, "Store", lambda: Store(tmp_path / "s.db"))
     monkeypatch.setattr(promote, "Store", lambda: Store(tmp_path / "s.db"))
     monkeypatch.setattr(power_test, "NOTE", tmp_path / "power.json")
+    monkeypatch.setattr(power_test, "LAST_MINUTE", 24 * 60)  # whatever the time is now
     row = {"verdict": verdict, "elo": 50.0, "margin": 20.0, "games": 100}
     monkeypatch.setattr(sprt, "main", lambda args: asked.append(args) or row)
     results = {"boost on / 1": r(2_000_000, 80), "2800 MHz / 1": r(1_600_000, 70), "2800 MHz / 4": r(5e6, 80)}
@@ -86,18 +87,22 @@ def test_the_old_side_can_have_more_time(tmp_path, monkeypatch):
 
 
 def test_the_old_99_percent_limit_is_removed(monkeypatch):
-    values = {"PERFBOOSTMODE": 0, "PROCFREQMAX": 0, "PROCTHROTTLEMAX": 99}
-    monkeypatch.setattr(power, "value", values.get)
+    start = {"PERFBOOSTMODE": 0, "PROCFREQMAX": 0, "PROCTHROTTLEMAX": 99}
+    both = {"AC": dict(start), "DC": {**start, "PROCFREQMAX": 3500}}
+    values = both["AC"]
+    monkeypatch.setattr(power, "value", lambda name, source="AC": both[source][name])
 
     def powercfg(*args):
-        if args[0] == "/setacvalueindex":
-            values[args[3]] = int(args[4])
+        if args[0] in {"/setacvalueindex", "/setdcvalueindex"}:
+            both[args[0][4:6].upper()][args[3]] = int(args[4])
         return ""
 
     monkeypatch.setattr(power, "powercfg", powercfg)
     assert power.use(power.OFF) and values["PROCTHROTTLEMAX"] == 100
     assert not power.use(power.OFF)
-    assert power.use("2800 MHz") and power.current() == "2800 MHz"
+    assert power.use("2800 MHz") and power.current() == power.current("DC") == "2800 MHz"
+    both["DC"]["PROCFREQMAX"] = 3500
+    assert power.use("2800 MHz") and both["DC"]["PROCFREQMAX"] == 2800
 
 
 @pytest.mark.parametrize("blocked", [True, False])

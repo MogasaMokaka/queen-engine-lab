@@ -62,7 +62,7 @@ LAPTOP = ("T_threads_", "C_", "live_heat", "P_power", "P_build")
 MATCH, MATCH_GAMES = "P_power_match_slow", 1_000
 REPORT = RESULTS / "king_defence" / "report.json"
 TABLES = ";".join((TOOLS / "syzygy" / k).as_posix() for k in ("wdl", "dtz"))
-ROUNDS = 6
+ROUNDS = 10
 ENDINGS = ["--openings", "endings.epd", "--part", "endgames only"]
 
 

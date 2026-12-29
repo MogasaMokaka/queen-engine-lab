@@ -106,10 +106,31 @@ def test_alerts_only_for_gains_and_trouble(world):
     report.tick(T0 + 20)
     report.tick(T0 + 60)
     assert alerts(store) == ["proven"]
-    power[0] = (True, 80)
-    for t in range(90, 3000, 60):
+    power[0] = (True, 51)  # the tests go on: no message
+    report.tick(T0 + 90)
+    assert alerts(store) == ["proven"]
+    power[0] = (True, 50)
+    for t in range(120, 3000, 60):
         report.tick(T0 + t)
     assert alerts(store) == ["proven", "power"]
+
+
+def test_a_long_report_keeps_its_end():
+    old = [f"• old result {i} " + "🌡" * 40 for i in range(80)]
+    lines = [
+        "🔬 Training progress",
+        "✅ KEPT:",
+        "• good",
+        "• better",
+        "❌ REJECTED:",
+        *old,
+        "",
+        "⚠️ Problems: none",
+    ]
+    text = nr.shortened(lines)
+    assert len(text.encode("utf-16-le")) // 2 < 4096 and text.endswith("⚠️ Problems: none")
+    assert "• good" in text and "old result 79" in text and "older results are not shown" in text
+    assert nr.shortened(lines[:4]) == "\n".join(lines[:4])
 
 
 def test_silence_and_crashes(world):

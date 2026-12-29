@@ -137,7 +137,7 @@ def morning(store: Store, day: date, titles: dict[str, str]) -> str:
 def total(day: date) -> list[str]:
     """All changes of the night together, as measured in the final match. Gains do not simply add up."""
     from bot import github
-    from lab import promote
+    from lab import promote, rating
 
     final = github.read("final.json")
     if final.get("day") != str(day) or "elo" not in final:
@@ -145,8 +145,14 @@ def total(day: date) -> list[str]:
     else:
         lines = [
             f"📈 Total Elo gained: {final['elo']:+.0f} ± {final['margin']:.0f} in the final match"
-            f" ({final['games']} games against the old version)"
+            f" ({final['games']} games against the old version: {final['wins']} wins, {final['draws']} draws,"
+            f" {final['losses']} losses)"
         ]
+    found = github.read("rating.json")
+    if found.get("day") == str(day):
+        lines += ["", *rating.lines(found)]
+    else:
+        lines += ["", "🏆 The rating against Stockfish's levels is not ready yet."]
     if held := promote.read().get("held"):
         lines.append(held)
     return lines

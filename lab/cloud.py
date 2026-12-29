@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from bot.settings import TZ
-from lab import jobs, promote, sprt
+from lab import jobs, promote, rating, sprt
 from lab.match import (
     CHUNK,
     RESULTS,
@@ -40,9 +40,11 @@ from lab.match import (
     tool,
 )
 from lab.safe import write_text
+from lab.stats import points_for, read_games
 
 CLOUD = ROOT / "cloud"
 STATE, LAPTOP, FINAL = CLOUD / "state.json", CLOUD / "laptop.json", CLOUD / "final.json"
+RATING = CLOUD / "rating.json"
 OUT = ROOT / "out"
 MACHINES = 18  # GitHub allows 20 jobs at once on a free account
 AT_ONCE = 3  # games side by side on one machine, which has 4 threads
@@ -51,6 +53,7 @@ CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with t
 FINAL_FROM, FINAL_UNTIL = 6 * 60 + 15, 7 * 60 + 40  # minutes after midnight, laptop time
 NO_LONG_JOBS = 4 * 60  # network training started after this could delay the final match
 FINAL_GAMES = 600
+RATING_UNTIL = 12 * 60  # the rating belongs to the morning; later it waits for the next final match
 PROOF = "proof"  # ten games and one try of every program, before anything counts
 MOST_FAILURES = 2  # in a row: then the queue stops and the laptop goes on
 
@@ -180,6 +183,23 @@ def final_due(state: dict) -> bool:
     return FINAL_FROM <= minute_now() < FINAL_UNTIL
 
 
+def rating_due() -> bool:
+    final = read(FINAL)
+    played = final.get("day") == today() and "elo" in final
+    return played and read(RATING).get("day") != today() and minute_now() < RATING_UNTIL
+
+
+def rating_plan() -> dict:
+    """The version that played the final match, just as it played there."""
+    options = {k: v for k, v in read(FINAL)["options"].items() if k != "Hash"}
+    return {
+        "kind": "rating",
+        "name": f"R_rating_{today()}",
+        "title": "Rating of the new version, against Stockfish's levels",
+        "a": ["QueenStyle=0", "OwnBook=false", *[f"{k}={v}" for k, v in options.items()], "Hash=64"],
+    }
+
+
 def training_for(name: str) -> str:
     """The step that makes the network this test needs: N_network_4 needs nn_train_4."""
     if not name.startswith("N_"):
@@ -210,6 +230,8 @@ def next_plan(state: dict) -> dict | None:
         setup = state.get("final_setup") or final_setup()
         name = f"Z_final_{today()}"
         return {"kind": "final", "name": name, "title": "Final match of the new version", **setup}
+    if rating_due():
+        return rating_plan()
     # The final match must be on time: until then no network steps, and no tests that need one.
     late = NO_LONG_JOBS <= minute_now() < FINAL_UNTIL
     missing = {j.name for j in pending(state) if j.module == "lab.nn"}
@@ -238,7 +260,13 @@ def parts_for(plan: dict) -> dict:
         return {"chunks": chunks, "at_once": side_by_side, "machines": min(MACHINES, max(1, len(chunks)))}
     if kind == "proof":
         return {"chunks": [0], "at_once": 1, "machines": 1}
-    machines = {"weekly": 10, "tune": 1, "train": 1, "nothing": 1}.get(kind, MACHINES)
+    machines = {
+        "rating": len(rating.LEVELS) * rating.MACHINES_EACH,
+        "weekly": 10,
+        "tune": 1,
+        "train": 1,
+        "nothing": 1,
+    }.get(kind, MACHINES)
     return {"machines": machines}
 
 
@@ -411,6 +439,20 @@ def try_everything() -> None:
     print("every program and file works")
 
 
+def play_rating(plan: dict, part: int) -> None:
+    level, turn = rating.LEVELS[part // rating.MACHINES_EACH], part % rating.MACHINES_EACH
+    us = engine_args("A", frozen(TOOLS / "builds" / "base-5.exe"), plan["a"])
+    limit = ["Hash=64", "UCI_LimitStrength=true", f"UCI_Elo={level}"]
+    them = engine_args("B", tool("stockfish/**/stockfish*.exe"), limit)
+    each, half = rating.OPENINGS_EACH, CHUNK // 2
+    fens = openings(each * rating.MACHINES_EACH, level, "varied.epd")[turn * each :][:each]
+    until = time.time() + 30 * 60
+    for i in range(0, each, half):  # one game at a time: it uses all threads of the machine
+        if time.time() < until:
+            some = fens[i : i + half]
+            play_chunk(OUT / f"chunk_{level}_{turn}{i // half}.pgn", some, [*us, *them], rating.CLOCK)
+
+
 def play_step(plan: dict, part: int) -> None:
     OUT.mkdir(exist_ok=True)
     kind = plan["kind"]
@@ -421,6 +463,8 @@ def play_step(plan: dict, part: int) -> None:
         play_games(plan, part)
     elif kind == "weekly":
         play_weekly(plan, part)
+    elif kind == "rating":
+        play_rating(plan, part)
     elif kind == "study":
         study_part(part, plan["machines"])
     elif kind == "labels":
@@ -561,6 +605,16 @@ def combine_other(plan: dict, new: list[Path], state: dict) -> None:
         state["weekly_text"] = weekly.judge(plan["args"][0], new, 4)
 
 
+def combine_rating(plan: dict, new: list[Path]) -> None:
+    games = [(int(f.stem.split("_")[1]), g) for f in new if f.suffix == ".pgn" for g in read_games([f])]
+    scores = [(level, p) for level, g in games if (p := points_for(g, "A")) is not None]
+    if {level for level, _ in scores} != set(rating.LEVELS):
+        raise SystemExit("a level is missing")
+    store_games(plan["name"], new)
+    found = rating.judge(scores) | {"day": today(), "threads": threads_of(plan["a"])}
+    write_text(RATING, json.dumps(found, indent=1))
+
+
 def combine_step(plan: dict, folder: Path) -> None:
     """Never raises. A failed test stays in the queue; two failures in a row stop the queue."""
     state = read(STATE)
@@ -583,6 +637,9 @@ def combine_step(plan: dict, folder: Path) -> None:
             over = combine_games(plan, new, state)
             if over:
                 setups.pop(name, None)
+        elif plan["kind"] == "rating":
+            combine_rating(plan, new)
+            over = True
         else:
             combine_other(plan, new, state)
             over = True
@@ -598,7 +655,7 @@ def combine_step(plan: dict, folder: Path) -> None:
             state["stopped"] = f"{state['failures']} runs in a row failed: {why[:120]}"
     if over:
         state["now"] = None
-        if plan["kind"] != "final":
+        if plan["kind"] not in {"final", "rating"}:
             state.setdefault("done", {})[name] = {"time": time.time()}
     left = pending(state)
     state["left"] = len(left)

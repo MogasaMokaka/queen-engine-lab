@@ -31,7 +31,12 @@ def chunk(folder, number, results):
 def there(tmp_path, monkeypatch):
     home = tmp_path / "cloud"
     home.mkdir()
-    for name, file in (("STATE", "state.json"), ("LAPTOP", "laptop.json"), ("FINAL", "final.json")):
+    for name, file in (
+        ("STATE", "state.json"),
+        ("LAPTOP", "laptop.json"),
+        ("FINAL", "final.json"),
+        ("RATING", "rating.json"),
+    ):
         monkeypatch.setattr(cloud, name, home / file)
     monkeypatch.setattr(cloud, "CLOUD", home)
     monkeypatch.setattr(cloud, "ROOT", tmp_path)
@@ -150,7 +155,21 @@ def test_final_match_uses_what_the_laptop_can_cool(there, monkeypatch):
     cloud.combine_step(plan, there / "f")
     final = cloud.read(cloud.FINAL)
     assert final["games"] == 600 and final["elo"] > 0 and final["options"]["Threads"] == 3
-    assert cloud.next_plan(READY | {"done": {j.name: {} for j in cloud.queue()}}) is None  # once a day
+    all_done = READY | {"done": {j.name: {} for j in cloud.queue()}}
+    plan = cloud.next_plan(all_done)  # then the rating, with the options of the final match
+    assert plan["kind"] == "rating" and "Threads=3" in plan["a"]
+    plan |= cloud.parts_for(plan) | {"began": 0}
+    assert plan["machines"] == 18
+    for i, level in enumerate(cloud.rating.LEVELS):
+        chunk(there / "r", i, [1, 1, 1, 1, 0.5] if i < 3 else [0, 0.5, 0, 1, 0.5])
+        file = next((there / "r").rglob(f"chunk_{i:04}.pgn"))
+        file.rename(file.with_name(f"chunk_{level}_00.pgn"))
+    cloud.combine_step(plan, there / "r")
+    found = cloud.read(cloud.RATING)
+    assert found["threads"] == 3 and len(found["levels"]) == 6 and 2800 < found["rating"] < 3190
+    said = "\n".join(cloud.rating.lines(found))
+    assert "Level 2400: 4.5 of 5 points" in said and f"about {found['rating']} ± " in said
+    assert cloud.next_plan(all_done) is None  # both once a day
 
     monkeypatch.setattr(github, "CLOUD", cloud.CLOUD)
     s = Store(there / "s.db")

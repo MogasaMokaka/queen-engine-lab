@@ -16,3 +16,4 @@ __pycache__/
 /target-native/
 /lab/results/pgn_backup/
 lab/results/best-games/
+/cloud/state.json

@@ -264,6 +264,9 @@ def old_engine_new_setting() -> None:
 
 def release(minutes: float, concurrency: int, games: int = 600) -> str:
     """Makes everything proven since the last version live. Returns what happened."""
+    from bot import github
+    from lab import rating
+
     state = read()
     if not state["waiting"]:
         return "nothing new"
@@ -306,6 +309,9 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
             },
         )
         store.set("restart_client", True)
+        found = github.read("rating.json")
+        if found.get("day") == str(datetime.now(TZ).date()):
+            store.set("estimated_rating", {"text": rating.estimate(found)})
     store.close()
     state["waiting"], state["held"] = [], ""
     write_text(FILE, json.dumps(state, indent=1))
