@@ -6,10 +6,27 @@
  "failures": 0,
  "left": 30,
  "next": "Hash table: 512 MB instead of 128, 3-minute games",
- "seconds": 64490.34322810173,
- "updated": 1798550414.6376143,
+ "seconds": 66924.78388571739,
+ "updated": 1798553626.8282766,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "Z_long_2026-12-29-evening",
+  "title": "Long match of the new version",
+  "games": 420,
+  "most": 600,
+  "score": [
+   101,
+   265,
+   54,
+   39.0,
+   17.9
+  ],
+  "note": {
+   "evidence": 0.0,
+   "bound": 2.94
+  },
+  "games_a_second": 0.1725243449211117
+ },
  "check": {
   "agrees": true,
   "laptop": {
@@ -489,5 +506,6 @@
   "tc": "60+0.6",
   "seed": 1079,
   "until": null
- }
+ },
+ "left_leela": 0
 }
