@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 30,
- "next": "Hash table: 512 MB instead of 128, 3-minute games",
- "seconds": 68251.7145113945,
- "updated": 1798554980.7201643,
+ "left": 32,
+ "next": "Hash table: 1024 MB instead of 128, 3-minute games",
+ "seconds": 71392.89167785645,
+ "updated": 1798558145.5488117,
  "setups": {},
  "now": null,
  "check": {
@@ -232,6 +232,9 @@
   },
   "B_own_book": {
    "time": 1798550005.9267743
+  },
+  "H_hash_512_slow": {
+   "time": 1798558145.5487695
   }
  },
  "problems": [

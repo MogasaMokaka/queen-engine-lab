@@ -2,19 +2,19 @@
  "H_hash_512_slow": {
   "a": {
    "engine": "Queen Engine 0.1.0",
-   "source": "d8b725b207cc7d8a",
+   "source": "bfb5167b5f303aaf",
    "bench": 860754,
-   "network": "network-6.nn",
-   "network_id": "2fdf2bc379a459f5"
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
   },
   "b": {
    "engine": "Queen Engine 0.1.0",
-   "source": "d8b725b207cc7d8a",
+   "source": "bfb5167b5f303aaf",
    "bench": 860754,
-   "network": "network-6.nn",
-   "network_id": "2fdf2bc379a459f5"
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
   },
-  "run": "52503902706"
+  "run": "52542926732"
  },
  "S_follow_long": {
   "a": {
