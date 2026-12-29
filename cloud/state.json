@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 33,
  "next": "Search: learn from what a move does to the score",
- "seconds": 30980.20341515541,
- "updated": 1798510763.3411684,
+ "seconds": 31179.349883794785,
+ "updated": 1798510984.0151796,
  "setups": {
   "S_history_pawns": {
    "new": [
@@ -88,20 +88,20 @@
  "now": {
   "name": "S_history_pawns",
   "title": "Search: remember moves by pawn structure",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   306,
-   505,
-   269,
-   11.9,
-   15.0
+   575,
+   1046,
+   539,
+   5.8,
+   10.4
   ],
   "note": {
-   "evidence": 1.21,
+   "evidence": -0.09,
    "bound": 2.94
   },
-  "games_a_second": 6.099836638346484
+  "games_a_second": 5.423150727363683
  },
  "check": {
   "agrees": true,
