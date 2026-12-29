@@ -14,6 +14,7 @@ from bot.settings import (
     MIN_BATTERY,
     NEVER,
     SECONDS_BEFORE_COMPUTER,
+    TESTS_BATTERY,
 )
 
 
@@ -47,10 +48,20 @@ def blocked_because(
     return "battery is low" if unplugged and percent <= MIN_BATTERY else ""
 
 
-def stay_awake(power: tuple[bool, int], connected: bool, in_game: bool, may_play: bool) -> bool:
-    """On battery the laptop may sleep, unless we can really play: that needs internet, and
-    a game in progress or enough charge for the next one. On the charger it never sleeps."""
+def tests_may_run(power: tuple[bool, int]) -> bool:
     unplugged, percent = power
+    return not unplugged or percent > TESTS_BATTERY
+
+
+def stay_awake(
+    power: tuple[bool, int], connected: bool, in_game: bool, may_play: bool, testing: bool = False
+) -> bool:
+    """On battery the laptop may sleep, unless we can really play: that needs internet, and
+    a game in progress or enough charge for the next one. Or unless tests are due and there is
+    enough charge for them. On the charger it never sleeps."""
+    unplugged, percent = power
+    if testing and tests_may_run(power):
+        return True
     return not unplugged or (connected and (in_game or (may_play and percent > MIN_BATTERY)))
 
 

@@ -1,7 +1,7 @@
 """Runs the background jobs without getting in the way of the live bot.
 
 Cores: the bot keeps the first ones, the jobs get the rest at the lowest priority.
-Power: on battery everything here stops at once and goes on when power is back.
+Power: on battery the tests go on while it is above 50%, then they stop until power is back.
 Heat:  the number of games at once follows the temperature, see lab/heat.py.
 Every job can be killed at any moment and carries on from what it saved.
 """
@@ -16,7 +16,8 @@ from datetime import datetime
 
 from bot import schedule
 from bot.power import battery, children_die_with_me, lowest_priority, use_cores
-from bot.settings import LOGS, PLAY_FROM, PLAY_UNTIL, ROOT, STATE, TZ
+from bot.rules import tests_may_run
+from bot.settings import LOGS, PLAY_FROM, ROOT, STATE, TZ
 from bot.store import Store
 from bot.supervisor import NO_WINDOW, rotating_log
 from lab import jobs, power, promote
@@ -136,21 +137,19 @@ class Worker:
         return time.monotonic() - self.said[1] > STALL
 
     def release_due(self, night: bool) -> Job | None:
-        """Near the end of the night, or in the first quiet moment after a night that was cut
-        short, everything proven becomes the next live version."""
+        """Near the end of the night everything proven becomes the next live version, if it wins
+        the final match. Never by day: what was not ready waits for the next night."""
         waiting = promote.read()
         if not waiting["waiting"] or waiting.get("held"):
             return None
         t = datetime.now(TZ)
         minute = t.hour * 60 + t.minute
-        early = night and RELEASE_AT <= minute < PLAY_FROM * 60
-        late = not night and PLAY_FROM <= t.hour < PLAY_UNTIL
-        if not early and not late:
+        if not night or not RELEASE_AT <= minute < PLAY_FROM * 60:
             return None
-        if early and minute < FALLBACK_AT and self.store.get("cloud_on") and not promote.cloud_final(waiting):
+        if minute < FALLBACK_AT and self.store.get("cloud_on") and not promote.final_played():
             return None  # the final match is still being played on GitHub
         left = PLAY_FROM * 60 - 10 - minute
-        minutes = max(0, min(RELEASE_MINUTES, left)) if early else 0
+        minutes = max(0, min(RELEASE_MINUTES, left))
         return Job(
             f"release_{t.date()}", "Making the next version", "lab.promote", ["--minutes", str(minutes)]
         )
@@ -237,8 +236,8 @@ class Worker:
                 log.exception("Cannot read the job list, keeping the old one")
             running = self.current if self.process else None
             job = running or next((j for j in self.pending() if failures.get(j.name, 0) < 3), None)
-            unplugged, _ = battery(STATE / "test-battery")
-            why = "on battery" if unplugged else self.store.get("lab_hold", "")
+            power_now = battery(STATE / "test-battery")
+            why = self.store.get("lab_hold", "") if tests_may_run(power_now) else "on battery"
             busy = live_bot_busy(self.store)
             if busy:
                 self.last_live = time.monotonic()
@@ -251,11 +250,10 @@ class Worker:
             night = schedule.training(self.store)
             self.full_power(night)
             release = self.release_due(night)
-            if release and failures.get(release.name, 0) < 3 and why in {"", "playing hours"}:
-                why = ""  # by day this is one trial game of a few seconds, between two live games
-                if not running or running.name != release.name:
-                    self.halt("making the next version")
-                    job = release
+            ready = release and failures.get(release.name, 0) < 3 and not why
+            if ready and (not running or running.name != release.name):
+                self.halt("making the next version")
+                job = release
             if not why and self.check_heat():
                 why = "cooling down"
             if why:
@@ -287,12 +285,13 @@ class Worker:
                                 f"job:{job.name}", f"⚠️ Background job failed 3 times: {job.title}"
                             )
             self.report(job, why)
-            # Look at the charger often: jobs must stop at once when it is unplugged.
+            # Look at the battery often: jobs must stop at once when it gets low.
             for _ in range(10):
                 time.sleep(1)
                 if not why and self.process and self.check_heat():
                     break
-                if self.process and (battery(STATE / "test-battery")[0] or live_bot_busy(self.store)):
+                enough = tests_may_run(battery(STATE / "test-battery"))
+                if self.process and (not enough or live_bot_busy(self.store)):
                     break
 
 

@@ -31,6 +31,8 @@ from bot.store import Store
 
 log = logging.getLogger("supervisor")
 NO_WINDOW = 0x08000000
+REPORT_LATE = 7 * 60  # seconds without an update of the pinned report
+SCREEN_ON = 120  # seconds after a power cut, so that Windows really wakes up
 
 
 def rotating_log(name: str) -> logging.Handler:
@@ -118,14 +120,64 @@ def token_ok(token: str) -> bool | None:
     return False if r.status_code == 401 else True if r.ok else None
 
 
-def stay_up(store: Store) -> None:
-    """The request belongs to the thread that makes it, so the main loop renews it."""
-    schedule.wake(store)
+class PowerCut:
+    """Remembers when the charger came back."""
+
+    def __init__(self) -> None:
+        self.unplugged, self.back = False, -1e9
+
+    def just_over(self, unplugged: bool) -> bool:
+        if self.unplugged and not unplugged:
+            self.back = time.monotonic()
+            log.info("Power is back")
+        self.unplugged = unplugged
+        return not unplugged and time.monotonic() - self.back < SCREEN_ON
+
+
+class LateReport:
+    """Restarts the Telegram part when the pinned night report is late."""
+
+    def __init__(self) -> None:
+        self.since = self.last_look = -1e9
+
+    def late(self, store: Store, now: float) -> bool:
+        """The report comes every 5 minutes; after 7 something hangs. The clock starts again
+        after a restart, and after the laptop slept: nothing could be sent then."""
+        slept, self.last_look = now - self.last_look > 60, now
+        if slept:
+            self.since = now
+        if not store.get("report_until") or now >= store.get("report_until"):
+            self.since = now
+            return False
+        shown = (store.get("report_shown") or {}).get("time", 0)
+        if now - max(shown, self.since) <= REPORT_LATE:
+            return False
+        self.since = now
+        return True
+
+
+def watch_power() -> None:
+    """In a thread of its own that never waits for anything else. When the charger comes back Windows
+    wakes the laptop for five seconds only; the main loop was waiting for the internet then, asked
+    too late, and the laptop slept on for two hours (29 December 2026, 02:08)."""
+    store, cut = Store(), PowerCut()
+    while True:
+        try:
+            stay_up(store, cut)
+        except Exception:
+            log.exception("Cannot ask Windows to stay awake")
+        time.sleep(0.5)
+
+
+def stay_up(store: Store, cut: PowerCut) -> None:
+    """The request belongs to the thread that makes it."""
     power, beat = battery(), store.get("heartbeat", {})
     connected = time.time() - beat.get("time", 0) < 180
-    may_play = not store.get("paused") and not schedule.training(store)
-    awake = stay_awake(power, connected, bool(beat.get("games")), may_play)
-    keep_awake(awake, screen=power[0])
+    night = schedule.training(store)
+    may_play = not store.get("paused") and not night
+    awake = stay_awake(power, connected, bool(beat.get("games")), may_play, testing=night)
+    just_over = cut.just_over(power[0])  # first, so that it sees every change
+    keep_awake(awake, screen=power[0] or just_over)
 
 
 def live_engine(store: Store) -> Path:
@@ -206,11 +258,18 @@ def run() -> int:
     # Tests and training, on other cores and at the lowest priority.
     lab = Child("lab", [python, "-m", "lab.worker"], base)
     log.info("Supervisor started. Unplugged, percent: %s", battery())
+    threading.Thread(target=watch_power, daemon=True).start()
+    late_report = LateReport()
     waited = False
     next_token_check = 0.0
     while True:
         stopping = bool(store.get("stopping"))
-        stay_up(store)
+        schedule.wake(store)
+        if late_report.late(store, time.time()) and telegram.running() and online():
+            log.warning("The pinned report is late: restarting the Telegram part")
+            telegram.process.kill()
+            telegram.process.wait(10)
+            telegram.process = None  # not a crash; it starts again at once
         telegram.watch(store)
         if not stopping:
             lab.watch(store)

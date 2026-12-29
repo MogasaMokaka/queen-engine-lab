@@ -41,6 +41,7 @@ FIRST_STRENGTH = 2050
 BASE, EXTRA, NEVER = (60, 600), (0, 5), {(60, 0)}
 TEAM = "active-bot-arena"  # we play its tournaments, see arena.py
 HUMAN_STREAK = 5  # games in a row for one human while others wait
+TESTS_BATTERY = 50  # percent; on battery, tests go on only above this
 MIN_BATTERY = 40  # percent; at or below this no new games start on battery
 RECENT_BOTS = 5  # do not challenge the last few bots again
 

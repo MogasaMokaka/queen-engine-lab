@@ -17,15 +17,44 @@ class PowerStatus(ctypes.Structure):
     ]
 
 
+class BatteryState(ctypes.Structure):
+    _fields_ = [
+        ("AcOnLine", ctypes.c_ubyte),
+        ("BatteryPresent", ctypes.c_ubyte),
+        ("Charging", ctypes.c_ubyte),
+        ("Discharging", ctypes.c_ubyte),
+        ("Spare", ctypes.c_ubyte * 4),
+        ("MaxCapacity", wintypes.DWORD),
+        ("RemainingCapacity", wintypes.DWORD),
+        ("Rate", wintypes.DWORD),
+        ("EstimatedTime", wintypes.DWORD),
+        ("DefaultAlert1", wintypes.DWORD),
+        ("DefaultAlert2", wintypes.DWORD),
+    ]
+
+
+def draining() -> bool | None:
+    """Whether the battery is being emptied. None if Windows does not say."""
+    state, system_battery_state = BatteryState(), 5
+    try:
+        failed = ctypes.windll.powrprof.CallNtPowerInformation(
+            system_battery_state, None, 0, ctypes.byref(state), ctypes.sizeof(state)
+        )
+    except OSError:
+        return None
+    return None if failed or not state.BatteryPresent else bool(state.Discharging)
+
+
 def battery(override: Path | None = None) -> tuple[bool, int]:
-    """(charger unplugged, percent left). A file with a number in it replaces the real
-    reading, for tests only."""
+    """(running on battery, percent left). A battery that is not being emptied counts as
+    plugged in, whatever Windows says about the charger. A file with a number in it replaces
+    the real reading, for tests only."""
     if override is not None and override.exists():
         return True, int(override.read_text().strip() or 0)
     status = PowerStatus()
     ok = ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(status))
     percent = status.BatteryLifePercent if ok and status.BatteryLifePercent <= 100 else 100
-    return bool(ok) and status.ACLineStatus == 0, percent
+    return bool(ok) and status.ACLineStatus == 0 and draining() is not False, percent
 
 
 def keep_awake(yes: bool, screen: bool = False) -> None:

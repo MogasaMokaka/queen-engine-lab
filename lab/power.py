@@ -1,4 +1,4 @@
-"""Windows' processor speed settings for this laptop, on the charger only.
+"""Windows' processor speed settings for this laptop, the same on the charger and on battery.
 
 Every setting is a pair: boost mode and highest frequency in MHz (0: no limit). Only
 powercfg is used, on the Balanced plan, without administrator rights.
@@ -31,9 +31,9 @@ def powercfg(*args: str) -> str:
     return run.stdout
 
 
-def value(name: str) -> int:
+def value(name: str, source: str = "AC") -> int:
     text = powercfg("/qh", PLAN, "SUB_PROCESSOR", name)
-    line = next(x for x in text.splitlines() if "AC Power Setting Index" in x)
+    line = next(x for x in text.splitlines() if f"{source} Power Setting Index" in x)
     return int(line.split(":")[1], 16)
 
 
@@ -51,21 +51,26 @@ def blocked(setting: str) -> bool:
     return mode.strip("0-") != ""
 
 
-def current() -> str:
-    now = (value("PERFBOOSTMODE"), value("PROCFREQMAX"))
+def current(source: str = "AC") -> str:
+    now = (value("PERFBOOSTMODE", source), value("PROCFREQMAX", source))
     return next((k for k, v in SETTINGS.items() if v == now), "unknown")
 
 
 def use(setting: str) -> bool:
     """True if something was changed."""
-    if current() == setting and value("PROCTHROTTLEMAX") == 100:
+    done = [current(s) == setting and value("PROCTHROTTLEMAX", s) == 100 for s in ("AC", "DC")]
+    if all(done):
         return False
     boost, frequency = SETTINGS[setting]
-    powercfg("/setacvalueindex", PLAN, "SUB_PROCESSOR", "PERFBOOSTMODE", str(boost))
-    powercfg("/setacvalueindex", PLAN, "SUB_PROCESSOR", "PROCFREQMAX", str(frequency))
-    # Anything below 100% would switch boost off by itself in the power mode Balanced.
-    powercfg("/setacvalueindex", PLAN, "SUB_PROCESSOR", "PROCTHROTTLEMAX", "100")
+    for source, ready in zip(("ac", "dc"), done, strict=True):
+        if ready:
+            continue
+        how = f"/set{source}valueindex"
+        powercfg(how, PLAN, "SUB_PROCESSOR", "PERFBOOSTMODE", str(boost))
+        powercfg(how, PLAN, "SUB_PROCESSOR", "PROCFREQMAX", str(frequency))
+        # Anything below 100% would switch boost off by itself in the power mode Balanced.
+        powercfg(how, PLAN, "SUB_PROCESSOR", "PROCTHROTTLEMAX", "100")
     powercfg("/setactive", PLAN)
-    if current() != setting:
+    if current() != setting or current("DC") != setting:
         raise OSError(f"Windows did not take the setting {setting}")
     return True

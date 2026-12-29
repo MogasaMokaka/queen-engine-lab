@@ -25,7 +25,7 @@ import chess.engine
 
 from bot.settings import LIVE, ROOT
 from bot.store import Store
-from lab import promote
+from lab import promote, table_check
 from lab.jobs import BASE
 from lab.match import RESULTS, engine_args, openings, play_chunk
 from lab.release import complaints, try_out
@@ -244,10 +244,20 @@ def run(state: dict) -> dict:
         try_out(program, {**options, "Hash": 64})
         return "one game against itself"
 
+    def tables() -> str:
+        folders = options.get("Syzygy Path")
+        if not folders:
+            return "not used"
+        traps, wrong = table_check.compare(program, folders)
+        if wrong or traps < 10:
+            raise RuntimeError(f"{len(wrong)} mistakes, {traps} traps: {'; '.join(wrong[:3])}")
+        return f"{table_check.POSITIONS} positions as an independent reader sees them, {traps} traps avoided"
+
     steps = {
         "network and options": loads,
         "perft": lambda: perft(program),
         "tactics": lambda: tactics(program, {**options, "Hash": 64}),
+        "endgame tables": tables,
         "won endgames": lambda: endgames(program, {**options, "Hash": 64}),
         "speed": lambda: speed(program, options, live),
         "trial game": trial,

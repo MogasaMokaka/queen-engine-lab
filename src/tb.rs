@@ -153,13 +153,28 @@ pub fn root(b: &Board) -> Option<Root> {
         };
         b.is_legal(mv).then_some((mv, sign(r.wdl), r.dtz))
     };
-    let (best, result, _) = read(&found.root)?;
-    let mut keep: Vec<_> = found.moves[..found.num_moves]
+    let (mut best, mut result, _) = read(&found.root)?;
+    let mut all: Vec<_> = found.moves[..found.num_moves]
         .iter()
         .filter_map(read)
-        .filter(|&(_, w, _)| w >= result)
         .collect();
-    keep.sort_by_key(|&(m, _, moves)| (m != best, moves));
-    let keep = keep.into_iter().map(|(m, _, _)| m).collect();
+    // The library overlooks that a pawn which moved two squares can be taken in passing, and
+    // calls such a move better than it is. Asked about the position after it, it is right.
+    for (mv, w, _) in &mut all {
+        let mut after = b.clone();
+        after.play_unchecked(*mv);
+        if after.en_passant().is_some()
+            && let Some(theirs) = probe(&after)
+        {
+            *w = (*w).min(-theirs);
+        }
+    }
+    result = result.min(all.iter().map(|&(_, w, _)| w).max()?);
+    all.retain(|&(_, w, _)| w >= result);
+    all.sort_by_key(|&(m, _, moves)| (m != best, moves));
+    let keep: Vec<Move> = all.into_iter().map(|(m, _, _)| m).collect();
+    if !keep.contains(&best) {
+        best = *keep.first()?;
+    }
     Some(Root { result, best, keep })
 }

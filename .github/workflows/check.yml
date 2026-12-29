@@ -7,6 +7,25 @@ on:
 permissions:
   contents: read
 jobs:
+  tables:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      - run: pip install -q chess==2.1.0
+      - run: rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+      - run: cargo build --release -q --bin queen-engine
+      # Against an independent reader of the endgame tables.
+      - run: python -m lab.table_check target/release/queen-engine "$HOME/queen-tools/syzygy/wdl;$HOME/queen-tools/syzygy/dtz"
+
   engine:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

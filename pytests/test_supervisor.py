@@ -77,13 +77,29 @@ def test_the_main_loop_asks_windows(tmp_path, monkeypatch):
     monkeypatch.setattr(supervisor, "keep_awake", lambda yes, screen: asked.append((yes, screen)))
     monkeypatch.setattr(supervisor, "battery", lambda: (True, 80))
     monkeypatch.setattr(supervisor.schedule, "training", lambda _: False)
-    store = Store(tmp_path / "x.db")
+    store, cut = Store(tmp_path / "x.db"), supervisor.PowerCut()
     store.set("heartbeat", {"time": time.time(), "games": []})
-    supervisor.stay_up(store)
+    supervisor.stay_up(store, cut)
     store.set("heartbeat", {"time": time.time() - 600, "games": ["a"]})
-    supervisor.stay_up(store)
+    supervisor.stay_up(store, cut)
     store.close()
     assert asked == [(True, True), (False, True)]
+
+
+def test_after_a_power_cut_the_laptop_wakes_up_for_good(tmp_path, monkeypatch):
+    asked, clock, unplugged = [], [1000.0], [True]
+    monkeypatch.setattr(supervisor, "keep_awake", lambda yes, screen: asked.append((yes, screen)))
+    monkeypatch.setattr(supervisor, "battery", lambda: (unplugged[0], 99))
+    monkeypatch.setattr(supervisor.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(supervisor.schedule, "training", lambda _: True)  # night
+    store, cut = Store(tmp_path / "x.db"), supervisor.PowerCut()
+    supervisor.stay_up(store, cut)  # power off: it may sleep
+    unplugged[0] = False
+    supervisor.stay_up(store, cut)  # power is back, no internet yet
+    clock[0] += supervisor.SCREEN_ON + 1
+    supervisor.stay_up(store, cut)
+    store.close()
+    assert asked == [(False, True), (True, True), (True, False)]
 
 
 def test_battery_override(tmp_path):

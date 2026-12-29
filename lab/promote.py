@@ -32,6 +32,7 @@ from lab.match import (
 from lab.safe import write_text
 
 FILE = RESULTS / "proven.json"
+LAST_GAME = 7 * 60 + 50  # minutes after midnight: then the final match on the laptop ends
 ONLY_LIVE = {"Threads", "Hash"}  #  would make every later test slower without telling more
 
 
@@ -137,6 +138,13 @@ def cloud_final(state: dict) -> dict | None:
     return {k: final[k] for k in ("elo", "margin", "games")}
 
 
+def final_played() -> bool:
+    from bot import github
+
+    final = github.read("final.json")
+    return final.get("day") == str(datetime.now(TZ).date()) and "elo" in final
+
+
 def same_version(final: dict, state: dict) -> bool:
     """The same engine source, the same network and the same numbers as on this laptop."""
     from lab import checkup
@@ -216,6 +224,26 @@ def check(state: dict, minutes: float, concurrency: int, games: int) -> dict | N
     return row
 
 
+def minutes_until(minute: int) -> float:
+    t = datetime.now(TZ)
+    return minute - (t.hour * 60 + t.minute)
+
+
+def up_to_date(state: dict) -> dict:
+    """Builds the engine if its source changed since the last build. Here, because no test runs
+    now: at any other time building would slow the games of a test."""
+    from lab import checkup
+
+    if checkup.identity(state)["source"] == checkup.source_id():
+        return state
+    try:
+        checkup.build()
+    except (Exception, SystemExit) as e:  # the check of the version then says that it does not fit
+        print("the engine was not built:", e)
+    new = read()
+    return {**state, "program": new["program"], "built": new.get("built"), "held": ""}
+
+
 def old_engine_new_setting() -> None:
     """The live version stays, but it too uses the threads that belong to the processor setting."""
     from lab.release import try_out
@@ -242,6 +270,9 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
     if "Threads" in state["live_options"] and not PRACTICE:  # the laptop must stay cool
         live = state["live_options"]
         state["live_options"] = {**live, "Threads": min(live["Threads"], live_threads())}
+    if not PRACTICE:
+        state = up_to_date(state)
+        minutes = max(0.0, min(minutes, minutes_until(LAST_GAME)))
     if wrong := examine(state):
         state["held"] = f"Not live, the version of before stays: a check failed. {wrong[:300]}"
         write_text(FILE, json.dumps(state, indent=1))

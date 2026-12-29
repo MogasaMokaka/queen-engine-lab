@@ -13,6 +13,7 @@ from pathlib import Path
 
 from bot import progress
 from bot.power import battery
+from bot.rules import tests_may_run
 from bot.settings import LOGS, STATE, TZ
 from bot.store import Store
 from lab.stats import Elo, elo_from_pairs
@@ -268,7 +269,27 @@ def text(
         "⚠️ Problems:" if trouble else "⚠️ Problems: none",
         *trouble,
     ]
-    return "\n".join(lines)[:4000]
+    return shortened(lines)
+
+
+def shortened(lines: list[str], most: int = 3900) -> str:
+    """Telegram refuses more than 4096 characters. The oldest results go first, never the end
+    with the temperature and the problems."""
+    lines, left_out = list(lines), 0
+    size = lambda: len("\n".join(lines).encode("utf-16-le")) // 2  # noqa: E731, as Telegram counts
+    while size() > most:
+        for head in ("❌ REJECTED:", "✅ KEPT:"):
+            at = lines.index(head) + 1 if head in lines else 0
+            if at and at + 1 < len(lines) and lines[at].startswith("• ") and lines[at + 1].startswith("• "):
+                del lines[at]
+                left_out += 1
+                break
+        else:
+            return "\n".join(lines)[:most]
+    if left_out:
+        at = lines.index("✅ KEPT:") if "✅ KEPT:" in lines else len(lines)
+        lines.insert(at, f"({left_out} older results are not shown; the morning message has all)")
+    return "\n".join(lines)
 
 
 def crashes(since: float) -> list[tuple[str, str]]:
@@ -373,16 +394,22 @@ class NightReport:
         if unplugged != bool(self.store.get("report_unplugged")):
             self.store.set("report_unplugged", unplugged)
             if unplugged:
+                # The pinned report shows it. A message only when tests really stop.
+                log.info("On battery, %s%%", percent)
+        stopped = not tests_may_run(power)
+        if stopped != bool(self.store.get("report_battery_low")):
+            self.store.set("report_battery_low", stopped)
+            if stopped:
                 self.store.alert(
                     f"power:{now:.0f}",
-                    f"🔌 No power from the charger. Tests have stopped, battery {percent}%.",
+                    f"🔌 No power from the charger, battery {percent}%. Tests have stopped.",
                 )
 
         lab = self.store.get("lab", {})
         # Heat is watched in lab/worker.py, which also acts on it.
         # A silent job is stuck; without the charger it is only waiting.
         seen = self.signs(lab)
-        if seen != self.seen or unplugged:
+        if seen != self.seen or stopped:
             self.seen, self.moved = seen, now
         elif now - self.moved >= STUCK and lab.get("job"):
             self.store.alert(f"stuck:{self.moved:.0f}", f"⚠️ No progress for 20 minutes.\nTest: {lab['job']}")
