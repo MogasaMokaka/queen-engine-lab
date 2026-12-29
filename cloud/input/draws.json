@@ -215,5 +215,17 @@
 ],
 "checks": false,
 "why": null
+},
+{
+"key": "6fe19ac4e9",
+"us": "white",
+"moves": "d2d4 d7d6 e2e4 g8f6 b1c3 g7g6 g1f3 f8g7 c1e3 e8g8 d1d2 c7c5 d4c5 d6c5 e3c5 b8c6 d2d8 f8d8 f1b5 f6d7 c5a3 d7b6 f3d2 c6d4 b5d3 d4c6 d3b5 c6d4 b5d3 d4c6 h2h4 h7h5 d3b5 c6d4 b5d3 d4c6 d2b3 c8d7 e1g1 g7f6 f2f4 f6h4 b3c5 a8b8 c5d7 b6d7 e4e5 e7e6 a3d6 b8c8 a1d1 d7b6 c3e4 b6d5 g2g3 h4e7 d1d2 d5e3 f1f3 e3f5 d3f1 e7d6 e5d6 c6d4 f3f2 g8g7 c2c3 d4c6 b2b4 a7a5 a2a3 a5b4 a3b4 f5e3 f1e2 e3d5 f2f3 b7b6 g1f2 c6b8 f2g1 b8d7 e2a6 c8b8 a6b5 b8c8 b5a6 c8b8 a6b5 b8c8 b5a6",
+"at": [
+82,
+84,
+86
+],
+"checks": false,
+"why": null
 }
 ]
