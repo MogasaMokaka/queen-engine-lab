@@ -65,6 +65,7 @@ lab/endings.epd
 lab/endings.py
 lab/exam.jsonl
 lab/exam.py
+lab/exam_early.jsonl
 lab/finals.py
 lab/full.py
 lab/guard.py

@@ -24,7 +24,7 @@ jobs:
       - run: bash scripts/cloud-tools.sh | tail -3
       - run: |
           ln -s "$HOME/queen-tools" ../queen-tools
-          python -m lab.wide_book build ${{ matrix.side }} 150 wide-${{ matrix.side }}.jsonl
+          python -m lab.wide_book build ${{ matrix.side }} 300 wide-${{ matrix.side }}.jsonl
       - if: always()
         uses: actions/upload-artifact@v7
         with:

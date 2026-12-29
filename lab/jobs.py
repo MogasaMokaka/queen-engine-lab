@@ -342,7 +342,8 @@ def second_chance() -> list[Job]:
 
 def proven_here() -> list[Job]:
     """What passed on the laptop. GitHub plays it again, on its own: only then it can join a version.
-    Found there: the only move +18.8 +- 13.6 (1,220 games), last moves +39.7 +- 26.9 (360 games)."""
+    Found there: the only move +18.8 +- 13.6 (1,220 games), last moves +39.7 +- 26.9 (360 games).
+    Not decided there, but worth a longer look: passing +6.6 +- 8.4 (3,000 games)."""
     most = ("--max", "12000")
     return [
         sprt("S_singular_six", "Search: test the only good move sooner", ["P SINGULAR_FROM=6"], *most),
@@ -352,6 +353,7 @@ def proven_here() -> list[Job]:
             ["P CORRECTION_MOVES=1"],
             *most,
         ),
+        sprt("S_again_null_cut", "Search: pass only where a cutoff is expected", ["P NULL_CUT=1"], *most),
     ]
 
 
