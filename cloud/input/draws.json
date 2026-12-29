@@ -129,5 +129,17 @@
 ],
 "checks": false,
 "why": null
+},
+{
+"key": "3624e2d4e9",
+"us": "white",
+"moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5c6 d7c6 e1g1 d8f6 d2d4 e5d4 c1g5 f6d6 f3d4 c8d7 g5h4 d6h6 d4f3 d7g4 h4g3 f8d6 b1d2 e8c8 g3d6 d8d6 d1e1 d6d7 f3e5 h6d2 e5g4 d2e1 f1e1 g8e7 a1d1 h8d8 d1d7 d8d7 g1f1 d7d2 e1e2 d2d4 c2c3 d4d1 e2e1 d1d2 e1e2 d2d1 e2e1 d1d2 e1e2 d2d1",
+"at": [
+42,
+44,
+46
+],
+"checks": false,
+"why": null
 }
 ]
