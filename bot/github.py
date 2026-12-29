@@ -277,7 +277,11 @@ def share_lost_games(store: Store) -> bool:
         return True
     path.write_text(new, encoding="utf-8", newline="\n")
     git("add", "cloud/input/lichess.pgn")
-    return git("commit", "-qm", "Lost games to learn from") and git("pull", "-q", "--rebase") and push()
+    return (
+        git("commit", "-qm", "Lost games to learn from", "--", "cloud/input/lichess.pgn")
+        and git("pull", "-q", "--rebase")
+        and push()
+    )
 
 
 def share_draws(store: Store) -> bool:
@@ -288,7 +292,11 @@ def share_draws(store: Store) -> bool:
         return True
     path.write_text(new, encoding="utf-8", newline="\n")
     git("add", "cloud/input/draws.json")
-    return git("commit", "-qm", "Draws to look at") and git("pull", "-q", "--rebase") and push()
+    return (
+        git("commit", "-qm", "Draws to look at", "--", "cloud/input/draws.json")
+        and git("pull", "-q", "--rebase")
+        and push()
+    )
 
 
 def say_what_we_play(store: Store) -> bool:
@@ -305,7 +313,11 @@ def say_what_we_play(store: Store) -> bool:
         return True
     path.write_text(json.dumps(after, indent=1), encoding="utf-8", newline="\n")
     git("add", "cloud/laptop.json")
-    return git("commit", "-qm", "What the laptop can cool") and git("pull", "-q", "--rebase") and push()
+    return (
+        git("commit", "-qm", "What the laptop can cool", "--", "cloud/laptop.json")
+        and git("pull", "-q", "--rebase")
+        and push()
+    )
 
 
 def wake_up() -> None:
