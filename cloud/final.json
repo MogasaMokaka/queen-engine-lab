@@ -1,6 +1,6 @@
 {
- "day": "2026-12-29",
- "time": 1798514474.2771432,
+ "day": "2026-12-29-evening",
+ "time": 1798550414.6329148,
  "options": {
   "Threads": 4,
   "Syzygy Path": "/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
@@ -22,36 +22,44 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-6.nn",
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/network-7.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
   "P LMR_TAKE": 1,
-  "P LESS_AFTER_BEST": 1
+  "P LESS_AFTER_BEST": 1,
+  "P NET_MATERIAL": 1,
+  "P HINDSIGHT": 1,
+  "OwnBook": "true"
  },
  "waiting": [
-  "T_threads_2",
-  "T_threads_4",
-  "Y_tables",
-  "K_king_tuned",
-  "N_network_1",
-  "S_singular",
-  "S_correction",
-  "N_network_2",
-  "N_network_3",
-  "N_network_4",
-  "N_network_5",
-  "N_network_6",
-  "S_history_pruning",
-  "S_lmr_take",
-  "S_less_after_best"
+  "S_net_material",
+  "N_network_7",
+  "S_hindsight",
+  "B_own_book"
  ],
- "source": "eb414d6fbcd740c9",
- "network": "2fdf2bc379a459f5",
- "elo": 555.9,
- "margin": 62.5,
+ "source": "bfb5167b5f303aaf",
+ "network": "e3e8d2c87bc16e52",
+ "elo": 37.2,
+ "margin": 19.4,
  "games": 600,
- "wins": 564,
- "draws": 25,
- "losses": 11
+ "wins": 196,
+ "draws": 272,
+ "losses": 132,
+ "played_by": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "bfb5167b5f303aaf",
+   "bench": 860754,
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "bfb5167b5f303aaf",
+   "bench": 860754,
+   "network": "network-6.nn",
+   "network_id": "2fdf2bc379a459f5"
+  }
+ }
 }
