@@ -1047,5 +1047,34 @@
 "uci": "d2d1",
 "quick": 0
 }
+],
+"2fb2d6a636": [
+{
+"move": 110,
+"played": "Kf6",
+"best": 0,
+"best_move": "Kf6",
+"other": 0,
+"other_move": "Bc5",
+"fen": "5b2/5k2/8/1B6/8/8/8/1K6 b - - 0 110"
+},
+{
+"move": 111,
+"played": "Kg6",
+"best": 0,
+"best_move": "Ke5",
+"other": 0,
+"other_move": "Ke5",
+"fen": "5b2/8/5k2/1B6/8/8/8/K7 b - - 0 111"
+},
+{
+"move": 112,
+"played": "Kf6",
+"best": 0,
+"best_move": "Kf5",
+"other": 0,
+"other_move": "Kf5",
+"fen": "5b2/8/6k1/1B6/8/8/8/1K6 b - - 0 112"
+}
 ]
 }
