@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 30,
  "next": "Clock: more time for hard decisions",
- "seconds": 27164.66907763481,
- "updated": 1798506563.253862,
+ "seconds": 27353.002182483673,
+ "updated": 1798506772.106734,
  "setups": {
   "S_lmr_cut": {
    "new": [
@@ -86,20 +86,20 @@
  "now": {
   "name": "S_lmr_cut",
   "title": "Search: less depth where a refutation is expected",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   285,
-   528,
-   267,
-   5.8,
-   14.2
+   573,
+   1068,
+   519,
+   8.7,
+   10.2
   ],
   "note": {
-   "evidence": -0.05,
+   "evidence": 1.18,
    "bound": 2.94
   },
-  "games_a_second": 5.96097435748911
+  "games_a_second": 5.734527345790912
  },
  "check": {
   "agrees": true,
