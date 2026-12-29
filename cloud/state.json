@@ -4,111 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 29,
+ "left": 28,
  "next": "Smarter clock in 3+0",
- "seconds": 92141.18936157227,
- "updated": 1798581155.1476166,
- "setups": {
-  "S_again_null_cut": {
-   "new": [
-    "P NULL_CUT=1"
-   ],
-   "live": null,
-   "title": "Search: pass only where a cutoff is expected",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 12000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-3-1024-10.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1",
-    "P HINDSIGHT=1",
-    "P NULL_CUT=1"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-3-1024-10.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1",
-    "P HINDSIGHT=1"
-   ]
-  }
- },
- "now": {
-  "name": "S_again_null_cut",
-  "title": "Search: pass only where a cutoff is expected",
-  "games": 1080,
-  "most": 12000,
-  "score": [
-   233,
-   621,
-   226,
-   2.3,
-   12.9
-  ],
-  "note": {
-   "evidence": -1.04,
-   "bound": 2.94
-  },
-  "games_a_second": 5.538273286164567
- },
+ "seconds": 92433.29154753685,
+ "updated": 1798581480.1357129,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -379,6 +280,9 @@
   },
   "S_again_correction_moves": {
    "time": 1798580929.0144124
+  },
+  "S_again_null_cut": {
+   "time": 1798581480.1356294
   }
  },
  "problems": [
