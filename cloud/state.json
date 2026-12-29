@@ -4,29 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 35,
- "next": "Search: learning numbers for the new network, round 1",
- "seconds": 79904.42953109741,
- "updated": 1798568440.3678296,
+ "left": 34,
+ "next": "Search: learning numbers for the new network, round 2",
+ "seconds": 80703.53877282143,
+ "updated": 1798569259.513931,
  "setups": {},
- "now": {
-  "name": "K_clock_smart_180",
-  "title": "Smarter clock in 3+0",
-  "games": 288,
-  "most": 1600,
-  "score": [
-   14,
-   125,
-   5,
-   21.7,
-   20.2
-  ],
-  "note": {
-   "evidence": 1.72,
-   "bound": 2.94
-  },
-  "games_a_second": 0.09270545112900977
- },
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -261,6 +244,9 @@
   },
   "S_singular_six": {
    "time": 1798565305.8567634
+  },
+  "tuning_11": {
+   "time": 1798569259.513871
   }
  },
  "problems": [
