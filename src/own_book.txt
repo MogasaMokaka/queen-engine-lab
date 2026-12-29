@@ -1,0 +1,4 @@
+white d4 Nf6 c4
+white d4 d5 c4
+black e4 e5
+black d4 Nf6

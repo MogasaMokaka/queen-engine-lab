@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from bot.settings import TZ
-from lab import clock_test, full, hard, hash_test, jobs, promote, rating, sprt
+from lab import book_test, clock_test, full, hard, hash_test, jobs, promote, rating, sprt
 from lab.match import (
     CHUNK,
     RESULTS,
@@ -278,6 +278,8 @@ def next_plan(state: dict) -> dict | None:
             plan |= clock_test.setup(live_options())
         if kind == "hash":
             plan |= hash_setup(int(job.args[-1]))
+        if kind == "book":
+            plan |= book_setup()
         return plan
     return None
 
@@ -289,6 +291,19 @@ def full_setup() -> dict:
         "a": ["QueenStyle=0", "OwnBook=false", *ours, *same],
         "b": [*same, "SyzygyPath=" + ":".join(jobs.TABLES.split(";"))],
         "tc": full.CLOCK,
+    }
+
+
+def book_setup() -> dict:
+    ours = [f"{k}={v}" for k, v in live_options().items() if k not in {"Threads", "Hash", "OwnBook"}]
+    same = [*sprt.PLAIN, *ours, "Hash=64"]
+    return {
+        "max": book_test.GAMES,
+        "tc": book_test.CLOCK,
+        "openings": book_test.STARTS,
+        "seed": 1,
+        "a": [*same, book_test.OPTION],
+        "b": same,
     }
 
 
@@ -307,7 +322,7 @@ def hash_setup(size: int) -> dict:
 def parts_for(plan: dict) -> dict:
     """Which chunks are played in this run, and on how many machines."""
     kind = plan["kind"]
-    if kind in {"sprt", "final"}:
+    if kind in {"sprt", "final", "book"}:
         side_by_side = AT_ONCE if threads_of([*plan["a"], *plan["b"]]) == 1 else 1
         known = known_chunks(plan["name"])
         left = [i for i in range(plan["max"] // CHUNK) if i not in known]
@@ -553,7 +568,7 @@ def play_rating(plan: dict, part: int) -> None:
 def play_step(plan: dict, part: int) -> None:
     OUT.mkdir(exist_ok=True)
     kind = plan["kind"]
-    if kind in {"sprt", "final"}:
+    if kind in {"sprt", "final", "book"}:
         play_games(plan, part)
     elif kind == "proof":
         try_everything()
@@ -662,9 +677,9 @@ def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
     return True
 
 
-def combine_hash(plan: dict, new: list[Path], state: dict) -> bool:
-    """True when all games of this size are played."""
-    new = [f for f in new if finished(f, 2)]
+def show_games(plan: dict, new: list[Path], state: dict, each: int) -> tuple[list[Path], dict]:
+    """Keeps the new games of a match with a fixed length, and shows how it stands."""
+    new = [f for f in new if finished(f, each)]
     if not new:
         raise SystemExit("no games arrived")
     store_games(plan["name"], new)
@@ -677,8 +692,31 @@ def combine_hash(plan: dict, new: list[Path], state: dict) -> bool:
         "most": plan["max"],
         "score": [row["wins"], row["draws"], row["losses"], row["elo"], row["margin"]],
         "note": {"evidence": 0.0, "bound": round(sprt.BOUND, 2)},
-        "games_a_second": 2 * len(new) / max(1, time.time() - plan["began"]),
+        "games_a_second": each * len(new) / max(1, time.time() - plan["began"]),
     }
+    return files, row
+
+
+def combine_book(plan: dict, new: list[Path], state: dict) -> bool:
+    files, row = show_games(plan, new, state, CHUNK)
+    if row["games"] < plan["max"]:
+        return False
+    found = book_test.finish(row, list(read_games(files)))
+    print(found)
+    verdict = "PASSED" if found["keep"] else "FAILED"
+    save(row | {"verdict": verdict, "title": plan["title"], "part": "openings", "time": round(time.time())})
+    if found["keep"]:
+        engine, new_option = frozen(TOOLS / "builds" / "base-5.exe"), [book_test.OPTION]
+        promote.passed(
+            plan["name"], plan["title"], engine, new_option, row | {"part": "openings"}, new_option
+        )
+        state.setdefault("passed", {})[plan["name"]] = {"new": new_option, "live": new_option}
+    return True
+
+
+def combine_hash(plan: dict, new: list[Path], state: dict) -> bool:
+    """True when all games of this size are played."""
+    files, row = show_games(plan, new, state, 2)
     if 2 * len(files) < plan["max"]:
         return False
     save(row | {"title": plan["title"], "time": round(time.time())})
@@ -840,6 +878,8 @@ def combine_step(plan: dict, folder: Path) -> None:
                 setups.pop(name, None)
         elif plan["kind"] == "hash":
             over = combine_hash(plan, new, state)
+        elif plan["kind"] == "book":
+            over = combine_book(plan, new, state)
         elif plan["kind"] == "clock":
             over = combine_clock(plan, new, state)
         elif plan["kind"] == "choose":

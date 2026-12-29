@@ -72,7 +72,8 @@ def finished(pgn: Path, games: int) -> bool:
 
 
 def engine_args(name: str, cmd: Path, options: list[str]) -> list[str]:
-    return ["-engine", f"name={name}", f"cmd={cmd}", *[f"option.{o}" for o in options]]
+    last = {o.split("=", 1)[0]: o for o in options}  # each option once: the last one counts
+    return ["-engine", f"name={name}", f"cmd={cmd}", *[f"option.{o}" for o in last.values()]]
 
 
 def full_pairs(pgn: Path) -> list[chess.pgn.Game]:

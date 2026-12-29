@@ -33,7 +33,7 @@ from lab.safe import write_text
 
 FILE = RESULTS / "proven.json"
 LAST_GAME = 7 * 60 + 50  # minutes after midnight: then the final match on the laptop ends
-ONLY_LIVE = {"Threads", "Hash"}  #  would make every later test slower without telling more
+ONLY_LIVE = {"Threads", "Hash", "OwnBook"}  # would make later tests slower or tell nothing more
 
 
 def read() -> dict:

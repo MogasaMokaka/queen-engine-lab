@@ -7,6 +7,8 @@ use cozy_chess::{Board, Color, Move, Square};
 use std::collections::HashMap;
 use std::sync::{OnceLock, RwLock};
 
+/// Sound lines for normal games, made by lab/make_book.py and checked by Stockfish.
+const OWN: &str = include_str!("own_book.txt");
 const TEXT: &str = include_str!("../data/book_checked.txt");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +60,15 @@ pub fn load(path: &str) -> Result<(), String> {
     let book = build(&text)?;
     *current().write().unwrap() = book;
     Ok(())
+}
+
+/// A move from our own sound book, which is used when no queen style is wanted.
+/// `dice` is any number that varies between games.
+pub fn own(board: &Board, dice: u64) -> Option<Move> {
+    static BOOK: OnceLock<Book> = OnceLock::new();
+    let book = BOOK.get_or_init(|| build(OWN).expect("our own book is legal"));
+    let moves = book.get(&repetition_key(board))?;
+    Some(moves[(dice % moves.len() as u64) as usize].mv)
 }
 
 /// Every book move for this position.
@@ -114,6 +125,24 @@ mod tests {
         assert_eq!(sans(&after("e4 e5 d4 exd4 Qxd4 Nc6")), ["Qe3"]);
         assert_eq!(sans(&after("e4 c5 Nf3 d6 d4 cxd4")), ["Qxd4"]);
         assert_eq!(sans(&after("e4 d5 exd5")), ["Qxd5"]);
+    }
+
+    #[test]
+    fn our_own_book_is_legal_and_answers_both_colours() {
+        for line in OWN.lines() {
+            let mut words = line.split_whitespace();
+            let white = words.next() == Some("white");
+            let mut b = Board::default();
+            for word in words {
+                if (b.side_to_move() == Color::White) == white {
+                    let mv = own(&b, 7).expect("a book move");
+                    assert!(b.is_legal(mv));
+                }
+                b.play(parse_san_move(&b, word).unwrap());
+            }
+        }
+        assert!(own(&after(""), 0).is_some() && own(&after("e4"), 1).is_some());
+        assert_eq!(own(&after("a4 a5 h4 h5"), 0), None);
     }
 
     #[test]

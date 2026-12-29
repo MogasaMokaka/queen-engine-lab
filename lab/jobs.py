@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from bot.settings import TZ
+from lab import book_test
 from lab.match import RESULTS, ROOT, TOOLS, WORK
 from lab.promote import most_threads, threads_so_far
 
@@ -180,6 +181,13 @@ def learning_round(n: int) -> list[Job]:
     return [find, data, *between, check, match]
 
 
+def own_book() -> list[Job]:
+    """The owner, 29 December: a small sound book, used only if it gains; see lab/book_test.py."""
+    title = "Our own opening book against no book"
+    job = Job(book_test.NAME, title, "lab.book_test", ["book"], book_test.GAMES)
+    return [job] if book_test.ready() else []
+
+
 def full_strength(version: str) -> Job:
     title = f"Version {version} against full-strength Stockfish"
     return Job(f"F_stockfish_{version}", title, "lab.full", ["full", version], 100)
@@ -278,6 +286,7 @@ JOBS: list[Job] = [
     # The owner, 29 December: full-strength Stockfish, then learn from the lost games.
     full_strength("3"),
     *learning_round(7),
+    *own_book(),
     clock_plans(),
     *bigger_hash(),
     *searching(),

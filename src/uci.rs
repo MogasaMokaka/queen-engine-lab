@@ -225,6 +225,16 @@ impl Uci {
         }
     }
 
+    /// The queen book for games with a queen style, our own sound book for all others.
+    fn book_move(&self) -> Option<Move> {
+        let dice = self.dice >> (self.history.len() as u32 % 32);
+        if self.style.level > 0 {
+            book::choose(&self.board, dice, self.scandinavian)
+        } else {
+            book::own(&self.board, dice)
+        }
+    }
+
     /// Changes a style setting. Stored scores depend on it, so forget them.
     fn style_option(&mut self, set: impl Fn(&mut Style, i32), n: i64) {
         set(&mut self.style, n.clamp(0, 200) as i32);
@@ -290,14 +300,9 @@ impl Uci {
         }
         // The book answers real games only, never analysis or pondering.
         if self.use_book
-            && self.style.level > 0
             && limits.budget.is_some()
             && !pondering
-            && let Some(mv) = book::choose(
-                &self.board,
-                self.dice >> (self.history.len() as u32 % 32),
-                self.scandinavian,
-            )
+            && let Some(mv) = self.book_move()
         {
             let shown = display_uci_move(&self.board, mv).to_string();
             return say(&format!(
