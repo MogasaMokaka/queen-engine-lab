@@ -66,5 +66,22 @@
    "network_id": "e3e8d2c87bc16e52"
   },
   "run": "52520044868"
+ },
+ "B_own_book": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "bfb5167b5f303aaf",
+   "bench": 860754,
+   "network": "network-6.nn",
+   "network_id": "2fdf2bc379a459f5"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "bfb5167b5f303aaf",
+   "bench": 860754,
+   "network": "network-6.nn",
+   "network_id": "2fdf2bc379a459f5"
+  },
+  "run": "52520665623"
  }
 }
