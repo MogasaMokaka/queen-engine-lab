@@ -6,7 +6,8 @@ and the laptop's speed simulated: every machine measures the engine first and gi
 the laptop would need for the same number of positions (lab/laptop_speed.py).
 
 The rules, written down before the first game:
-- a new version goes live only if it won the fast match and is ahead in this one (more than 0 Elo);
+- a new version goes live only if it wins both matches, each by more than its margin (made stricter on
+  29 December, before a new version had played; at first being ahead was enough here);
 - version 4 was live already: it goes back only if it is clearly worse, by more than the margin.
 """
 
@@ -31,7 +32,7 @@ def setup(final: dict, until: float | None) -> dict:
 
 
 def good(row: dict) -> bool:
-    return row["elo"] > 0
+    return row["elo"] > row["margin"]
 
 
 def text(row: dict) -> str:

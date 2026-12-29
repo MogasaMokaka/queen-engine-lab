@@ -98,9 +98,9 @@ def tell_long_match(store: Store) -> None:
     """The result as soon as it is here; and by 07:00 at the latest that a version has to wait."""
     long, final, t = read("long.json"), read("final.json"), datetime.now(TZ)
     if long.get("complete"):
-        word = "✅ Ahead in long games too" if long_match.good(long) else "⚠️ Not ahead in long games"
-        if abs(long["elo"]) <= long["margin"]:
-            word += ", but within the margin"
+        word = "✅ The long match is won too" if long_match.good(long) else "⚠️ No clear win in the long match"
+        if long["elo"] < -long["margin"]:
+            word = "❌ Clearly worse in long games"
         about = "60 seconds + 0.6 a side, 4 threads, the laptop's speed simulated"
         store.alert(f"long:{long['day']}", f"{word}\n{long_match.text(long)}\n{about}")
     if final.get("day") != finals.name(t) or long.get("day") == final["day"] and long.get("complete"):

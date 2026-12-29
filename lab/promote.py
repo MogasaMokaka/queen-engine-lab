@@ -334,7 +334,7 @@ def release(minutes: float, concurrency: int, games: int = 600) -> str:
     if not PRACTICE and not (long and long_match.good(long)):
         text = "Not live: the long match was not over in time."
         if long:
-            text = f"Not live, not ahead in the long match: {long['elo']:+.0f} ± {long['margin']:.0f} Elo."
+            text = f"Not live, no clear win in the long match: {long['elo']:+.0f} ± {long['margin']:.0f} Elo."
         state["held"] = text
         write_text(FILE, json.dumps(state, indent=1))
         old_engine_new_setting()

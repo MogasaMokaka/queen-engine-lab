@@ -143,6 +143,7 @@ class DayReport:
 
     def show(self, shown: dict, now: float) -> bool:
         new = text(self.store, battery(STATE / "test-battery"), now)
+        self.store.set("pinned_text", new)
         message, pinned = shown.get("message"), shown.get("pinned", False)
         if message and shown.get("day") != str(local_day(now)):  # a new day, a new message
             self.tg.unpin(message)

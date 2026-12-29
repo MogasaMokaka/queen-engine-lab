@@ -191,6 +191,9 @@ def change(plan: dict, args: list[str], now: float) -> dict:
     elif what == "next":
         machine, *rest = more
         plan.setdefault("next", {})[machine] = rest[0] if rest else ""
+    elif what == "check":  # the next important result, for the planner
+        text, *when = more
+        plan["check"] = {"text": text, "time": clock(when[0], now) if when else None}
     elif what == "end":
         plan["end"] = clock(more[0], now) if more else None
     elif what != "fresh":

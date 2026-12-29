@@ -46,8 +46,10 @@ data/book_checked.txt
 data/public.txt
 lab/__init__.py
 lab/book_check.py
+lab/book_depth.py
 lab/book_openings.epd
 lab/book_test.py
+lab/bot_openings.py
 lab/build.py
 lab/check_tables.py
 lab/checkup.py
@@ -127,6 +129,7 @@ lab/tuning.py
 lab/varied.epd
 lab/watch_live.py
 lab/weekly.py
+lab/wide_book.py
 lab/worker.py
 pyproject.toml
 pytests/__init__.py
@@ -165,6 +168,7 @@ pytests/test_stats.py
 pytests/test_supervisor.py
 pytests/test_teacher.py
 pytests/test_tuning.py
+pytests/test_wide_book.py
 requirements.txt
 scripts/cloud-tables.sh
 scripts/cloud-tools.sh

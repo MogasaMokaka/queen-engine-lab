@@ -21,6 +21,8 @@ from bot.settings import ROOT, read_env
 
 KEPT_PRIVATE = (
     "bot/live.py",
+    "bot/planner.py",
+    "pytests/test_planner.py",
     "pytests/test_live.py",
     "kaggle/",
     "lab/kaggle.py",

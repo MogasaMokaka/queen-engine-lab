@@ -72,3 +72,4 @@ S_follow_long,265,532,283,-5.8,14.1,1080,0,14.29,7.5,67.9,31.0,6.4,3.6,14.45,6.9
 S_early_history,580,994,586,-1.0,10.3,2160,0,14.13,8.3,69.0,31.6,5.0,3.1,14.35,8.1,68.4,31.7,5.3,3.1,FAILED,Search: own memory for the first moves,,1798546190,e81fb7680385abbc,network-7.nn,e81fb7680385abbc,network-7.nn
 S_hindsight,852,1653,735,12.6,8.1,3240,0,14.62,7.8,70.5,31.7,5.0,2.9,14.19,8.1,68.8,31.8,5.4,2.9,PASSED,Search: correct the depth in hindsight,,1798547316,bfb5167b5f303aaf,network-7.nn,bfb5167b5f303aaf,network-7.nn
 B_own_book,123,867,90,10.6,9.3,1080,0,12.72,6.1,90.6,24.5,2.4,0.8,12.79,11.9,95.1,25.6,2.7,1.1,PASSED,Our own opening book against no book,openings,1798550006,bfb5167b5f303aaf,network-6.nn,bfb5167b5f303aaf,network-6.nn
+L_refuted,331,564,355,-6.7,14.0,1250,0,14.61,8.2,69.2,33.1,5.6,3.4,14.49,7.6,68.8,35.4,5.8,3.2,FAILED,,,1798553218,,,,

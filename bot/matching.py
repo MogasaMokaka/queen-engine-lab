@@ -125,7 +125,9 @@ class Choice:
     score: float
 
 
-def best_games(bot: dict, memory: Memory, now: float, longest: float = 99, gap: float = 0) -> list[Choice]:
+def best_games(
+    bot: dict, memory: Memory, now: float, longest: float = 99, gap: float = 0, casual: bool = False
+) -> list[Choice]:
     """What this bot will most likely accept, best first; rated wherever that is possible.
     `gap`: minutes from one game to the next that make our daily games last until the evening;
     longer games are better then. `longest`: no game may take more minutes than this."""
@@ -138,7 +140,7 @@ def best_games(bot: dict, memory: Memory, now: float, longest: float = 99, gap: 
         kind = speed(*clock)
         if minutes > longest or not played[kind]:
             continue
-        rated = not refused(offers, clock, True, now)
+        rated = not casual and not refused(offers, clock, True, now)
         if not rated and refused(offers, clock, False, now):
             continue
         score = memory.popularity(clock) * (0.25 + played[kind] / everything)
@@ -201,20 +203,21 @@ def candidates(
     wanted_range: Range = Range(),
     weaker: bool = False,
     dice: random.Random | None = None,
+    casual: bool = False,
 ) -> list[tuple[dict, Choice]]:
     """Bots in our range and a game for each. `first`: only rated games of the usual blitz clocks.
-    `only`: just this clock, for a trial. `weaker`: bots below our range too, when nobody in it
-    accepts."""
+    `only`: just this clock, for a trial. `casual`: never a rated game. `weaker`: bots below our
+    range too, when nobody in it accepts."""
     out, low = [], min(LOWEST, wanted_range.low) if weaker else wanted_range.low
     for bot in bots:
         name = bot["username"]
         if name.lower() in skip or leave_alone(memory.of(name), now):
             continue
-        choices = best_games(bot, memory, now, longest, gap)
+        choices = best_games(bot, memory, now, longest, gap, casual)
         fitting = [c for c in choices if in_range(bot, c.clock, low, wanted_range.high)]
         if first:
             wanted = {only} if only else FIRST_GAMES
-            fitting = [c for c in fitting if c.rated and c.clock in wanted]
+            fitting = [c for c in fitting if c.rated != casual and c.clock in wanted]
         if fitting:
             # Mostly the likeliest game, but others too: that is how we learn what bots accept.
             chosen = dice.choices(fitting, [c.score for c in fitting])[0] if dice else fitting[0]

@@ -100,6 +100,20 @@ def announce(store: Store, playing: bool, now: float | None = None) -> None:
     store.alert(f"schedule:{mode}:{now:.0f}", text)
 
 
+def allow_casual(store: Store, games: int, minutes: float, now: float | None = None) -> None:
+    """A few casual games to check a new version, although we are paused. Nothing else changes."""
+    now = now or time.time()
+    store.set("casual_games", {"since": now, "games": games, "until": now + 60 * minutes})
+
+
+def casual(store: Store, now: float | None = None) -> bool:
+    """May one more of these games start?"""
+    wanted = store.get("casual_games") or {}
+    if (now or time.time()) >= wanted.get("until", 0):
+        return False
+    return len(store.where("started_at >= ?", (wanted["since"],))) < wanted["games"]
+
+
 def lines(store: Store, now: float | None = None) -> list[str]:
     now = now or time.time()
     if store.get("paused") and store.get("resume_at"):

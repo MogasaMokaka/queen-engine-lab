@@ -114,3 +114,15 @@ def test_newer_commands_win_over_an_early_night(tmp_path):
     schedule.train_early(store, at(29, 18, 45))
     schedule.resume(store, at(29, 19))
     assert not store.get("paused") and not schedule.training(store, at(29, 19, 1))
+
+
+def test_a_few_casual_games_during_a_pause(store):
+    now = at(29, 17)
+    assert not schedule.casual(store, now)
+    schedule.allow_casual(store, 2, 60, now)
+    assert schedule.casual(store, now + 60) and not schedule.casual(store, now + 3600)
+    for i in range(2):
+        assert schedule.casual(store, now + 60)
+        store.add_game(f"g{i}", "Rival", opponent_is_bot=1)
+        store.update_game(f"g{i}", started_at=now + 5 + i)
+    assert not schedule.casual(store, now + 60) and not store.get("paused")

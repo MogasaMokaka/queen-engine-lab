@@ -359,3 +359,29 @@ def test_the_client_waits_for_the_tournament(client):
     plan(c.store, time.time() - 3700)
     c.m.challenge(c.games, [], 1)
     assert c.sent[-1][0] != "cancel" and len(c.sent) == 3
+
+
+def test_a_casual_trial_never_asks_for_a_rated_game():
+    bots = [bot("a"), bot("b")]
+    memory = remember(("b", (180, 2), False, "rated", 60))
+    for _ in range(20):
+        dice = random.Random()
+        found = matching.candidates(bots, memory, {"me"}, NOW, first=True, dice=dice, casual=True)
+        assert found and all(not c.rated and c.clock in matching.FIRST_GAMES for _, c in found)
+        assert all(c.clock != (180, 2) for b, c in found if b["username"] == "b")
+
+
+def test_only_our_own_casual_games_pass_a_pause(tmp_path):
+    if not CLIENT.exists():
+        pytest.skip("the client is not here")
+    from bot import launch
+
+    s = Store(tmp_path / "c.db")
+    hooks = launch.Hooks.__new__(launch.Hooks)
+    s.set("paused", True)
+    assert hooks.blocked_for_us(s) and hooks.blocked(s)
+    schedule.allow_casual(s, 3, 30)
+    assert hooks.blocked(s) and not hooks.blocked_for_us(s)
+    s.set("restart_client", True)
+    assert hooks.blocked_for_us(s) == "restarting"
+    s.close()

@@ -80,6 +80,12 @@ class Hooks:
             schedule.training(store),
         )
 
+    def blocked_for_us(self, store: Store | None = None) -> str:
+        """For games we ask for ourselves: a few casual ones may be allowed during a pause."""
+        store = store or self.store
+        why = self.blocked(store)
+        return "" if why in {"paused", "training hours"} and schedule.casual(store) else why
+
     def heartbeat(self) -> None:
         if time.monotonic() - self.last_stream > 60:
             return  # our own pings do not prove that we are connected
@@ -203,7 +209,7 @@ class Hooks:
 
     def may_challenge(self, original, matchmaker, active_games):
         human_waits = any(not c.challenger.is_bot for c in self.waiting)
-        no_games = self.blocked() or arena.quiet(self.store)
+        no_games = self.blocked_for_us() or arena.quiet(self.store)
         if matchmaker.challenge_id and (human_waits or no_games):
             # Take back our own open challenge so a human does not have to wait for it.
             self.take_back(matchmaker, active_games)
@@ -351,20 +357,32 @@ class Hooks:
         skip |= {b["username"].lower() for b in self.bots if matchmaker.in_block_list(b["username"])}
         trial = self.store.get("trial_clock") or {}  # {"clock": [180, 0], "until": time}
         only = tuple(trial["clock"]) if now < trial.get("until", 0) else None
+        casual = bool(self.blocked())  # we ask all the same: these are the casual games of a pause
         found = []
         for first in (True, False):  # rated games of the usual clocks, then any game
             gap = 0 if first else self.gap()
             found = matching.candidates(
-                self.bots, memory, skip, now, self.longest(), gap, first, only, wanted, self.weaker, self.dice
+                self.bots,
+                memory,
+                skip,
+                now,
+                self.longest(),
+                gap,
+                first,
+                only,
+                wanted,
+                self.weaker,
+                self.dice,
+                casual,
             )
             found = found[:100]
             if found:
                 busy = self.computer.busy([b["username"] for b, _ in found])
                 found = [x for x in found if x[0]["username"].lower() not in busy]
             low = matching.LOWEST if self.weaker else wanted.low
-            kind = "rated blitz" if first else "any game"
+            kind = "casual blitz" if casual else "rated blitz" if first else "any game"
             log.info("%s bots from %s to %s are free, %s", len(found), low, wanted.high, kind)
-            if found:
+            if found or casual:
                 break
         self.free_bots = len(found)
         return matching.pick(found, self.dice, wanted)
@@ -375,7 +393,7 @@ class Hooks:
             (bot, choice), self.asked = self.asked, None
             reason = c.get("declineReasonKey", "generic").lower()
             self.store.add_answer(bot["username"], choice.clock, choice.rated, reason)
-            if not self.second_try:
+            if not self.second_try and not self.blocked():
                 memory = matching.Memory.read(self.store.answers())
                 last = memory.of(bot["username"])[-1]
                 other = matching.follow_up(bot, memory, last, time.time(), self.longest())

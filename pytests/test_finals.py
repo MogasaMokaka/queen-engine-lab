@@ -104,7 +104,7 @@ def test_a_version_needs_both_matches(played, monkeypatch):
 
 @pytest.mark.parametrize(
     ("long", "text"),
-    [({}, "not over in time"), ({"elo": -2.0}, "not ahead"), ({"complete": False}, "not over in time")],
+    [({}, "not over in time"), ({"elo": 5.0}, "no clear win"), ({"complete": False}, "not over in time")],
 )
 def test_no_release_without_a_good_long_match(played, tmp_path, monkeypatch, long, text):
     state = {"waiting": [{"name": "S_x"}], "live_options": {}, "options": {}, "history": []}
@@ -129,7 +129,7 @@ def test_the_result_is_told_once(played, tmp_path):
     for _ in range(2):
         github.tell_long_match(s)
     texts = [r["text"] for r in s.open_alerts() if r["key"].startswith("long:")]
-    assert len(texts) == 1 and "+12.0 ± 15.0" in texts[0] and "within the margin" in texts[0]
+    assert len(texts) == 1 and "+12.0 ± 15.0" in texts[0] and "No clear win" in texts[0]
     s.close()
 
 

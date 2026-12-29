@@ -384,6 +384,7 @@ class NightReport:
     def show(self, now: float, power: tuple[bool, int]) -> bool:
         shown = self.store.get("report_shown") or {}
         new = text(self.store, self.titles(), power, now, self.speed, self.moved)
+        self.store.set("pinned_text", new)
         outcome = self.tg.edit(shown["message"], new) if shown.get("message") else "gone"
         if outcome == "retry":
             return False

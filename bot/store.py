@@ -102,6 +102,10 @@ class Store:
     def alert(self, key: str, text: str) -> None:
         self.db.execute("INSERT OR IGNORE INTO alerts VALUES (?, ?, ?, 0)", (key, text, time.time()))
 
+    def sent(self, key: str, text: str) -> None:
+        """A report that went out another way: kept with the others, never sent again."""
+        self.db.execute("INSERT OR IGNORE INTO alerts VALUES (?, ?, ?, 1)", (key, text, time.time()))
+
     def open_alerts(self) -> list[sqlite3.Row]:
         return self.db.execute("SELECT * FROM alerts WHERE sent=0 ORDER BY created").fetchall()
 

@@ -2,7 +2,7 @@
 
 The owner, 29 December: every new version needs two matches against the live one on GitHub. First
 the fast final match, which it must win. Then a long one (lab/long_match.py), with the clock and
-the thinking power of real games, in which it must be ahead. The long one takes about two hours and
+the thinking power of real games, which it must win too. The long one takes about two hours and
 must be over before 07:00, so the night's fast match starts at 03:45. Whatever is not ready by
 then waits for the next night.
 

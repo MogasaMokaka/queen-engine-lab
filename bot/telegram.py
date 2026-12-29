@@ -286,7 +286,9 @@ class Notifier:
         for i, part in enumerate(
             messages.split(plan.header() + progress.morning(self.store, now.date(), titles()))
         ):
-            if self.tg.send(part) is None and i == 0:
+            if self.tg.send(part) is not None:
+                self.store.sent(f"{key}:{i}", part)
+            elif i == 0:
                 self.store.set(key, False)
                 break
 
@@ -299,8 +301,11 @@ class Notifier:
         if waiting and time.time() - max(r["started_at"] for r in waiting) < 7200:
             return  # let the newest result arrive first
         self.store.set(key, True)
-        if self.tg.send(text()) is None:
+        said = text()
+        if self.tg.send(said) is None:
             self.store.set(key, False)
+        else:
+            self.store.sent(key, said)
 
     def tick(self) -> None:
         self.announce_starts()
