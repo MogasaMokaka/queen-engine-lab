@@ -212,6 +212,27 @@ def describe(count: int) -> dict:
     }
 
 
+OWN = {"Lost games to learn from", "What the laptop can cool"}
+
+
+def push() -> bool:
+    """Only our own notes. A change of the program that waits here for its check stays here."""
+    run = subprocess.run(
+        ["git", "log", "origin/main..HEAD", "--format=%s"],
+        cwd=HERE,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+        creationflags=NO_WINDOW,
+    )
+    waiting = set(run.stdout.splitlines()) - OWN
+    if run.returncode or waiting:
+        log.info("Not sent yet, a change waits for its check: %s", "; ".join(waiting))
+        return False
+    return git("push", "-q")
+
+
 def without_folders(options: dict) -> dict:
     """The places of files on this laptop mean nothing elsewhere, and are nobody's business."""
     out = dict(options)
@@ -255,11 +276,7 @@ def share_lost_games(store: Store) -> bool:
         return True
     path.write_text(new, encoding="utf-8", newline="\n")
     git("add", "cloud/input/lichess.pgn")
-    return (
-        git("commit", "-qm", "Lost games to learn from")
-        and git("pull", "-q", "--rebase")
-        and git("push", "-q")
-    )
+    return git("commit", "-qm", "Lost games to learn from") and git("pull", "-q", "--rebase") and push()
 
 
 def say_what_we_play(store: Store) -> bool:
@@ -276,11 +293,7 @@ def say_what_we_play(store: Store) -> bool:
         return True
     path.write_text(json.dumps(after, indent=1), encoding="utf-8", newline="\n")
     git("add", "cloud/laptop.json")
-    return (
-        git("commit", "-qm", "What the laptop can cool")
-        and git("pull", "-q", "--rebase")
-        and git("push", "-q")
-    )
+    return git("commit", "-qm", "What the laptop can cool") and git("pull", "-q", "--rebase") and push()
 
 
 def wake_up() -> None:

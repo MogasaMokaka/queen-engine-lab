@@ -323,12 +323,15 @@ class Hooks:
         skip = {r["opponent"].lower() for r in self.store.recent_opponents(RECENT_BOTS)}
         skip |= {matchmaker.username().lower()}
         skip |= {b["username"].lower() for b in self.bots if matchmaker.in_block_list(b["username"])}
+        trial = self.store.get("trial_clock") or {}  # {"clock": [180, 0], "until": time}
+        only = tuple(trial["clock"]) if now < trial.get("until", 0) else None
         found = []
         for first in (True, False):  # rated games of the usual clocks, then any game
             gap = 0 if first else self.gap()
-            found = matching.candidates(self.bots, memory, skip, now, self.longest(), gap, first, self.dice)[
-                :100
-            ]
+            found = matching.candidates(
+                self.bots, memory, skip, now, self.longest(), gap, first, only, self.dice
+            )
+            found = found[:100]
             if found:
                 busy = self.computer.busy([b["username"] for b, _ in found])
                 found = [x for x in found if x[0]["username"].lower() not in busy]

@@ -180,9 +180,11 @@ def candidates(
     longest: float = 99,
     gap: float = 0,
     first: bool = False,
+    only: tuple[int, int] | None = None,
     dice: random.Random | None = None,
 ) -> list[tuple[dict, Choice]]:
-    """Bots in our range and a game for each. `first`: only rated games of the usual blitz clocks."""
+    """Bots in our range and a game for each. `first`: only rated games of the usual blitz clocks.
+    `only`: just this clock, for a trial."""
     out = []
     for bot in bots:
         name = bot["username"]
@@ -191,7 +193,8 @@ def candidates(
         choices = best_games(bot, memory, now, longest, gap)
         fitting = [c for c in choices if in_range(bot, c.clock, LOWEST, HIGHEST)]
         if first:
-            fitting = [c for c in fitting if c.rated and c.clock in FIRST_GAMES]
+            wanted = {only} if only else FIRST_GAMES
+            fitting = [c for c in fitting if c.rated and c.clock in wanted]
         if fitting:
             # Mostly the likeliest game, but others too: that is how we learn what bots accept.
             chosen = dice.choices(fitting, [c.score for c in fitting])[0] if dice else fitting[0]

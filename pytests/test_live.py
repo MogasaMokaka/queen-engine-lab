@@ -104,3 +104,44 @@ def test_menu_is_only_for_the_owner():
     assert (method, button) == ("setMyCommands", "setChatMenuButton")
     assert params["scope"] == {"type": "chat", "chat_id": "42"}
     assert all(len(c["description"]) <= 40 for c in params["commands"])
+
+
+def test_the_3_0_clock_plan_touches_nothing_else(tmp_path, monkeypatch):
+    import importlib.util
+    import json
+
+    import bot.store
+    from bot import github
+    from bot.settings import ROOT
+    from lab import clock_switch, clock_test
+
+    file = tmp_path / "s.db"
+    monkeypatch.setattr(bot.store.Store.__init__, "__defaults__", (file,))
+    monkeypatch.setattr(clock_switch, "LIVE", tmp_path)
+    where = ROOT / "bot" / "client" / "extra_game_handlers.py"
+    spec = importlib.util.spec_from_file_location("handlers", where)
+    handlers = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(handlers)
+    store = bot.store.Store()
+    store.set("engine", "v3.exe")
+    store.set("engine_options", {"Threads": 4})
+    row = {"elo": 40, "margin": 20, "flags": 0, "errors": 0, "long": 60}
+    found = {"1": row, "2": row | {"flags": 1}}
+    monkeypatch.setattr(github, "read", lambda name: found)
+    assert "refused" in clock_switch.on(store, "2") and "refused" in clock_switch.on(store, "1")
+    (tmp_path / clock_switch.NAME).touch()
+    assert handlers.clock_plan(180, 0) == {}
+    assert "plays 3+0" in clock_switch.on(store, "1")
+    assert store.get("engine") == "v3c.exe" and store.get("restart_client")
+    assert handlers.clock_plan(180, 0) == dict(
+        (k, int(v)) for k, v in (x.split("=") for x in clock_test.options("1"))
+    )
+    for other in ((180, 2), (300, 0), (300, 3), (60, 1), (600, 0)):
+        assert handlers.clock_plan(*other) == {}
+    assert store.get("engine_options") == {"Threads": 4} and json.dumps(store.get("version")) == "null"
+    clock_switch.off(store)
+    assert store.get("engine") == "v3.exe" and handlers.clock_plan(180, 0) == {}
+    store.set("clock_3_0", {"engine": "v3c.exe", "options": {"P X": 1}})
+    store.set("engine", "v4.exe")
+    assert handlers.clock_plan(180, 0) == {}
+    store.close()

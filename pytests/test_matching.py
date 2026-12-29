@@ -89,6 +89,8 @@ def test_range_and_choice():
     first = matching.candidates(bots, memory, {"me"}, NOW, first=True)
     assert [b["username"] for b, _ in first] == ["b"]
     assert first[0][1].rated and first[0][1].clock in matching.FIRST_GAMES
+    trial = matching.candidates(bots, Memory(), {"me"}, NOW, first=True, only=(180, 0))
+    assert {c.clock for _, c in trial} == {(180, 0)} and all(c.rated for _, c in trial)
     # The nearer to our own strength, the more often.
     dice = random.Random(1)
     names = [matching.pick(found, dice, 2700)[0]["username"] for _ in range(200)]
