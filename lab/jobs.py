@@ -176,7 +176,14 @@ def leela_networks() -> list[Job]:
     for file in sorted((RESULTS / "network").glob("leela-*.nn"), key=lambda f: int(f.stem.split("-")[1])):
         _, number, width, weight = file.stem.split("-")
         title = f"Leela network {number}: {width} wide, game result {weight}%"
+        if number == "11":
+            title = "Leela network 9 once more, with scores 19% larger"
         jobs.append(sprt(f"N_leela_{number}", title, [f"Network File={file.as_posix()}"]))
+        if number == "9":
+            # It lost, but its scores in endgames are a quarter smaller than those of network 3.
+            title = "Leela network 9 once more, counted fully in endgames"
+            full = [f"Network File={file.as_posix()}", "P NET_MATERIAL=0"]
+            jobs.append(sprt("N_leela_9_full", title, full))
     return jobs
 
 
@@ -315,6 +322,30 @@ def margins() -> list[Job]:
     ]
 
 
+def open_questions() -> list[Job]:
+    """Fixed choices of the search that no match has ever looked at. On the laptop, with the network
+    that is live; a pass is played again on GitHub."""
+    tests = (
+        ("null_more", "search less deep after passing", "P NULL_BASE=4"),
+        ("checks_plain", "no extra depth for checks", "P CHECK_EXTENSION=0"),
+        ("history_step_less", "skip moves with a bad record sooner", "P HISTORY_STEP=700"),
+        ("history_step_more", "skip moves with a bad record later", "P HISTORY_STEP=2000"),
+        ("singular_eight", "test the only good move later", "P SINGULAR_FROM=8"),
+        ("qs_hash", "stored moves in the capture search", "P QS_HASH=1"),
+        ("aspiration", "a narrower search window", "P ASPIRATION=11"),
+        ("null_less", "search deeper after passing", "P NULL_BASE=2"),
+    )
+    return [
+        Job(
+            f"L_open_{n}",
+            f"Search: {title}",
+            "lab.sprt",
+            [f"L_open_{n}", BASE, BASE, "--max", "3000", "--a", x],
+        )
+        for n, title, x in tests
+    ]
+
+
 def second_chance() -> list[Job]:
     """Ideas that brought nothing with our old network. The one from Leela data judges much better,
     so they are tested once more, the most promising first. A pass is played again on GitHub."""
@@ -407,6 +438,7 @@ JOBS: list[Job] = [
     *laptop_ideas(),
     *margins(),
     *second_chance(),
+    *open_questions(),
     *searching(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
     switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
