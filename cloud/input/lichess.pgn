@@ -67,3 +67,10 @@
 [Result "0-1"]
 
 1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Nf3 O-O 5. Bd2 b6 6. e3 Bxc3 7. Bxc3 Ne4 8. Bb4 d6 9. Ba3 Bb7 10. Bd3 f5 11. O-O Rf6 12. d5 exd5 13. cxd5 Bxd5 14. Nd4 Nc6 15. Nxc6 Bxc6 16. Rc1 Qd7 17. b4 Rf7 18. f3 Ng5 19. Ba6 Ne6 20. Qd3 b5 21. Rfd1 Rb8 22. Bb2 Rb6 23. Qa3 Qe8 24. Qa5 Ng5 25. Bd4 Bxf3 26. Rd2 Bb7 27. Bxb7 Rxb7 28. h3 h6 29. Rdc2 Ne6 30. Qa3 Nxd4 31. exd4 Qe4 32. Qb2 Re7 33. Kh2 Qf4+ 34. Kh1 Qe4 35. Rc6 Kh7 36. Qf2 g5 37. Qf1 Kg6 38. Qd1 h5 39. Qb3 g4 40. R6c3 Rb8 41. Rxc7 Rxc7 42. Rxc7 f4 43. Qf7+ Kg5 44. Rc1 Rc8 45. Qg7+ Kh4 46. hxg4 Rxc1+ 47. Kh2 Qd5 48. a4 bxa4 49. b5 a3 50. Qxa7 Qe6 51. Qa8 Qxg4 52. Qd8+ Qg5 53. Qxg5+ Kxg5 54. d5 a2 55. g3 a1=Q 56. gxf4+ Kg4 57. Kg2 Rc2# 0-1
+
+[Event "Lichess"]
+[White "A"]
+[Black "B"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. O-O Qf6 6. d4 exd4 7. Bg5 Qd6 8. Nxd4 Bd7 9. Bh4 Qh6 10. Nf3 Bg4 11. Bg3 Bd6 12. Nbd2 O-O-O 13. Bxd6 Rxd6 14. Qe1 Rd7 15. Ne5 Qxd2 16. Nxg4 Qxe1 17. Rfxe1 Ne7 18. Rad1 Rhd8 19. Rxd7 Rxd7 20. Kf1 Rd2 21. Re2 Rd4 22. c3 Rd1+ 23. Re1 Rd2 24. Re2 Rd1+ 25. Re1 Rd2 26. Re2 Rd1+ 1/2-1/2
