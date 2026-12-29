@@ -29,3 +29,4 @@ S_prune_by_real_depth,258,535,287,-9.3,13.9,1080,0,14.51,7.6,68.0,31.9,5.3,1.9,1
 S_razor,200,432,448,-81.2,15.9,1080,0,14.07,8.7,69.7,32.0,8.2,2.8,15.36,7.7,68.2,30.7,5.8,4.9,FAILED,Search: give up hopeless lines sooner,,1798509722
 S_rfp_half,256,543,281,-8.0,14.5,1080,0,14.0,7.7,68.5,32.3,6.4,3.4,14.56,6.9,69.3,33.1,5.7,2.6,FAILED,Search: careful scores far above the target,,1798509923
 S_correction_moves,801,1468,731,8.1,8.6,3000,0,14.43,8.1,69.2,31.1,5.6,2.9,14.27,8.4,69.4,32.2,5.3,2.7,UNDECIDED,Search: learn wrong scores by the last moves too,,1798510569
+S_history_pawns,821,1422,757,7.4,8.9,3000,0,14.26,8.7,69.8,32.8,5.5,2.9,14.7,7.9,69.2,30.1,5.8,3.1,UNDECIDED,Search: remember moves by pawn structure,,1798512616
