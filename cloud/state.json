@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 30,
- "next": "Leela network 9 once more, counted fully in endgames",
- "seconds": 95934.80526208878,
- "updated": 1798585272.859712,
+ "left": 29,
+ "next": "Leela network 9 once more, with scores 19% larger",
+ "seconds": 96136.53784394264,
+ "updated": 1798585500.48246,
  "setups": {},
  "now": null,
  "check": {
@@ -289,6 +289,9 @@
   },
   "N_leela_10": {
    "time": 1798585272.8596761
+  },
+  "N_leela_9_full": {
+   "time": 1798585500.4823995
   }
  },
  "problems": [
@@ -457,5 +460,5 @@
    "live": null
   }
  },
- "left_leela": 2
+ "left_leela": 1
 }
