@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 27,
- "next": "Evaluation: the network counts less in endgames",
- "seconds": 34818.46213722229,
- "updated": 1798516348.2091918,
+ "left": 26,
+ "next": "Evaluation: a lead fades without progress",
+ "seconds": 35001.20692563057,
+ "updated": 1798516555.0516734,
  "setups": {},
  "now": null,
  "check": {
@@ -181,6 +181,9 @@
   },
   "S_history_by_table": {
    "time": 1798516348.209149
+  },
+  "S_net_material": {
+   "time": 1798516555.0516403
   }
  },
  "problems": [
@@ -297,6 +300,12 @@
   "S_less_after_best": {
    "new": [
     "P LESS_AFTER_BEST=1"
+   ],
+   "live": null
+  },
+  "S_net_material": {
+   "new": [
+    "P NET_MATERIAL=1"
    ],
    "live": null
   }

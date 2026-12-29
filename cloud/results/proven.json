@@ -24,7 +24,8 @@
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
   "P LMR_TAKE": 1,
-  "P LESS_AFTER_BEST": 1
+  "P LESS_AFTER_BEST": 1,
+  "P NET_MATERIAL": 1
  },
  "live_options": {
   "Threads": 4,
@@ -52,7 +53,8 @@
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
   "P LMR_TAKE": 1,
-  "P LESS_AFTER_BEST": 1
+  "P LESS_AFTER_BEST": 1,
+  "P NET_MATERIAL": 1
  },
  "waiting": [
   {
@@ -189,6 +191,15 @@
    "elo": 11.0,
    "margin": 8.7,
    "games": 3000
+  },
+  {
+   "name": "S_net_material",
+   "title": "Evaluation: the network counts less in endgames",
+   "time": 1798516555.0508876,
+   "part": "",
+   "elo": 19.0,
+   "margin": 14.5,
+   "games": 1080
   }
  ],
  "history": [
@@ -326,6 +337,15 @@
    "elo": 11.0,
    "margin": 8.7,
    "games": 3000
+  },
+  {
+   "name": "S_net_material",
+   "title": "Evaluation: the network counts less in endgames",
+   "time": 1798516555.0508876,
+   "part": "",
+   "elo": 19.0,
+   "margin": 14.5,
+   "games": 1080
   }
  ],
  "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-172c35b0e122.exe",
