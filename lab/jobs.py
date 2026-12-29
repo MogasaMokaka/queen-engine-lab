@@ -315,11 +315,44 @@ def margins() -> list[Job]:
     ]
 
 
+def second_chance() -> list[Job]:
+    """Ideas that brought nothing with our old network. The one from Leela data judges much better,
+    so they are tested once more, the most promising first. A pass is played again on GitHub."""
+    ideas = (
+        ("CORRECTION_MOVES", 1, "learn wrong scores by the last moves too"),
+        ("HISTORY_PAWNS", 1, "remember moves by pawn structure"),
+        ("LMR_CUT", 1, "less depth where a refutation is expected"),
+        ("NULL_CUT", 1, "pass only where a cutoff is expected"),
+        ("CAPTURE_HISTORY", 1, "better order of captures"),
+        ("PROBCUT", 1, "trust very good captures sooner"),
+        ("RFP_HALF", 1, "careful scores far above the target"),
+        ("RAZOR", 1, "give up hopeless lines sooner"),
+    )
+    more = ("--max", "3000", "--a")
+    return [
+        Job(
+            f"L_again_{n.lower()}",
+            f"Again: {title}",
+            "lab.sprt",
+            [f"L_again_{n.lower()}", BASE, BASE, *more, f"P {n}={v}"],
+        )
+        for n, v, title in ideas
+    ]
+
+
 def proven_here() -> list[Job]:
-    """The laptop found +18.8 +- 13.6 in 1,220 games. GitHub plays it again, on its own: then it can
-    join a version."""
-    title = "Search: test the only good move sooner"
-    return [sprt("S_singular_six", title, ["P SINGULAR_FROM=6"], "--max", "12000")]
+    """What passed on the laptop. GitHub plays it again, on its own: only then it can join a version.
+    Found there: the only move +18.8 +- 13.6 (1,220 games), last moves +39.7 +- 26.9 (360 games)."""
+    most = ("--max", "12000")
+    return [
+        sprt("S_singular_six", "Search: test the only good move sooner", ["P SINGULAR_FROM=6"], *most),
+        sprt(
+            "S_again_correction_moves",
+            "Search: learn wrong scores by the last moves too",
+            ["P CORRECTION_MOVES=1"],
+            *most,
+        ),
+    ]
 
 
 def newest_ideas() -> list[Job]:
@@ -371,6 +404,7 @@ JOBS: list[Job] = [
     *newest_ideas(),
     *laptop_ideas(),
     *margins(),
+    *second_chance(),
     *searching(),
     # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
     switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
