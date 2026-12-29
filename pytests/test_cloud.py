@@ -351,12 +351,15 @@ def test_lost_lichess_games_carry_no_names(tmp_path, monkeypatch):
     s.set("version", {"name": "3"})
     monkeypatch.setattr(github, "GAMES", tmp_path)
     s.add_game("abc", "SomeBot", opponent_is_bot=1)
-    s.update_game("abc", result="loss", ended_at=5, colour="black", version="3")
+    s.update_game("abc", result="loss", ended_at=1798530000, colour="black", version="3")
     (tmp_path / "SomeBot vs me - abc.pgn").write_text(
         '[White "SomeBot"]\n[Black "me"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n'
     )
     text = github.lost_on_lichess(s)
     assert "SomeBot" not in text and '[Black "A"]' in text and "e4 e5" in text
+    s.set("version", {"name": "4"})
+    s.set("fresh_start", 1798599999)
+    assert github.lost_on_lichess(s) == text  # a new version still learns from the old losses
     s.close()
 
 

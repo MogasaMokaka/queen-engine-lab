@@ -1,9 +1,10 @@
-# Stockfish looks at our draws by repetition when the laptop sends new ones. See lab/draw_check.py.
+# Stockfish looks at our lost and drawn games when the laptop sends new ones. See lab/loss_check.py
+# and lab/draw_check.py.
 name: Draws
 on:
   push:
     branches: [main]
-    paths: [cloud/input/draws.json]
+    paths: [cloud/input/draws.json, cloud/input/losses.json]
 permissions:
   contents: write
 concurrency:
@@ -30,12 +31,13 @@ jobs:
       - run: bash scripts/cloud-tools.sh | tail -3
       - run: |
           ln -s "$HOME/queen-tools" ../queen-tools
+          python -m lab.loss_check
           python -m lab.draw_check
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add cloud/results/draws.json
+          git add cloud/results/losses.json cloud/results/draws.json
           git diff --cached --quiet && exit 0
-          git commit -qm "Results: draws by repetition"
+          git commit -qm "Results: lost and drawn games"
           for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
           exit 1

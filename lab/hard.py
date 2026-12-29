@@ -69,6 +69,12 @@ def wrong_positions(game: chess.pgn.Game, ours, sf) -> list[str]:
     return out
 
 
+def from_losses() -> list[str]:
+    path = RESULTS / "losses.json"
+    found = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return [fen for x in found.values() if not x["aside"] for fen in x["wrong"]]
+
+
 def similar(fens: list[str], dice: random.Random) -> list[str]:
     out = []
     for fen in fens:
@@ -100,6 +106,8 @@ def work(number: int, part: int, machines: int, games: list[chess.pgn.Game], out
             score = info["score"].relative.score(mate_score=3000)
             if abs(score) < 1500:
                 held.append(f"{fen}|{score}")
+    if part == 0:  # what the live bot itself judged wrongly in its lost games, see lab/loss_check.py
+        train.extend(from_losses())
     write_text(out / f"seeds_{part:02}.txt", "".join(f"{x}\n" for x in train))
     write_text(out / f"aside_{part:02}.txt", "".join(f"{x}\n" for x in held))
     print(len(mine), "games,", len(train), "wrong positions to train on,", len(held), "kept aside")

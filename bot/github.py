@@ -18,7 +18,7 @@ from pathlib import Path
 import chess.pgn
 import requests
 
-from bot import draws
+from bot import draws, losses
 from bot.settings import GAMES, PLAY_FROM, ROOT, TZ, USER_AGENT
 from bot.store import Store
 
@@ -143,11 +143,14 @@ def laptop_goes_on(store: Store, why: str | None) -> None:
 
 
 def machines() -> tuple[int, str | None] | None:
-    """How many machines work now, and the page of that run. None if GitHub did not answer."""
+    """How many machines the test queue uses now, and the page of that run. None if GitHub did not
+    answer. Other checks do not count: they could hide that the queue stands still."""
     headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
     base = f"https://api.github.com/repos/{REPO}/actions"
     try:
-        r = requests.get(f"{base}/runs", params={"per_page": 5}, headers=headers, timeout=15)
+        r = requests.get(
+            f"{base}/workflows/queue.yml/runs", params={"per_page": 5}, headers=headers, timeout=15
+        )
         r.raise_for_status()
         runs = r.json()["workflow_runs"]
         active = [x for x in runs if x["status"] == "in_progress"]
@@ -213,7 +216,7 @@ def describe(count: int) -> dict:
     }
 
 
-OWN = {"Draws to look at", "Lost games to learn from", "What the laptop can cool"}
+OWN = {"Losses to look at", "Draws to look at", "Lost games to learn from", "What the laptop can cool"}
 
 
 def push() -> bool:
@@ -253,12 +256,12 @@ def live_changes() -> list[str]:
 
 
 def lost_on_lichess(store: Store) -> str:
-    """The lost and drawn games of the live version, for the next network. Only the moves: no
+    """The lost and drawn games since version 3, for the next network. Only the moves: no
     names. A is us."""
-    out, start = [], store.get("fresh_start", 0)
+    out, start = [], losses.SINCE
     for r in store.counted(start) + store.counted(start, computer=True):
         file = next(iter(GAMES.glob(f"*{r['id']}.pgn")), None)
-        if r["result"] == "win" or r["version"] != store.version() or not file:
+        if r["result"] == "win" or not file:
             continue
         with file.open(encoding="utf-8", errors="replace") as f:
             game = chess.pgn.read_game(f)
@@ -284,19 +287,24 @@ def share_lost_games(store: Store) -> bool:
     )
 
 
-def share_draws(store: Store) -> bool:
-    """Stockfish looks at our draws by repetition on GitHub; see bot/draws.py."""
-    path = CLOUD / "input" / "draws.json"
-    new = json.dumps(draws.update(store, read("results/draws.json")), indent=0)
-    if new == "[]" or not path.parent.exists() or path.exists() and path.read_text(encoding="utf-8") == new:
+def share_list(name: str, items: list[dict], message: str) -> bool:
+    path, new = CLOUD / "input" / name, json.dumps(items, indent=0)
+    if not items or not path.parent.exists() or path.exists() and path.read_text(encoding="utf-8") == new:
         return True
     path.write_text(new, encoding="utf-8", newline="\n")
-    git("add", "cloud/input/draws.json")
-    return (
-        git("commit", "-qm", "Draws to look at", "--", "cloud/input/draws.json")
-        and git("pull", "-q", "--rebase")
-        and push()
-    )
+    git("add", f"cloud/input/{name}")
+    done = git("commit", "-qm", message, "--", f"cloud/input/{name}")
+    return done and git("pull", "-q", "--rebase") and push()
+
+
+def share_draws(store: Store) -> bool:
+    """Stockfish looks at our draws on GitHub; see bot/draws.py."""
+    return share_list("draws.json", draws.update(store, read("results/draws.json")), "Draws to look at")
+
+
+def share_losses(store: Store) -> bool:
+    """And at our losses; see bot/losses.py."""
+    return share_list("losses.json", losses.update(store, read("results/losses.json")), "Losses to look at")
 
 
 def say_what_we_play(store: Store) -> bool:
@@ -331,6 +339,7 @@ def wake_up() -> None:
 
 
 IDLE = 20 * 60
+TRY_AGAIN = 10 * 60  # a run that waits behind one that is over: start a new one
 
 
 class GitHub:
@@ -343,12 +352,17 @@ class GitHub:
         self.idle_since: float | None = None  # when no machine worked any more
 
     def watch(self, store: Store, now: float) -> None:
-        """An alarm when tests wait on GitHub and no machine has worked for 20 minutes."""
+        """When tests wait on GitHub and no machine works: a new start after 10 minutes, an alarm
+        after 20."""
         state = read("state.json")
         if self.count or state.get("stopped") or not state.get("left"):
             self.idle_since = None
         elif self.idle_since is None:
             self.idle_since = now
+        elif TRY_AGAIN <= now - self.idle_since < IDLE and self.woken < self.idle_since:
+            log.warning("GitHub stands still: starting the queue again")
+            self.woken = now
+            wake_up()
         elif now - self.idle_since >= IDLE:
             title = (state.get("now") or {}).get("title") or state.get("next")
             store.alert(
@@ -363,10 +377,11 @@ class GitHub:
             if git("pull", "-q", "--rebase"):
                 take_over(store)
                 say_what_we_play(store)
+                share_draws(store)
+                share_losses(store)
             if now >= self.next_share:
                 self.next_share = now + 1800
                 share_lost_games(store)
-                share_draws(store)
         if now >= self.next_question:
             self.next_question = now + ASK_EVERY
             answer = machines()

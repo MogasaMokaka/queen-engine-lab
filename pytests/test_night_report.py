@@ -321,13 +321,15 @@ def test_github_standing_still_gives_an_alarm(world, monkeypatch):
 
     store, state = world[0], {"left": 5, "next": "Search: x"}
     monkeypatch.setattr(github, "read", lambda name: state)
+    starts = []
+    monkeypatch.setattr(github, "wake_up", lambda: starts.append(1))
     g = github.GitHub()
     g.count = 12
     g.watch(store, 0)
     g.count = 0
     for t in range(60, 1260, 60):
         g.watch(store, t)
-    assert alerts(store) == []
+    assert alerts(store) == [] and len(starts) == 1  # first it helps itself, once
     g.watch(store, 1300)
     assert alerts(store) == ["cloud-stuck"] and "Search: x" in store.open_alerts()[0]["text"]
     store.set("cloud", {"machines": 3})
