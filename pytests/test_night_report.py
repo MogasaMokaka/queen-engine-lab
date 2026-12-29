@@ -361,9 +361,30 @@ def test_a_run_with_jobs_that_still_wait_is_no_standstill(monkeypatch):
         return Answer({"jobs": [{"status": x} for x in jobs[int(url.split("/")[-2])]]})
 
     monkeypatch.setattr(github.requests, "get", get)
-    assert github.machines() == (2, "u2")
+    assert github.machines() == (2, "u2", "")
     jobs[2] = ["queued"]
-    assert github.machines() == (0, None)
+    assert github.machines() == (0, None, "")
+
+
+def test_what_github_really_plays_is_shown(monkeypatch):
+    from bot import github
+
+    old = {
+        "title": "Hash",
+        "games": 9,
+        "most": 20,
+        "score": [1, 1, 1, 0.0, 9.0],
+        "note": {},
+        "games_a_second": 1,
+    }
+    monkeypatch.setattr(github, "read", lambda name: {"now": old, "done": {}, "left": 3, "next": "Hash"})
+    monkeypatch.setattr(github, "saved_games", lambda: 5)
+    monkeypatch.setattr("bot.night_report.games_left", lambda *_: 4)
+    assert github.describe(18)["now"]["games"] == github.describe(18, "Hash")["now"]["games"] == 9
+    new = github.describe(18, "Leela network 1: 512 wide")["now"]
+    assert new["title"].startswith("Leela") and new["starting"] and new["games"] == 0
+    name = "Play: Leela network 1: 512 wide, game result 10% [17]"
+    assert github.PLAYING.match(name)[1] == "Leela network 1: 512 wide, game result 10%"
 
 
 def test_the_charger_is_missed_by_day_too(world):

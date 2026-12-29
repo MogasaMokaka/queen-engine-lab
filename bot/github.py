@@ -10,6 +10,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import subprocess
 import threading
 import time
@@ -177,9 +178,12 @@ def laptop_goes_on(store: Store, why: str | None) -> None:
         )
 
 
-def machines() -> tuple[int, str | None] | None:
-    """How many machines the test queue uses now, and the page of that run. None if GitHub did not
-    answer. Other checks do not count: they could hide that the queue stands still."""
+PLAYING = re.compile(r"^Play: (.+) \[\d+\]$")  # the name of a job in queue.yml
+
+
+def machines() -> tuple[int, str | None, str] | None:
+    """How many machines the test queue uses now, the page of that run and what they play. None if
+    GitHub did not answer. Other checks do not count: they could hide that the queue stands still."""
     headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
     base = f"https://api.github.com/repos/{REPO}/actions"
     try:
@@ -194,9 +198,11 @@ def machines() -> tuple[int, str | None] | None:
                 f"{base}/runs/{run['id']}/jobs", params={"per_page": 50}, headers=headers, timeout=15
             )
             r.raise_for_status()
-            if count := sum(x["status"] == "in_progress" for x in r.json()["jobs"]):
-                return count, run["html_url"]
-        return 0, None
+            busy = [x for x in r.json()["jobs"] if x["status"] == "in_progress"]
+            if busy:
+                named = [m[1] for x in busy if (m := PLAYING.match(x.get("name") or ""))]
+                return len(busy), run["html_url"], named[0] if named else ""
+        return 0, None, ""
     except (requests.RequestException, KeyError, ValueError):
         return None
 
@@ -211,7 +217,7 @@ def saved_games() -> int:
     return total
 
 
-def describe(count: int) -> dict:
+def describe(count: int, playing: str = "") -> dict:
     """For the pinned report."""
     from bot.night_report import games_left
 
@@ -219,7 +225,11 @@ def describe(count: int) -> dict:
     now, done = state.get("now"), len(state.get("done", {}))
     left_all = state["seconds"] / done * state["left"] if done >= 3 else None
     shown = None
-    if now:
+    if playing and playing != (now or {}).get("title"):
+        # Another test than the last one with a result: its first games are not back yet.
+        shown = {"title": playing, "where": "GitHub", "games": 0, "most": None, "score": None}
+        shown |= {"left": None, "starting": True}
+    elif now:
         left = games_left(now["games"], now["most"], now["note"])
         speed = now["games_a_second"]
         shown = {k: now[k] for k in ("title", "games", "most", "score")}
@@ -391,7 +401,7 @@ class GitHub:
 
     def __init__(self) -> None:
         self.next_pull = self.next_question = self.next_share = 0.0
-        self.count, self.page = 0, None
+        self.count, self.page, self.playing = 0, None, ""
         self.woken = 0.0
         self.idle_since: float | None = None  # when no machine worked any more
 
@@ -433,13 +443,13 @@ class GitHub:
             if not answer:
                 self.idle_since = None  # no internet here says nothing about GitHub
             else:
-                self.count, self.page = answer
+                self.count, self.page, self.playing = answer
                 self.watch(store, now)
                 t = datetime.now(TZ)
                 if not self.count and final_coming(t) and now - self.woken > 900:
                     self.woken = now
                     wake_up()
-            store.set("cloud", describe(self.count))
+            store.set("cloud", describe(self.count, self.playing))
 
     def run(self) -> None:
         store = Store()

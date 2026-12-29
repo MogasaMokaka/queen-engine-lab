@@ -72,6 +72,8 @@ jobs:
         run: bash scripts/cloud-tables.sh
 
   play:
+    # The laptop reads from this name what is really being played.
+    name: "Play: ${{ fromJson(needs.plan.outputs.plan || '{}').title }} [${{ matrix.part }}]"
     needs: [plan, tables]
     if: ${{ !cancelled() && needs.plan.outputs.go == 'true' && needs.tables.result != 'failure' }}
     runs-on: ubuntu-24.04
