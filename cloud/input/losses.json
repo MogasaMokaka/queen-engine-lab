@@ -243,5 +243,36 @@
 },
 "version": "3",
 "network": "network-6.nn"
+},
+{
+"key": "2811253f3d",
+"us": "black",
+"moves": "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 b8c6 c1g5 e7e6 d1d2 a7a6 e1c1 c6d4 d2d4 f8e7 f2f4 h7h6 g5h4 e8g8 g2g4 b7b5 g4g5 f6e8 h1g1 g7g6 c1b1 a8b8 f1d3 e6e5 d4f2 e5f4 f2f4 c8e6 c3d5 e6d5 e4d5 e8c7 d1f1 h6h5 f4e4 b5b4 f1f6 d8e8 f6f4 b8d8 h4f2 d8d7 f4h4 e7d8 e4b4 e8e5 b4a4 e5e8 h4h5 g6h5 a4h4 e8e5 f2d4 e5d4 h4d4 d7e7 c2c4 c7e8 d4f4 e7e5 c4c5 g8g7 c5d6 e5d5 f4e4 d5d3 e4d3 d8b6 g1f1 b6d8 d3f5 h5h4 f5e5 g7g6 d6d7 e8g7 f1f6 d8f6 e5f6 g6h7 g5g6 h7h6 g6f7 h6h7 d7d8q f8d8 f6d8 g7e6 d8e7 h7g6 e7e6 g6g7 e6e8 g7g6 f7f8q g6g5 e8e5 g5g6 e5f5",
+"said": {
+"1": -0.31,
+"3": -0.15,
+"8": -0.24,
+"10": 0.0,
+"11": -0.6,
+"12": 0.0,
+"13": -0.56,
+"17": -1.79,
+"22": -2.38,
+"24": -3.85,
+"26": 0.0,
+"29": 0.0,
+"31": 0.0,
+"34": -13.14,
+"36": -15.25,
+"37": -16.3,
+"38": -17.65,
+"39": -17.88,
+"40": -16.7,
+"41": 0.0,
+"42": -29.76,
+"47": 0.0
+},
+"version": "3",
+"network": "network-6.nn"
 }
 ]
