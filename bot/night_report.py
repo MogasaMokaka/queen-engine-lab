@@ -14,7 +14,7 @@ from pathlib import Path
 from bot import progress
 from bot.power import battery
 from bot.rules import tests_may_run
-from bot.settings import LOGS, STATE, TZ
+from bot.settings import LOGS, MIN_BATTERY, STATE, TZ
 from bot.store import Store
 from lab.stats import Elo, elo_from_pairs
 
@@ -22,6 +22,7 @@ log = logging.getLogger("report")
 EVERY = 5 * 60  # at 20:00, 20:05, 20:10 and so on
 AGAIN = 60  # after an update that failed
 STABLE = 10 * 60  # a program that has run this long is fine again
+CHARGER_OFF = 5 * 60  # seconds without the charger by day, then a message
 LOOK = 30  # seconds between looks for trouble
 STUCK = 20 * 60
 PLANNED = 15  # seconds between a restart on purpose and its line in the log
@@ -191,6 +192,28 @@ def solved(store: Store, key: str, created: float, now: float, plugged_in: bool,
     return name in store.get("jobs_done", {})
 
 
+def watch_charger(store: Store, power: tuple[bool, int], now: float) -> None:
+    """By day: a message once the charger has been off for a while, and again when it gets low."""
+    unplugged, percent = power
+    seen = store.get("charger_off")
+    if not unplugged:
+        if seen:
+            store.set("charger_off", None)
+            if seen["told"]:
+                store.alert(f"charger-back:{seen['since']:.0f}", f"🔌 The charger works again, {percent}%.")
+        return
+    seen = seen or {"since": now, "told": 0}
+    stage = 2 if percent <= MIN_BATTERY + 12 else 1 if now - seen["since"] >= CHARGER_OFF else 0
+    if stage > seen["told"]:
+        store.alert(
+            f"charger:{seen['since']:.0f}:{stage}",
+            f"🔌 The charger is NOT connected, battery {percent}%.\n"
+            f"At {MIN_BATTERY}% the bot starts no more games. Please check the plug and the socket.",
+        )
+        seen["told"] = stage
+    store.set("charger_off", seen)
+
+
 def problems(
     store: Store, since: float, now: float | None = None, plugged_in: bool = True, moved: float = 0
 ) -> list[str]:
@@ -328,7 +351,9 @@ class NightReport:
         if not until:
             if now >= self.next_look:  # by day too: tests run while the bot is paused
                 self.next_look = now + LOOK
-                self.watch_progress(now, not tests_may_run(battery(STATE / "test-battery")))
+                power = battery(STATE / "test-battery")
+                watch_charger(self.store, power, now)
+                self.watch_progress(now, not tests_may_run(power))
             return
         if now >= until:
             if now >= self.next_show:

@@ -364,3 +364,21 @@ def test_a_run_with_jobs_that_still_wait_is_no_standstill(monkeypatch):
     assert github.machines() == (2, "u2")
     jobs[2] = ["queued"]
     assert github.machines() == (0, None)
+
+
+def test_the_charger_is_missed_by_day_too(world):
+    store = world[0]
+    nr.watch_charger(store, (True, 95), 1000)
+    nr.watch_charger(store, (True, 94), 1100)
+    assert alerts(store) == []  # it may only have been moved
+    nr.watch_charger(store, (True, 90), 1400)
+    nr.watch_charger(store, (True, 80), 3000)
+    assert alerts(store) == ["charger"]
+    nr.watch_charger(store, (True, 52), 9000)
+    nr.watch_charger(store, (True, 45), 9500)
+    assert alerts(store) == ["charger"] * 2
+    nr.watch_charger(store, (False, 46), 9600)
+    assert alerts(store) == ["charger"] * 2 + ["charger-back"]
+    nr.watch_charger(store, (True, 90), 20_000)
+    nr.watch_charger(store, (False, 91), 20_060)
+    assert len(alerts(store)) == 3 and not store.get("charger_off")
