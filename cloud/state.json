@@ -4,113 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 45,
+ "left": 44,
  "next": "Search: memory of three half moves",
- "seconds": 142028.7638311386,
- "updated": 1798634070.8192947,
- "setups": {
-  "S_history_danger": {
-   "new": [
-    "P HISTORY_DANGER=1"
-   ],
-   "live": null,
-   "title": "Search: learn moves to and from attacked squares apart",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 12000,
-   "tc": "2+0.02",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-21-1024-25.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1",
-    "P HINDSIGHT=1",
-    "P TRADE_EXTENSION=1",
-    "P HISTORY_DANGER=1"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-21-1024-25.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1",
-    "P HINDSIGHT=1",
-    "P TRADE_EXTENSION=1"
-   ]
-  }
- },
- "now": {
-  "name": "S_history_danger",
-  "title": "Search: learn moves to and from attacked squares apart",
-  "games": 4320,
-  "most": 12000,
-  "score": [
-   956,
-   2457,
-   907,
-   3.9,
-   6.7
-  ],
-  "note": {
-   "evidence": -2.13,
-   "bound": 2.94
-  },
-  "games_a_second": 3.735613611520693
- },
+ "seconds": 142305.98608732224,
+ "updated": 1798634389.6616352,
+ "setups": {},
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -507,6 +406,9 @@
   },
   "S_triple": {
    "time": 1798632918.5599897
+  },
+  "S_history_danger": {
+   "time": 1798634389.6615345
   }
  },
  "problems": [
