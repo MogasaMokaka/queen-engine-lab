@@ -27,6 +27,8 @@ import chess.pgn
 from lab.hard import points
 from lab.match import ROOT, tool
 
+PAWN_EXAM = ROOT / "lab" / "exam_pawns.jsonl"
+PAWNS = {"all": "all", "weak": "making a weak pawn", "break": "a break", "other": "other"}
 EXAMS = (ROOT / "lab" / "exam.jsonl", ROOT / "lab" / "exam_early.jsonl")
 NAMES = {"middle": "middlegame", "end": "endgame", "early": "moves 5-12"}
 FROM = ("Z_long_2026-12-29-evening", "Z_long_2026-12-29-late")
@@ -106,8 +108,20 @@ def mistake(said: list[int], true: list[int], scale: float = 1.0) -> float:
     return sum(abs(points(a * scale) - points(b)) for a, b in zip(said, true, strict=True)) / len(true)
 
 
+def pawn_moves(rows: list[dict], best: list[int], other: list[int]) -> str:
+    """The owner's idea: how often the network prefers the right move to a clearly worse pawn move.
+    Both scores are the opponent's, so the lower one is better for us."""
+    shown = []
+    for k, name in PAWNS.items():
+        right = [a < b for a, b, r in zip(best, other, rows, strict=True) if k in ("all", r["kind"])]
+        if right:
+            shown.append(f"{name} {100 * sum(right) / len(right):.1f}% of {len(right)}")
+    return "pawn moves judged rightly: " + ", ".join(shown)
+
+
 def mark(engine: str, nets: list[str]) -> None:
     rows = [json.loads(x) for file in EXAMS if file.exists() for x in file.read_text().splitlines()]
+    pawns = [json.loads(x) for x in PAWN_EXAM.read_text().splitlines()] if PAWN_EXAM.exists() else []
     print("error in expected points; in brackets: with the scores stretched to fit best")
     for net in nets:
         said, shown = answers(engine, net, [r["fen"] for r in rows]), []
@@ -118,6 +132,9 @@ def mark(engine: str, nets: list[str]) -> None:
                 best = min(SCALES, key=lambda s, a=a, b=b: mistake(a, b, s))
                 shown.append(f"{name} {mistake(a, b):.4f} ({mistake(a, b, best):.4f} x{best:.2f})")
         print(f"{Path(net).name:24}", " | ".join(shown))
+        if pawns:
+            both = answers(engine, net, [r[k] for k in ("best", "chance") for r in pawns])
+            print(" " * 24, pawn_moves(pawns, both[: len(pawns)], both[len(pawns) :]))
 
 
 def main() -> None:

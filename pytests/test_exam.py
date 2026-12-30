@@ -26,3 +26,11 @@ def test_marks():
     assert exam.mistake(true, true) == 0
     assert exam.mistake([x // 2 for x in true], true) > 0.03
     assert exam.mistake([x // 2 for x in true], true, 2.0) == 0
+
+
+def test_right_pawn_moves_are_counted_from_the_opponents_side():
+    from lab import exam
+
+    rows = [{"kind": "weak"}, {"kind": "break"}]
+    told = exam.pawn_moves(rows, [-50, 20], [10, 5])
+    assert "all 50.0% of 2" in told and "weak pawn 100.0% of 1" in told and "break 0.0% of 1" in told
