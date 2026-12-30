@@ -6,26 +6,26 @@
  "failures": 0,
  "left": 32,
  "next": "Drawn endgames against a weaker opponent: as now",
- "seconds": 118190.27331614494,
- "updated": 1798609087.827083,
+ "seconds": 119416.24899291992,
+ "updated": 1798610351.799409,
  "setups": {},
  "now": {
   "name": "K_clock_3_0_share18",
   "title": "3+0: use clock better (share 18, early 6) with real 0.17/0.50 s delays",
-  "games": 144,
+  "games": 288,
   "most": 360,
   "score": [
-   5,
-   129,
    10,
-   -12.1,
-   18.3
+   254,
+   24,
+   -16.9,
+   13.6
   ],
   "note": {
    "evidence": 0.0,
    "bound": 2.94
   },
-  "games_a_second": 0.12939959032731813
+  "games_a_second": 0.1174576210434795
  },
  "check": {
   "agrees": true,
