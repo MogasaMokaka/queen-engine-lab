@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 26,
- "next": "Endgame: exact king and pawn table",
- "seconds": 120837.95102071762,
- "updated": 1798612018.2848115,
+ "left": 25,
+ "next": "Endgame: no repeating when ahead",
+ "seconds": 121003.2864010334,
+ "updated": 1798612214.8705943,
  "setups": {},
  "now": null,
  "check": {
@@ -373,6 +373,9 @@
   },
   "S_trade_extension": {
    "time": 1798612018.2847316
+  },
+  "S_kpk": {
+   "time": 1798612214.870487
   }
  },
  "problems": [
