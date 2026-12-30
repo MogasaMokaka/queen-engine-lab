@@ -459,6 +459,8 @@ def owner_ideas() -> list[Job]:
     return [
         switch("TRAP", "Traps when clearly worse", "--max", "6000", *bad),
         sprt("S_draw_dislike", title, ["P DRAW_DISLIKE=15"], "--max", "6000"),
+        # 30 December, from the game against S1hn: never give a pawn away because "it is a draw anyway".
+        sprt("S_draw_keep", "Endgame: keep the material when it is a draw", ["P DRAW_KEEP=20"], *ENDINGS),
         switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
         switch("RUNNER", "Endgame: pawns nobody can catch", *ENDINGS),
         switch("TRADE_EXTENSION", "Endgame: check trades into pawn endings", *ENDINGS),

@@ -64,6 +64,9 @@ params! {
     TRAP_HARDER = 60 in 10..200;
     // Level, with many pieces left: a repetition counts as this much worse than a draw for us.
     DRAW_DISLIKE = 0 in 0..50;
+    // A draw either way: rather the move after which we stand at least this much better on the board.
+    // 0 is off.
+    DRAW_KEEP = 0 in 0..200;
     // Look one move deeper after every safe check.
     CHECK_EXTENSION = 1 in 0..1;
     // Fifty-move count kept apart in the hash table.
