@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 2 # the queue uses 18 of the 20 free machines
       matrix:
-        part: [marks]
+        part: [wishes-0, wishes-1]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -44,6 +44,8 @@ jobs:
             for net in $nets; do
               python -m lab.ideas_exam solve "$net" lab/exam_promotions.jsonl
             done | tee -a study-marks.txt
+          elif [ "${PART%-*}" = wishes ]; then # the owner: protect pieces, attack with a plan
+            python -m lab.wishes run "${PART#wishes-}" 2 "study-$PART.jsonl"
           elif [ "${PART%-*}" = live ] || [ "${PART%-*}" = match ]; then
             python -m lab.progress run "$PART" "study-$PART.jsonl"
           else

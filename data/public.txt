@@ -42,6 +42,7 @@ bot/telegram.py
 bot/telegram_main.py
 bot/upgrade.py
 cloud/final.json
+cloud/input/version_6.pgn
 cloud/laptop.json
 cloud/rating.json
 cloud/state.json
@@ -151,7 +152,9 @@ lab/wide_book.py
 lab/wide_book.txt
 lab/wide_book_starts.epd
 lab/wide_test.py
+lab/wishes.py
 lab/worker.py
+look.json
 pyproject.toml
 pytests/__init__.py
 pytests/conftest.py
@@ -199,6 +202,7 @@ pytests/test_trap_starts.py
 pytests/test_tuning.py
 pytests/test_wide_book.py
 pytests/test_wide_test.py
+pytests/test_wishes.py
 requirements.txt
 scripts/cloud-tables.sh
 scripts/cloud-tools.sh
