@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 16,
- "next": "Search tuning (Network 21, r2), round 5",
- "seconds": 166267.4203646183,
- "updated": 1798659512.1449392,
+ "left": 15,
+ "next": "Search: numbers tuned with Network 21 (r2)",
+ "seconds": 167097.3117530346,
+ "updated": 1798660382.1267586,
  "setups": {},
  "now": null,
  "check": {
@@ -493,6 +493,9 @@
   },
   "tuning_34": {
    "time": 1798659512.1448832
+  },
+  "tuning_35": {
+   "time": 1798660382.1266935
   }
  },
  "problems": [
