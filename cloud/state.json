@@ -6,26 +6,26 @@
  "failures": 0,
  "left": 48,
  "next": "Smarter clock in 3+0",
- "seconds": 138243.01123476028,
- "updated": 1798629965.514503,
+ "seconds": 139072.11677217484,
+ "updated": 1798630840.0512574,
  "setups": {},
  "now": {
   "name": "K_clock_3_0_res200",
   "title": "3+0: slightly larger end reserve (200, least 90) with real 0.17/0.50 s delays",
-  "games": 144,
+  "games": 288,
   "most": 360,
   "score": [
-   9,
-   127,
-   8,
-   2.4,
-   18.5
+   17,
+   252,
+   19,
+   -2.4,
+   13.4
   ],
   "note": {
    "evidence": 0.0,
    "bound": 2.94
   },
-  "games_a_second": 0.18719418435090454
+  "games_a_second": 0.1736815478291107
  },
  "check": {
   "agrees": true,
