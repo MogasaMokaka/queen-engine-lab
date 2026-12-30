@@ -1234,5 +1234,15 @@
    "network_id": "d901d2a764315c0a"
   },
   "run": "52768111540"
+ },
+ "hard_9": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "network-8.nn",
+   "network_id": "cdb943199b48b191"
+  },
+  "run": "52768954547"
  }
 }
