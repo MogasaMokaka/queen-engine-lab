@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 31,
- "next": "Drawn endgames against a weaker opponent: as now",
- "seconds": 119911.5901260376,
- "updated": 1798610885.1096125,
+ "left": 30,
+ "next": "Drawn endgames against a weaker opponent: keeping the material",
+ "seconds": 120045.87975144386,
+ "updated": 1798611064.2984056,
  "setups": {},
  "now": null,
  "check": {
@@ -358,6 +358,9 @@
   },
   "K_clock_3_0_share18": {
    "time": 1798610885.1095295
+  },
+  "D_weaker_plain": {
+   "time": 1798611064.2983425
   }
  },
  "problems": [
