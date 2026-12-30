@@ -5,28 +5,11 @@
  },
  "failures": 0,
  "left": 22,
- "next": "Smarter clock in 3+0",
- "seconds": 136378.43142938614,
- "updated": 1798628024.7448313,
+ "next": "3+0: slightly larger end reserve (200, least 90) with real 0.17/0.50 s delays",
+ "seconds": 137473.7548544407,
+ "updated": 1798629153.9968402,
  "setups": {},
- "now": {
-  "name": "B_big_book",
-  "title": "Larger opening book against the current one",
-  "games": 2160,
-  "most": 2400,
-  "score": [
-   131,
-   1888,
-   141,
-   -1.6,
-   4.8
-  ],
-  "note": {
-   "evidence": -3.13,
-   "bound": 2.94
-  },
-  "games_a_second": 0.5350594999129569
- },
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -411,6 +394,9 @@
   },
   "H_hash_choice": {
    "time": 1798623854.6935172
+  },
+  "B_big_book": {
+   "time": 1798629153.9967606
   }
  },
  "problems": [
@@ -596,6 +582,16 @@
    ],
    "live": [
     "Hash=512"
+   ]
+  },
+  "B_big_book": {
+   "new": [
+    "OwnBook=true",
+    "Own Book File=/home/runner/work/queen-engine-lab/queen-engine-lab/lab/big_book.txt"
+   ],
+   "live": [
+    "OwnBook=true",
+    "Own Book File=/home/runner/work/queen-engine-lab/queen-engine-lab/lab/big_book.txt"
    ]
   }
  },

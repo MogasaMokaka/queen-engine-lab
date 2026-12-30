@@ -59,7 +59,7 @@
   "P NET_MATERIAL": 1,
   "P HINDSIGHT": 1,
   "OwnBook": "true",
-  "Own Book File": "/home/runner/work/queen-engine-lab/queen-engine-lab/lab/wide_book.txt",
+  "Own Book File": "/home/runner/work/queen-engine-lab/queen-engine-lab/lab/big_book.txt",
   "P TRADE_EXTENSION": 1,
   "Hash": 512
  },
@@ -297,6 +297,15 @@
    "elo": -0.0,
    "margin": 11.7,
    "games": 540
+  },
+  {
+   "name": "B_big_book",
+   "title": "Larger opening book against the current one",
+   "time": 1798629153.9917195,
+   "part": "openings",
+   "elo": 0.9,
+   "margin": 4.5,
+   "games": 2400
   }
  ],
  "history": [
@@ -533,6 +542,15 @@
    "elo": -0.0,
    "margin": 11.7,
    "games": 540
+  },
+  {
+   "name": "B_big_book",
+   "title": "Larger opening book against the current one",
+   "time": 1798629153.9917195,
+   "part": "openings",
+   "elo": 0.9,
+   "margin": 4.5,
+   "games": 2400
   }
  ],
  "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-5f7bc0a1580d.exe",
