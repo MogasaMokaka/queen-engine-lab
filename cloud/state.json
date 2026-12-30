@@ -5,11 +5,28 @@
  },
  "failures": 0,
  "left": 22,
- "next": "Larger opening book against the current one",
- "seconds": 132292.61102080345,
- "updated": 1798623854.6935656,
+ "next": "Smarter clock in 3+0",
+ "seconds": 134358.67273902893,
+ "updated": 1798625962.6404593,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "B_big_book",
+  "title": "Larger opening book against the current one",
+  "games": 1080,
+  "most": 2400,
+  "score": [
+   69,
+   936,
+   75,
+   -1.9,
+   7.0
+  ],
+  "note": {
+   "evidence": -3.13,
+   "bound": 2.94
+  },
+  "games_a_second": 0.5231513157127945
+ },
  "check": {
   "agrees": true,
   "laptop": {
