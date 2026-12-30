@@ -423,5 +423,17 @@
 ],
 "checks": false,
 "why": null
+},
+{
+"key": "b2da0afc6f",
+"us": "white",
+"moves": "g1f3 d7d5 d2d4 g8f6 c2c4 c7c6 c4d5 c6d5 b1c3 b8c6 c1f4 a7a6 e2e3 c8g4 a1c1 e7e6 f1e2 f8d6 f4d6 d8d6 h2h3 g4f3 e2f3 e8g8 e1g1 f8c8 d1d2 g7g6 c3a4 d6d8 a4c5 b7b6 c5a4 h7h5 c1c2 h5h4 f1c1 c6e7 a4c3 g8g7 f3e2 b6b5 e2d3 e7f5 d2d1 f5d6 c3b1 c8c2 c1c2 d8a5 a2a3 a5a4 d1e2 d6c4 c2c3 a4a5 b2b3 a8e8 b3c4 d5c4 d3c4 b5c4 e2c4 e8b8 c3c1 b8b2 c4c5 a5a4 b1c3 a4b3 c5b4 b3b4 a3b4 b2b4 c1a1 b4b3 c3a4 a6a5 g1f1 f6d5 f1e2 b3b5 e2d2 g7f8 a4c5 b5b2 d2e1 b2b5 e1d2 b5b2 d2e1 b2b5 c5d3 d5b6 a1c1 a5a4 e1d2 b5a5 d2c2 a5g5 d3e1 g5a5 e1f3 g6g5 c2b2 a5b5 b2a2 b5b3 c1b1 b3b1 a2b1 f7f6 b1b2 f8f7 b2a3 f7g6 e3e4 f6f5 f3e5 g6f6 f2f3 g5g4 h3g4 f5e4 f3e4 f6g5 a3b4 g5f4 b4a3 f4g5 a3a2 g5f4 a2a3 f4g5",
+"at": [
+124,
+126,
+128
+],
+"checks": false,
+"why": null
 }
 ]
