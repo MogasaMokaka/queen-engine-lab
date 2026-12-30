@@ -1190,5 +1190,15 @@
    "network_id": "e3e8d2c87bc16e52"
   },
   "run": "52753167075"
+ },
+ "nn_data_8": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
+  },
+  "run": "52755948125"
  }
 }
