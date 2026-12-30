@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 45,
  "next": "Search: memory of three half moves",
- "seconds": 141493.57204937935,
- "updated": 1798633454.4454906,
+ "seconds": 141739.6526606083,
+ "updated": 1798633743.2083192,
  "setups": {
   "S_history_danger": {
    "new": [
@@ -96,20 +96,20 @@
  "now": {
   "name": "S_history_danger",
   "title": "Search: learn moves to and from attacked squares apart",
-  "games": 2160,
+  "games": 3240,
   "most": 12000,
   "score": [
-   486,
-   1217,
-   457,
-   4.7,
-   9.4
+   742,
+   1832,
+   666,
+   8.2,
+   7.7
   ],
   "note": {
-   "evidence": -0.7,
+   "evidence": 1.69,
    "bound": 2.94
   },
-  "games_a_second": 4.5721892153948405
+  "games_a_second": 4.388849447883726
  },
  "check": {
   "agrees": true,
