@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 42,
- "next": "Our own network, round 8: learning from lost games",
- "seconds": 142723.80208015442,
- "updated": 1798634873.3266828,
+ "left": 41,
+ "next": "Our own network, round 8: playing training games",
+ "seconds": 143709.03307318687,
+ "updated": 1798635890.8991446,
  "setups": {},
  "now": null,
  "check": {
@@ -415,6 +415,9 @@
   },
   "S_hash_fifty": {
    "time": 1798634873.3265886
+  },
+  "hard_8": {
+   "time": 1798635890.8991048
   }
  },
  "problems": [
