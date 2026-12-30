@@ -4,12 +4,29 @@
   "games": 10
  },
  "failures": 0,
- "left": 22,
- "next": "3+0: slightly larger end reserve (200, least 90) with real 0.17/0.50 s delays",
- "seconds": 137473.7548544407,
- "updated": 1798629153.9968402,
+ "left": 48,
+ "next": "Smarter clock in 3+0",
+ "seconds": 138243.01123476028,
+ "updated": 1798629965.514503,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "K_clock_3_0_res200",
+  "title": "3+0: slightly larger end reserve (200, least 90) with real 0.17/0.50 s delays",
+  "games": 144,
+  "most": 360,
+  "score": [
+   9,
+   127,
+   8,
+   2.4,
+   18.5
+  ],
+  "note": {
+   "evidence": 0.0,
+   "bound": 2.94
+  },
+  "games_a_second": 0.18719418435090454
+ },
  "check": {
   "agrees": true,
   "laptop": {
