@@ -471,6 +471,14 @@ def owner_ideas() -> list[Job]:
         switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
         switch("RUNNER", "Endgame: pawns nobody can catch", *ENDINGS),
         switch("TRADE_EXTENSION", "Endgame: check trades into pawn endings", *ENDINGS),
+        sprt(
+            "S_trade_extension_long",
+            "Endgame: check trades into pawn endings (confirmation, more games)",
+            ["P TRADE_EXTENSION=1"],
+            "--max",
+            "6000",
+            *ENDINGS,
+        ),
         switch("KPK", "Endgame: exact king and pawn table", *ENDINGS),
         switch("NO_GOING_BACK", "Endgame: no repeating when ahead", *ENDINGS),
         *bigger_hash(),  # 512 MB was no better, 0.0 +- 11.7
