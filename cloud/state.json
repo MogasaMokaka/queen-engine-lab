@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 28,
- "next": "Endgame: pawns nobody can catch",
- "seconds": 120499.61525726318,
- "updated": 1798611602.7533953,
+ "left": 27,
+ "next": "Endgame: check trades into pawn endings",
+ "seconds": 120664.96051049232,
+ "updated": 1798611805.881571,
  "setups": {},
  "now": null,
  "check": {
@@ -367,6 +367,9 @@
   },
   "S_king_pawns": {
    "time": 1798611602.7533152
+  },
+  "S_runner": {
+   "time": 1798611805.881479
   }
  },
  "problems": [
