@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 13,
  "next": "Search: pass only where a cutoff is expected (retest)",
- "seconds": 168531.07261037827,
- "updated": 1798662057.8305178,
+ "seconds": 168809.17963838577,
+ "updated": 1798662379.956911,
  "setups": {
   "S_away_history_pawns": {
    "new": [
@@ -118,20 +118,20 @@
  "now": {
   "name": "S_away_history_pawns",
   "title": "Search: remember moves by pawn structure (retest)",
-  "games": 3240,
+  "games": 4320,
   "most": 6000,
   "score": [
-   688,
-   1904,
-   648,
-   4.3,
-   7.3
+   911,
+   2573,
+   836,
+   6.0,
+   6.2
   ],
   "note": {
-   "evidence": -1.47,
+   "evidence": 0.04,
    "bound": 2.94
   },
-  "games_a_second": 4.222110648720558
+  "games_a_second": 3.88343747316786
  },
  "check": {
   "agrees": true,
