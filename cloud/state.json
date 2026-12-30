@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 10,
  "next": "Search: stored move first in captures (retest)",
- "seconds": 171270.23021292686,
- "updated": 1798665185.7832673,
+ "seconds": 171512.07546019554,
+ "updated": 1798665472.4796476,
  "setups": {
   "S_away_clock_by_work": {
    "new": [
@@ -118,20 +118,20 @@
  "now": {
   "name": "S_away_clock_by_work",
   "title": "Clock: more time for hard decisions (retest)",
-  "games": 1080,
+  "games": 2160,
   "most": 6000,
   "score": [
-   203,
-   685,
-   192,
-   3.5,
-   11.6
+   440,
+   1325,
+   395,
+   7.2,
+   8.4
   ],
   "note": {
-   "evidence": -0.84,
+   "evidence": 0.81,
    "bound": 2.94
   },
-  "games_a_second": 4.566377384667822
+  "games_a_second": 4.465702724911425
  },
  "check": {
   "agrees": true,
