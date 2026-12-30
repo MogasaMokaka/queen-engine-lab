@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 11,
  "next": "Clock: more time for hard decisions (retest)",
- "seconds": 170497.14080524445,
- "updated": 1798664290.5767224,
+ "seconds": 170754.34339809418,
+ "updated": 1798664589.570568,
  "setups": {
   "S_away_lmr_cut": {
    "new": [
@@ -118,20 +118,20 @@
  "now": {
   "name": "S_away_lmr_cut",
   "title": "Search: less depth where a refutation is expected (retest)",
-  "games": 2160,
+  "games": 3240,
   "most": 6000,
   "score": [
-   443,
-   1305,
-   412,
-   5.0,
-   8.9
+   662,
+   1946,
+   632,
+   3.2,
+   7.3
   ],
   "note": {
-   "evidence": -0.59,
+   "evidence": -2.44,
    "bound": 2.94
   },
-  "games_a_second": 4.328269115017414
+  "games_a_second": 4.199059076706745
  },
  "check": {
   "agrees": true,
