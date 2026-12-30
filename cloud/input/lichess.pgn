@@ -242,3 +242,10 @@
 [Result "1/2-1/2"]
 
 1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 e5 6. Ndb5 d6 7. Bg5 a6 8. Na3 b5 9. Bxf6 gxf6 10. Nd5 f5 11. c3 Bg7 12. exf5 Bxf5 13. Nc2 O-O 14. a4 Ne7 15. Bd3 e4 16. Be2 Be6 17. Nxe7+ Qxe7 18. axb5 axb5 19. Rxa8 Rxa8 20. O-O Bb3 21. Qc1 d5 22. Bxb5 Qb7 23. Be2 Bxc2 24. Qxc2 Ra2 25. Rb1 d4 26. cxd4 Bxd4 27. h3 Rxb2 28. Rxb2 Bxb2 29. Qd2 Qb6 30. Qf4 Bd4 31. Bc4 Qf6 32. Qg3+ Kf8 33. Qb8+ Kg7 34. Qg3+ Kf8 35. Qb8+ Kg7 36. Qg3+ Kf8 1/2-1/2
+
+[Event "Lichess"]
+[White "B"]
+[Black "A"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4 5. d4 Nd6 6. Bg5 Be7 7. Bxe7 Qxe7 8. Bxc6 dxc6 9. dxe5 Nf5 10. Nc3 Bd7 11. Ne4 O-O-O 12. c3 c5 13. Qc2 Rhe8 14. Rad1 Kb8 15. h3 h6 16. a3 b6 17. Rfe1 Bc8 18. Rxd8 Rxd8 19. Ng3 Nxg3 20. fxg3 Qe6 21. Kh2 g5 22. b4 Qf5 23. Qxf5 Bxf5 24. g4 Be6 25. bxc5 Rd3 26. cxb6 axb6 27. Rc1 c5 28. Kg3 Re3 29. Kf2 Re4 30. Nd2 Rxe5 31. Re1 Rxe1 32. Kxe1 Kc7 33. Ke2 Kc6 34. c4 Kd6 35. Ke3 Ke5 36. Nf3+ Kd6 37. Nd2 Ke5 38. Nf3+ Kf6 39. Nd2 Kg6 40. Ke4 Kf6 41. Ke3 Bd7 42. Ne4+ Ke5 43. Nf2 Bc6 44. g3 Bg2 45. Nd3+ Kd6 46. h4 f6 47. Nf2 Bc6 48. hxg5 fxg5 49. Ne4+ Ke7 50. Nc3 Kd6 51. Ne4+ Ke7 52. Nc3 Ke6 53. Kd3 Kd6 54. Ne4+ Ke7 55. Nc3 Kd8 56. a4 Kc8 57. Nd5 Kb7 58. Ke4 Bxa4 59. Ke5 Ka6 60. Kf6 Bb3 61. Ne3 Kb7 62. Kg6 Kc7 63. Kf6 Kd7 64. Ke5 Ba2 65. Kf6 Bb1 66. Nd5 Kc6 67. Ne3 Be4 68. Nf5 Bd3 69. Ne3 b5 70. cxb5+ Kxb5 71. Kg7 c4 72. Nxc4 Kxc4 73. Kxh6 Kd4 74. Kxg5 Ke3 75. Kh4 Kf3 76. g5 Bg6 77. g4 Kg2 1/2-1/2
