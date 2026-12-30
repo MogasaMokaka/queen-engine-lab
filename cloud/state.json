@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 30,
- "next": "Leela network 8: 1024 wide, game result 25%",
- "seconds": 101360.75576519966,
- "updated": 1798591273.1418908,
+ "left": 29,
+ "next": "Search: skip moves with a bad record later",
+ "seconds": 101578.14715576172,
+ "updated": 1798591523.9991348,
  "setups": {},
  "now": null,
  "check": {
@@ -310,6 +310,9 @@
   },
   "N_leela_7": {
    "time": 1798591273.141845
+  },
+  "N_leela_8": {
+   "time": 1798591523.9990363
   }
  },
  "problems": [
@@ -476,7 +479,13 @@
     "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-3-1024-10.nn"
    ],
    "live": null
+  },
+  "N_leela_8": {
+   "new": [
+    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-8-1024-25.nn"
+   ],
+   "live": null
   }
  },
- "left_leela": 1
+ "left_leela": 0
 }
