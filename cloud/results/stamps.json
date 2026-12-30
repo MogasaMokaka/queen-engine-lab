@@ -670,5 +670,22 @@
    "network_id": "294d7f430d967f0d"
   },
   "run": "52661058448"
+ },
+ "N_leela_16": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "2c7c3a5b9a093db2",
+   "bench": 860754,
+   "network": "leela-16-1024-0.nn",
+   "network_id": "5373c23783f7eea5"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "2c7c3a5b9a093db2",
+   "bench": 860754,
+   "network": "leela-8-1024-25.nn",
+   "network_id": "294d7f430d967f0d"
+  },
+  "run": "52661697258"
  }
 }

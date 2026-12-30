@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 32,
- "next": "Leela network 16: 1024 wide, game result 0%",
- "seconds": 106939.2311103344,
- "updated": 1798597102.5052311,
+ "left": 31,
+ "next": "3+0: nothing lost per move instead of 0.2 s",
+ "seconds": 107276.98771595955,
+ "updated": 1798597479.460665,
  "setups": {},
  "now": null,
  "check": {
@@ -319,6 +319,9 @@
   },
   "N_leela_15": {
    "time": 1798597102.505151
+  },
+  "N_leela_16": {
+   "time": 1798597479.4606066
   }
  },
  "problems": [
@@ -493,5 +496,5 @@
    "live": null
   }
  },
- "left_leela": 1
+ "left_leela": 0
 }
