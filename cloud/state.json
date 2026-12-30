@@ -5,11 +5,28 @@
  },
  "failures": 0,
  "left": 33,
- "next": "3+0: 0.45 s lost per move instead of 0.2 s",
- "seconds": 112976.52778315544,
- "updated": 1798603511.3072584,
+ "next": "3+0: network 1 (512 wide, faster) instead of the live one",
+ "seconds": 113657.45446014404,
+ "updated": 1798604222.8046103,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "D_lost_half",
+  "title": "3+0: 0.45 s lost per move instead of 0.2 s",
+  "games": 288,
+  "most": 360,
+  "score": [
+   7,
+   247,
+   34,
+   -32.7,
+   14.0
+  ],
+  "note": {
+   "evidence": 0.0,
+   "bound": 2.94
+  },
+  "games_a_second": 0.21147742648870904
+ },
  "check": {
   "agrees": true,
   "laptop": {
