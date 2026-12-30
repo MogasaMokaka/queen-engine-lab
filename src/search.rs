@@ -1398,6 +1398,50 @@ impl Ctx<'_> {
         found
     }
 
+    /// The owner's idea: when the search says "draw", many moves are equal to it, and some of them
+    /// give a pawn away for nothing. Rather one that leaves us more on the board and the opponent
+    /// more to do. Only the search decides whether it still draws.
+    fn keep(&mut self, b: &Board, depth: i32, best: Move, score: i32) -> Option<Preferred> {
+        if depth < 10 || score != 0 && score != -self.w.dislike {
+            return None;
+        }
+        let least = self.on_board(b, best)? + p::DRAW_KEEP.get();
+        let mut moves = Vec::new();
+        b.generate_moves(|m| {
+            moves.extend(m);
+            false
+        });
+        let mut better = Vec::new();
+        for mv in moves {
+            if mv == best || (!self.w.only.is_empty() && !self.w.only.contains(&mv)) {
+                continue;
+            }
+            let value = self.on_board(b, mv)?;
+            if value >= least {
+                better.push((value, mv));
+            }
+        }
+        better.sort_by_key(|x| std::cmp::Reverse(x.0));
+        for (_, mv) in better.into_iter().take(4) {
+            if -self.after(b, mv, depth - 1, -score, 1 - score)? >= score {
+                let mut line = vec![mv];
+                line.extend_from_slice(&self.w.pv[1]);
+                return Some(Preferred { mv, score, line });
+            }
+        }
+        None
+    }
+
+    /// What the position after `mv` looks like for us once the captures are over.
+    fn on_board(&mut self, b: &Board, mv: Move) -> Option<i32> {
+        let mut child = b.clone();
+        child.play_unchecked(mv);
+        self.w.keys.push(repetition_key(&child));
+        let s = -self.quiesce(&child, -INF, INF, 1);
+        self.w.keys.pop();
+        (!self.stopped).then_some(s)
+    }
+
     /// The score of the position after `mv`, for the opponent. None when the time is over.
     fn after(&mut self, b: &Board, mv: Move, depth: i32, alpha: i32, beta: i32) -> Option<i32> {
         let mut child = b.clone();
@@ -1717,6 +1761,14 @@ fn lead(
                 out.best = Some(t.mv);
                 out.score = t.score;
                 line = t.line;
+            }
+            if p::DRAW_KEEP.on()
+                && limits.style.level == 0
+                && sure.is_none()
+                && let Some(k) = c.keep(board, depth, choice, score)
+            {
+                out.best = Some(k.mv);
+                line = k.line;
             }
             let ms = sig.elapsed();
             if print {
