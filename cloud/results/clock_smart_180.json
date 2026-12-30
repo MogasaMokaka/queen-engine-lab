@@ -1,23 +1,23 @@
 {
  "4": {
-  "wins": 34,
-  "draws": 514,
-  "losses": 28,
-  "elo": 3.6,
-  "margin": 9.3,
-  "games": 576,
+  "wins": 37,
+  "draws": 651,
+  "losses": 32,
+  "elo": 2.4,
+  "margin": 7.8,
+  "games": 720,
   "title": "the reserve follows the pieces",
   "options": [
    "P CLOCK_BY_PIECES=1",
    "P CLOCK_SHARE=16",
    "P CLOCK_EARLY=30"
   ],
-  "evidence": -1.25,
+  "evidence": -2.72,
   "flags": 0,
   "old_flags": 0,
-  "long": 414,
-  "least_left": 10.6,
-  "time": 1798595214,
+  "long": 535,
+  "least_left": 2.2,
+  "time": 1798596827,
   "errors": 0
  },
  "5": {
@@ -39,7 +39,7 @@
   "old_flags": 0,
   "long": 310,
   "least_left": -0.3,
-  "time": 1798595220,
+  "time": 1798596831,
   "errors": 0
  },
  "played_by": {
