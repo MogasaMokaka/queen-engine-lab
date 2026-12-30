@@ -4,29 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 33,
- "next": "Leela network 15: 1024 wide, game result 10%",
- "seconds": 106704.44481110573,
- "updated": 1798596830.724246,
+ "left": 32,
+ "next": "Leela network 16: 1024 wide, game result 0%",
+ "seconds": 106939.2311103344,
+ "updated": 1798597102.5052311,
  "setups": {},
- "now": {
-  "name": "K_clock_smart_180",
-  "title": "Smarter clock in 3+0",
-  "games": 1152,
-  "most": 1600,
-  "score": [
-   30,
-   378,
-   24,
-   4.8,
-   10.2
-  ],
-  "note": {
-   "evidence": -0.51,
-   "bound": 2.94
-  },
-  "games_a_second": 0.09121259599305856
- },
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -333,6 +316,9 @@
   },
   "S_history_step_more": {
    "time": 1798593413.915296
+  },
+  "N_leela_15": {
+   "time": 1798597102.505151
   }
  },
  "problems": [
@@ -507,5 +493,5 @@
    "live": null
   }
  },
- "left_leela": 2
+ "left_leela": 1
 }
