@@ -1608,5 +1608,15 @@
    "network_id": "c88f0eb306c04f13"
   },
   "run": "52848530694"
+ },
+ "weekly_2027-01": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "leela-3-1024-10.nn",
+   "network_id": "c88f0eb306c04f13"
+  },
+  "run": "52853037160"
  }
 }
