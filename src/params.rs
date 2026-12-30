@@ -57,6 +57,11 @@ params! {
     // A pawn that becomes a knight with check: 1 = the capture search looks at it too,
     // 2 = the main search also looks at it early instead of last.
     KNIGHT_PROMOTION = 0 in 0..2;
+    // Clearly worse: among nearly equal moves, the one that is hardest to answer.
+    TRAP = 0 in 0..1;
+    // How much worse such a move may be, and how much harder to answer it has to be.
+    TRAP_GIVE = 8 in 0..40;
+    TRAP_HARDER = 60 in 10..200;
     // Look one move deeper after every safe check.
     CHECK_EXTENSION = 1 in 0..1;
     // Fifty-move count kept apart in the hash table.

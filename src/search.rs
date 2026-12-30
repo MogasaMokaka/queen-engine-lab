@@ -1344,7 +1344,81 @@ impl Ctx<'_> {
     }
 }
 
-/// Swaps the best remaining move into position `i` and returns it.
+/// We look for traps only when this much worse, but not when the game is as good as lost.
+const WORSE: std::ops::RangeInclusive<i32> = -600..=-120;
+/// How far the replies are compared; more is just "only one good answer".
+const HARDEST: i32 = 300;
+
+impl Ctx<'_> {
+    /// When clearly worse: another move, nearly as good as `best`, after which fewer replies are
+    /// good. Never a move that the search finds more than a little worse.
+    fn trap(&mut self, b: &Board, depth: i32, best: Move, score: i32) -> Option<Preferred> {
+        if depth < 8 || !WORSE.contains(&score) {
+            return None;
+        }
+        let floor = score - p::TRAP_GIVE.get();
+        let mut most = self.hardness(b, best, depth - 4)? + p::TRAP_HARDER.get();
+        let mut moves = Vec::new();
+        b.generate_moves(|m| {
+            moves.extend(m);
+            false
+        });
+        let mut found = None;
+        for mv in moves {
+            if mv == best || (!self.w.only.is_empty() && !self.w.only.contains(&mv)) {
+                continue;
+            }
+            let s = -self.after(b, mv, depth - 1, -floor, 1 - floor)?;
+            if s < floor {
+                continue;
+            }
+            let mut line = vec![mv];
+            line.extend_from_slice(&self.w.pv[1]);
+            let hard = self.hardness(b, mv, depth - 4)?;
+            if hard > most {
+                most = hard;
+                found = Some(Preferred { mv, score: s, line });
+            }
+        }
+        found
+    }
+
+    /// The score of the position after `mv`, for the opponent. None when the time is over.
+    fn after(&mut self, b: &Board, mv: Move, depth: i32, alpha: i32, beta: i32) -> Option<i32> {
+        let mut child = b.clone();
+        child.play_unchecked(mv);
+        let piece = b.piece_on(mv.from).unwrap() as usize;
+        self.w.path[1] = (b.side_to_move() as usize * 6 + piece) * 64 + mv.to as usize;
+        self.w.keys.push(repetition_key(&child));
+        let s = self.search(&child, depth, alpha, beta, 1);
+        self.w.keys.pop();
+        (!self.stopped).then_some(s)
+    }
+
+    /// How much worse the opponent's second best reply to `mv` is than the best one. Nothing if
+    /// the reply finds itself: the only legal move, or simply taking back.
+    fn hardness(&mut self, b: &Board, mv: Move, depth: i32) -> Option<i32> {
+        let first = self.after(b, mv, depth, -INF, INF)?;
+        let Some(&reply) = self.w.pv[1].first() else {
+            return Some(0);
+        };
+        let mut child = b.clone();
+        child.play_unchecked(mv);
+        let mut replies = 0;
+        child.generate_moves(|m| {
+            replies += m.len();
+            false
+        });
+        if replies < 2 || (reply.to == mv.to && is_capture(&child, reply)) {
+            return Some(0);
+        }
+        self.w.excluded[1] = Some(reply);
+        let second = self.after(b, mv, depth, first - HARDEST, first);
+        self.w.excluded[1] = None;
+        Some((first - second?).clamp(0, HARDEST))
+    }
+}
+
 /// Whether a legal move gives check, without playing it.
 fn checks(b: &Board, mv: Move) -> bool {
     let us = b.side_to_move();
@@ -1380,6 +1454,7 @@ fn checks(b: &Board, mv: Move) -> bool {
             && !(get_bishop_moves(king, occupied) & slanted).is_empty())
 }
 
+/// Swaps the best remaining move into position `i` and returns it.
 fn pick(list: &mut [Scored], i: usize) -> Move {
     // Two simple passes, because the processor does each on many moves at once.
     let best = list[i..].iter().fold(i32::MIN, |a, x| a.max(x.1));
@@ -1611,6 +1686,15 @@ fn lead(
                     }
                     None => preferred = None,
                 }
+            }
+            if p::TRAP.on()
+                && limits.style.level == 0
+                && sure.is_none()
+                && let Some(t) = c.trap(board, depth, choice, score)
+            {
+                out.best = Some(t.mv);
+                out.score = t.score;
+                line = t.line;
             }
             let ms = sig.elapsed();
             if print {

@@ -227,5 +227,6 @@ tests/data/queen_play.txt
 tests/data/queen_trap.txt
 tests/data/short_mates.txt
 tests/engine.rs
+tests/ideas.rs
 tests/perft.rs
 tests/style.rs
