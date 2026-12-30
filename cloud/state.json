@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 26,
  "next": "Leela network 21: 1024 wide, game result 25%",
- "seconds": 128125.14790821075,
- "updated": 1798619470.2124574,
+ "seconds": 128355.79111814499,
+ "updated": 1798619731.892262,
  "setups": {
   "N_leela_20": {
    "new": [
@@ -96,20 +96,20 @@
  "now": {
   "name": "N_leela_20",
   "title": "Leela network 20: 1024 wide, game result 25%",
-  "games": 1080,
+  "games": 2160,
   "most": 3000,
   "score": [
-   258,
-   585,
-   237,
-   6.8,
-   14.0
+   516,
+   1156,
+   488,
+   4.5,
+   9.8
   ],
   "note": {
-   "evidence": 0.18,
+   "evidence": -0.72,
    "bound": 2.94
   },
-  "games_a_second": 4.883429939364527
+  "games_a_second": 4.682600551739837
  },
  "check": {
   "agrees": true,
