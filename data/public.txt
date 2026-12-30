@@ -2,6 +2,7 @@
 .gitattributes
 .github/workflows/book.yml
 .github/workflows/check.yml
+.github/workflows/clock_safety.yml
 .github/workflows/draws.yml
 .github/workflows/exam.yml
 .github/workflows/look.yml

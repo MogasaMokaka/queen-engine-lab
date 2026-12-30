@@ -1,0 +1,72 @@
+# Quick safety check for the two-bucket delay fix at 3+0 and 5+0 in long 120-move games
+# with real Lichess delays (0.17 s quick, 0.50 s after 10+ s). Does not touch the test queue.
+name: Clock safety
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  long-games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+    strategy:
+      fail-fast: false
+      matrix:
+        cfg: ["180-0", "180-1", "300-0", "300-1"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - name: Play forced 120-move games with real 0.17/0.50 s delays
+        run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          python - <<'PY'
+          import argparse, os, sys
+          from lab import laptop_speed, real_clock, short_test
+          from lab.match import TOOLS, frozen, openings
+
+          base_s, idx_s = "${{ matrix.cfg }}".split("-")
+          base, idx = int(base_s), int(idx_s)
+          program = frozen(TOOLS / "builds" / "base-5.exe")
+          net = short_test.file("leela-3-1024-10.nn")
+          opts = ["QueenStyle=0", "OwnBook=false", f"Network File={net}", "Threads=4", "Hash=128"]
+          here = laptop_speed.measure(program, [*opts[:2], f"Network File={short_test.file(short_test.MEASURED_WITH)}", *opts[3:]])
+          laptop_speed.clock(base, 0, here)
+          speed = 2 * here / laptop_speed.LAPTOP
+          print(f"BASE={base} SPEED={speed:.2f} (here={here}, laptop={laptop_speed.LAPTOP})", flush=True)
+          plan = {
+              "a": opts,
+              "b": opts,
+              "lost": [0.17, 0.17],
+              "slow_lost": [0.50, 0.50],
+              "two_speed": True,
+          }
+          setups = short_test.sides(plan, str(program), speed)
+          rules = argparse.Namespace(base=base, inc=0, speed=speed, endless=False, moves=300, go_on=120)
+          fens = openings(8, 700 + base, "varied.epd")
+          flags = 0
+          min_left = 1e9
+          for k in range(idx * 2, idx * 2 + 2):
+              for white in ("A", "B"):
+                  g = real_clock.play(fens[k], white, setups, rules, 9000 + base * 10 + k * 2 + (white == "B"))
+                  h = dict(g.headers)
+                  la = float(h.get("LeftA", 999))
+                  lb = float(h.get("LeftB", 999))
+                  min_left = min(min_left, la, lb)
+                  flagged = h.get("Termination") == "time forfeit" or "LongFlag" in h
+                  if flagged:
+                      flags += 1
+                  print(f"game {k} {white}: term={h.get('Termination')} longflag={h.get('LongFlag')} lasted={h.get('Lasted')} leftA={la:.1f} leftB={lb:.1f}", flush=True)
+          print(f"SUMMARY base={base} idx={idx} flags={flags} min_left={min_left:.1f}s", flush=True)
+          sys.exit(1 if flags else 0)
+          PY
