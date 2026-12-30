@@ -396,6 +396,13 @@ def proven_here() -> list[Job]:
             ["P CORRECTION_MOVES=1"],
             *most,
         ),
+        # +22.8 +- 16.2 in 870 games.
+        sprt(
+            "S_history_step_more",
+            "Search: skip moves with a bad record later",
+            ["P HISTORY_STEP=2000"],
+            *most,
+        ),
         sprt("S_again_null_cut", "Search: pass only where a cutoff is expected", ["P NULL_CUT=1"], *most),
     ]
 
