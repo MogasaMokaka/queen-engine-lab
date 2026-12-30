@@ -140,6 +140,7 @@ lab/sprt.py
 lab/stamp.py
 lab/stats.py
 lab/table_check.py
+lab/trap_starts.py
 lab/tuning.py
 lab/varied.epd
 lab/watch_live.py
@@ -192,6 +193,7 @@ pytests/test_stamp.py
 pytests/test_stats.py
 pytests/test_supervisor.py
 pytests/test_teacher.py
+pytests/test_trap_starts.py
 pytests/test_tuning.py
 pytests/test_wide_book.py
 pytests/test_wide_test.py

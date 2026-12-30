@@ -62,6 +62,8 @@ params! {
     // How much worse such a move may be, and how much harder to answer it has to be.
     TRAP_GIVE = 8 in 0..40;
     TRAP_HARDER = 60 in 10..200;
+    // Level, with many pieces left: a repetition counts as this much worse than a draw for us.
+    DRAW_DISLIKE = 0 in 0..50;
     // Look one move deeper after every safe check.
     CHECK_EXTENSION = 1 in 0..1;
     // Fifty-move count kept apart in the hash table.

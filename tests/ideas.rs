@@ -48,4 +48,15 @@ fn switches_give_legal_and_sensible_moves() {
     let (_, r) = deep("7k/5P2/6K1/8/8/8/8/8 w - - 0 1", 8);
     let made = r.best.unwrap().promotion;
     assert!(made == Some(Piece::Queen) || made == Some(Piece::Rook));
+
+    // White is far behind and has only the endless checks on e8 and h5. They stay the best move;
+    // the draw just counts a little less than nothing while the board is still full.
+    let checks = "6k1/6p1/4p3/7Q/8/2q5/rr6/n5RK w - - 0 1";
+    for (dislike, score) in [(0, 0), (30, -30)] {
+        assert!(params::set("DRAW_DISLIKE", dislike));
+        let (_, r) = deep(checks, 12);
+        assert_eq!(r.best.unwrap().to_string(), "h5e8", "{dislike}");
+        assert_eq!(r.score, score, "{dislike}");
+    }
+    params::set("DRAW_DISLIKE", 0);
 }

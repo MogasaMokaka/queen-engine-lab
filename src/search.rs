@@ -158,6 +158,8 @@ pub struct Worker {
     main: bool,
     /// Set for a whole search when we were clearly winning at its start.
     ahead: bool,
+    /// What a repetition costs the side at the root; see DRAW_DISLIKE.
+    dislike: i32,
     net: Option<(&'static Network, Box<Accumulator>)>,
     /// Ask the endgame tables inside the search. Off when the root is in them already.
     tables: bool,
@@ -199,6 +201,7 @@ impl Worker {
             root_depth: 0,
             main: true,
             ahead: false,
+            dislike: 0,
             net: None,
             tables: false,
             only: Vec::new(),
@@ -714,8 +717,15 @@ impl Ctx<'_> {
     fn search(&mut self, b: &Board, depth: i32, alpha: i32, beta: i32, ply: usize) -> i32 {
         self.w.pv[ply].clear();
         if ply > 0 {
-            if insufficient_material(b) || self.is_repetition(b, ply) {
+            if insufficient_material(b) {
                 return 0;
+            }
+            if self.is_repetition(b, ply) {
+                return if ply.is_multiple_of(2) {
+                    -self.w.dislike
+                } else {
+                    self.w.dislike
+                };
             }
             if b.halfmove_clock() >= 100 {
                 return if !b.checkers().is_empty() && !has_legal_move(b) {
@@ -1344,6 +1354,11 @@ impl Ctx<'_> {
     }
 }
 
+/// An early draw in a level position: the score at most this far from zero, and at least so many
+/// pieces besides kings and pawns.
+const LEVEL: i32 = 60;
+const MANY: u32 = 6;
+
 /// We look for traps only when this much worse, but not when the game is as good as lost.
 const WORSE: std::ops::RangeInclusive<i32> = -600..=-120;
 /// How far the replies are compared; more is just "only one good answer".
@@ -1525,6 +1540,7 @@ pub fn go(
         w.age();
         w.main = i == 0;
         w.ahead = false;
+        w.dislike = 0;
         w.net = nnue::current().map(|n| (n, Box::new(Accumulator::new(n))));
         w.nodes = 0;
         w.tables = tb::most() > 0 && exact.is_none();
@@ -1664,6 +1680,12 @@ fn lead(
             let fall = guess - score;
             guess = score;
             c.w.ahead = p::NO_GOING_BACK.on() && score >= AHEAD;
+            let pieces = board.occupied() - board.pieces(Piece::Pawn) - board.pieces(Piece::King);
+            c.w.dislike = if score.abs() <= LEVEL && pieces.len() >= MANY {
+                p::DRAW_DISLIKE.get()
+            } else {
+                0
+            };
             out.depth = depth;
             // Where the tables know the result, only a proven mate is better than their move.
             if sure.is_none_or(|(_, s)| score.abs() >= MATE_BOUND && (score > 0) == (s > 0)) {
