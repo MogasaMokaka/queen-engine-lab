@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 27,
- "next": "Weekly test against Stockfish",
- "seconds": 158196.59428429604,
- "updated": 1798651011.4597447,
+ "left": 26,
+ "next": "Search tuning (Network 21, r1), round 1",
+ "seconds": 158557.2935564518,
+ "updated": 1798651416.5810466,
  "setups": {},
  "now": null,
  "check": {
@@ -460,6 +460,9 @@
   },
   "N_network_10": {
    "time": 1798651011.4596698
+  },
+  "weekly_2026-53": {
+   "time": 1798651416.5809767
   }
  },
  "problems": [
@@ -664,5 +667,6 @@
    "live": null
   }
  },
- "left_leela": 0
+ "left_leela": 0,
+ "weekly_text": "\ud83d\udccf Weekly test against Stockfish, week 2026-53\n\nLevel 2200: 20 of 20 points\nLevel 2300: 20 of 20 points\nLevel 2400: 20 of 20 points\nLevel 2500: 20 of 20 points\nLevel 2600: 20 of 20 points\n\nThat is about 3790 on Stockfish's own scale. Lichess ratings are different."
 }
