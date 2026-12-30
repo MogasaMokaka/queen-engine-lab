@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 32,
- "next": "Endgame: keep the material when it is a draw",
- "seconds": 116738.84817504883,
- "updated": 1798607529.214136,
+ "left": 31,
+ "next": "Drawn endgames against a weaker opponent: as now",
+ "seconds": 116922.82779979706,
+ "updated": 1798607752.5242612,
  "setups": {},
  "now": null,
  "check": {
@@ -352,6 +352,9 @@
   },
   "S_draw_dislike": {
    "time": 1798607529.2140286
+  },
+  "S_draw_keep": {
+   "time": 1798607752.5241745
   }
  },
  "problems": [
