@@ -551,12 +551,6 @@
     "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-8-1024-25.nn"
    ],
    "live": null
-  },
-  "S_trade_extension": {
-   "new": [
-    "P TRADE_EXTENSION=1"
-   ],
-   "live": null
   }
  },
  "left_leela": 0
