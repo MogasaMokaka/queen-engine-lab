@@ -60,7 +60,8 @@
   "P HINDSIGHT": 1,
   "OwnBook": "true",
   "Own Book File": "/home/runner/work/queen-engine-lab/queen-engine-lab/lab/wide_book.txt",
-  "P TRADE_EXTENSION": 1
+  "P TRADE_EXTENSION": 1,
+  "Hash": 512
  },
  "waiting": [
   {
@@ -287,6 +288,15 @@
    "elo": 12.7,
    "margin": 9.7,
    "games": 2160
+  },
+  {
+   "name": "H_hash_choice",
+   "title": "Hash table: 512 MB instead of 128, 3-minute games",
+   "time": 1798623854.6927972,
+   "part": "",
+   "elo": -0.0,
+   "margin": 11.7,
+   "games": 540
   }
  ],
  "history": [
@@ -514,6 +524,15 @@
    "elo": 12.7,
    "margin": 9.7,
    "games": 2160
+  },
+  {
+   "name": "H_hash_choice",
+   "title": "Hash table: 512 MB instead of 128, 3-minute games",
+   "time": 1798623854.6927972,
+   "part": "",
+   "elo": -0.0,
+   "margin": 11.7,
+   "games": 540
   }
  ],
  "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-5f7bc0a1580d.exe",

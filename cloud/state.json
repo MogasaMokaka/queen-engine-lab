@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 23,
- "next": "Hash table: the best size",
- "seconds": 132214.45635008812,
- "updated": 1798623742.6666594,
+ "left": 22,
+ "next": "Larger opening book against the current one",
+ "seconds": 132292.61102080345,
+ "updated": 1798623854.6935656,
  "setups": {},
  "now": null,
  "check": {
@@ -391,6 +391,9 @@
   },
   "H_hash_1024_slow": {
    "time": 1798623742.6665626
+  },
+  "H_hash_choice": {
+   "time": 1798623854.6935172
   }
  },
  "problems": [
@@ -569,6 +572,14 @@
     "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-21-1024-25.nn"
    ],
    "live": null
+  },
+  "H_hash_choice": {
+   "new": [
+    "Hash=512"
+   ],
+   "live": [
+    "Hash=512"
+   ]
   }
  },
  "left_leela": 0
