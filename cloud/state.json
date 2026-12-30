@@ -3,11 +3,11 @@
   "time": 1798477705.8680303,
   "games": 10
  },
- "failures": 3,
- "left": 6,
- "next": "Weaknesses round 13: Stockfish-scored hard positions",
- "seconds": 173533.078915596,
- "updated": 1798667851.2866163,
+ "failures": 4,
+ "left": 5,
+ "next": "Version 7 against full-strength Stockfish",
+ "seconds": 173608.2922053337,
+ "updated": 1798667976.9227064,
  "setups": {},
  "now": null,
  "check": {
@@ -523,6 +523,9 @@
   },
   "hard_12": {
    "time": 1798667728.9406364
+  },
+  "hard_13": {
+   "time": 1798667976.9226582
   }
  },
  "problems": [
@@ -558,6 +561,12 @@
   },
   {
    "time": 1798667851.286551,
+   "name": "hard_13",
+   "title": "Weaknesses round 13: Stockfish-scored hard positions",
+   "why": "SystemExit: stamp: no machine said which engine it used"
+  },
+  {
+   "time": 1798667976.92265,
    "name": "hard_13",
    "title": "Weaknesses round 13: Stockfish-scored hard positions",
    "why": "SystemExit: stamp: no machine said which engine it used"
