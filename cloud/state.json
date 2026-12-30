@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 8,
- "next": "Weaknesses round 11: Stockfish-scored hard positions",
- "seconds": 172309.02085042,
- "updated": 1798666439.9823809,
+ "left": 7,
+ "next": "Weaknesses round 12: Stockfish-scored hard positions",
+ "seconds": 173283.57690119743,
+ "updated": 1798667456.7280471,
  "setups": {},
  "now": null,
  "check": {
@@ -517,6 +517,9 @@
   },
   "S_away_qs_hash": {
    "time": 1798666439.982272
+  },
+  "hard_11": {
+   "time": 1798667456.7280028
   }
  },
  "problems": [
