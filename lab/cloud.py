@@ -35,6 +35,7 @@ from lab import (
     long_match,
     promote,
     rating,
+    short_test,
     sprt,
     stamp,
     wide_test,
@@ -70,6 +71,7 @@ LONG = {
     "lab.full",
     "lab.hash_test",
     "lab.clock_test",
+    "lab.short_test",
 }  # may take more than half an hour
 EACH = 2  # chunks one after the other in one run
 CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with the laptop
@@ -319,6 +321,8 @@ def next_plan(state: dict) -> dict | None:
         if kind == "clock":
             best_so_far = live_options() | promote.as_options(promote.options_for_tests())
             plan |= clock_test.setup(best_so_far, int(job.args[-1]))
+        if kind == "short":
+            plan |= short_test.setup(live_options(), job.name)
         if kind == "hash":
             plan |= hash_setup(int(job.args[-1]))
         if kind == "book":
@@ -389,6 +393,10 @@ def parts_for(plan: dict) -> dict:
         return {"chunks": [0], "at_once": 1, "machines": 1}
     if kind == "clock":
         chunks = clock_test.chunks(known_chunks(plan["name"]), MACHINES, plan["base"])
+        return {"chunks": chunks, "machines": min(MACHINES, max(1, len(chunks)))}
+    if kind == "short":
+        known = known_chunks(plan["name"])
+        chunks = [i for i in range(plan["max"] // 2) if i not in known][: MACHINES * 4]
         return {"chunks": chunks, "machines": min(MACHINES, max(1, len(chunks)))}
     if kind == "long":  # a chunk is one opening with both colours
         known = known_chunks(plan["name"])
@@ -662,6 +670,8 @@ def play_step(plan: dict, part: int) -> None:
         play_long(plan, part)
     elif kind == "clock":
         clock_test.play(plan, part, OUT)
+    elif kind == "short":
+        short_test.play(plan, part, OUT)
     elif kind == "hard":
         hard.work(network_number(plan), part, plan["machines"], lost_games(), OUT)
     elif kind == "learned":
@@ -796,6 +806,17 @@ def combine_long(plan: dict, new: list[Path], state: dict) -> bool:
     found |= {k: row[k] for k in ("elo", "margin", "games", "wins", "draws", "losses")}
     write_text(LONG_FINAL, json.dumps(found, indent=1))
     state.pop("long_setup", None)
+    return True
+
+
+def combine_short(plan: dict, new: list[Path], state: dict) -> bool:
+    """A measurement, no change of the engine: over after the last game, and nothing goes live."""
+    files, row = show_games(plan, new, state, 2)
+    if row["games"] < plan["max"]:
+        return False
+    late = [g for g in read_games(files) if "time" in g.headers.get("Termination", "")]
+    print("lost on time:", {s: sum(points_for(g, s) == 0 for g in late) for s in "AB"})
+    save(row | {"verdict": "MEASURED", "title": plan["title"], "part": "3+0", "time": round(time.time())})
     return True
 
 
@@ -1035,6 +1056,8 @@ def combine_step(plan: dict, folder: Path) -> None:
             over = combine_book(plan, new, state)
         elif plan["kind"] == "wide":
             over = combine_wide(plan, new, state)
+        elif plan["kind"] == "short":
+            over = combine_short(plan, new, state)
         elif plan["kind"] == "clock":
             over = combine_clock(plan, new, state)
         elif plan["kind"] == "choose":

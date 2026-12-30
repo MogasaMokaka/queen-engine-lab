@@ -20,6 +20,7 @@ bot/client/extra_game_handlers.py
 bot/config.py
 bot/day_report.py
 bot/draws.py
+bot/games_page.py
 bot/github.py
 bot/launch.py
 bot/lichess.py
@@ -126,6 +127,8 @@ lab/setups/live-fast.json
 lab/setups/new-fast.json
 lab/setups/test-1.json
 lab/setups/test-fast.json
+lab/short_games.py
+lab/short_test.py
 lab/slowdown.py
 lab/sprt.py
 lab/stamp.py
@@ -156,6 +159,7 @@ pytests/test_delay.py
 pytests/test_draws.py
 pytests/test_exam.py
 pytests/test_finals.py
+pytests/test_games_page.py
 pytests/test_guard.py
 pytests/test_heat.py
 pytests/test_kaggle.py

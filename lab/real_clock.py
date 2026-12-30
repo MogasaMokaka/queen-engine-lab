@@ -88,7 +88,8 @@ def play(fen: str, white: str, setups: dict, a: argparse.Namespace, seed: int) -
                 shown, limit, info=chess.engine.INFO_ALL, ponder=setup.get("ponder", False), game=seed
             )
             thought = time.perf_counter() - begun
-            clock[me] -= thought + (cost(dice) / a.speed if board.fullmove_number > 1 else 0)
+            lost = setup.get("cost", cost)  # a side may have a delay of its own
+            clock[me] -= thought + (lost(dice) / a.speed if board.fullmove_number > 1 else 0)
             if clock[me] <= 0 and drawn:
                 game.headers["LongFlag"] = names[me]
                 break

@@ -231,6 +231,15 @@ def clock_plans() -> list[Job]:
     ]
 
 
+def short_games() -> list[Job]:
+    """What decides our 3+0 games. The planner, 30 December: right after the networks."""
+    from lab import short_test as s
+
+    if not s.ready():
+        return []
+    return [Job(n, title, "lab.short_test", ["short"], s.GAMES) for n, (title, *_) in s.TESTS.items()]
+
+
 def bigger_hash() -> list[Job]:
     from lab import hash_test as h
 
@@ -346,6 +355,8 @@ def open_questions() -> list[Job]:
         ("qs_hash", "stored moves in the capture search", "P QS_HASH=1"),
         ("aspiration", "a narrower search window", "P ASPIRATION=11"),
         ("null_less", "search deeper after passing", "P NULL_BASE=2"),
+        ("see_quiet_less", "skip quiet moves that lose material sooner", "P SEE_QUIET=40"),
+        ("see_capture_less", "skip losing captures sooner", "P SEE_CAPTURE=80"),
     )
     return [
         Job(
@@ -370,6 +381,13 @@ def second_chance() -> list[Job]:
         ("PROBCUT", 1, "trust very good captures sooner"),
         ("RFP_HALF", 1, "careful scores far above the target"),
         ("RAZOR", 1, "give up hopeless lines sooner"),
+        ("PRUNE_BY_REAL_DEPTH", 1, "skip quiet moves by the depth they would really get"),
+        ("LMR_CAPTURES", 1, "less depth for late captures too"),
+        ("FOLLOW_MORE", 1, "learn which moves work after our move before the last"),
+        ("HISTORY_BY_TABLE", 1, "learn from stored moves that refute at once"),
+        ("HISTORY_BY_SCORE", 1, "judge quiet moves by what they do to the score"),
+        ("RESEARCH_DEPTH", 1, "choose the depth of the second look by the score"),
+        ("FADE", 1, "scores shrink while nothing happens"),
     )
     more = ("--max", "3000", "--a")
     return [
@@ -448,6 +466,7 @@ JOBS: list[Job] = [
     *learning_round(7),
     # The owner, 29 December: Leela's networks first, then what may join version 4 this evening.
     *leela_networks(),
+    *short_games(),
     *proven_here(),
     *own_book(),
     *search_numbers(),

@@ -1,0 +1,98 @@
+"""What decides our 3+0 games: the time every move loses on its way, and the size of the network.
+
+The planner's questions of 30 December, after the diagnosis in lab/short_games.py. Not a change of
+the engine but three measurements, each over a fixed number of games written down before the first:
+- the live version against itself, one side loses no time per move, the other 0.2 s as today;
+- the same with 0.45 s, as it was until 29 December 13:00, against 0.2 s;
+- network 1 (512 wide, faster) against the live one, both with 0.2 s.
+
+Real 3+0 at the laptop's speed: every machine measures the engine and stretches the clock and the
+lost time until both are worth as much as on the laptop (lab/laptop_speed.py). Then all of it is
+halved, so that one evening is enough. Each side allows for its own delay, as the live bot does.
+Nobody thinks on the other's time: two engines at once would share the four processors.
+Nothing here goes live by itself.
+"""
+
+import argparse
+import random
+import time
+from pathlib import Path
+
+from lab import laptop_speed
+from lab.jobs import RESULTS
+from lab.safe import write_text
+
+BASE, FAST, GAMES = 180, 2, 360
+THREADS, HASH, MINUTES = 4, 128, 25  # minutes of play in one run
+TODAY = 0.2
+MEASURED_WITH = "network-7.nn"  # the laptop's number in laptop_speed belongs to this network
+TESTS = {  # name: title, seconds lost by A, network of A ("" = the live one)
+    "D_lost_none": ("3+0: nothing lost per move instead of 0.2 s", 0.0, ""),
+    "D_lost_half": ("3+0: 0.45 s lost per move instead of 0.2 s", 0.45, ""),
+    "D_network_1": ("3+0: network 1 (512 wide, faster) instead of the live one", TODAY, "leela-1-512-10.nn"),
+}
+
+
+def file(network: str) -> str:
+    return (RESULTS / "network" / network).as_posix()
+
+
+def ready() -> bool:
+    return all(Path(file(n)).exists() for n in (MEASURED_WITH, TESTS["D_network_1"][2]))
+
+
+def setup(live: dict, name: str) -> dict:
+    title, lost, network = TESTS[name]
+    skip = {"Threads", "Hash", "Move Overhead"}
+    same = [
+        "QueenStyle=0",
+        "OwnBook=false",
+        *(f"{k}={v}" for k, v in live.items() if k not in skip | {"OwnBook"}),
+    ]
+    same += [f"Threads={THREADS}", f"Hash={HASH}"]
+    a = [f"Network File={file(network)}" if network and x.startswith("Network File=") else x for x in same]
+    return {"title": title, "max": GAMES, "a": a, "b": same, "lost": [lost, TODAY], "seed": 900}
+
+
+def cost(seconds: float):
+    """Four of five moves close to the usual, some up to twice as slow, as measured in live games."""
+
+    def one(dice: random.Random) -> float:
+        return seconds * (dice.uniform(0.85, 1.1) if dice.random() < 0.8 else dice.uniform(1.1, 2.0)) / 1.09
+
+    return one
+
+
+def sides(plan: dict, program: str, speed: float) -> dict:
+    from lab.promote import as_options
+
+    return {
+        n: {
+            "cmd": program,
+            "options": as_options([*plan[k], f"Move Overhead={max(1, round(1100 * lost / speed))}"]),
+            "margin": 50,
+            "cost": cost(lost),
+        }
+        for n, k, lost in zip("AB", "ab", plan["lost"], strict=True)
+    }
+
+
+def play(plan: dict, part: int, out: Path) -> None:
+    from lab import real_clock
+    from lab.match import TOOLS, frozen, openings
+
+    program = frozen(TOOLS / "builds" / "base-5.exe")
+    known = [x for x in plan["b"] if not x.startswith("Network File=")]
+    here = laptop_speed.measure(program, [*known, f"Network File={file(MEASURED_WITH)}"])
+    laptop_speed.clock(BASE, 0, here)  # stops when the measurement makes no sense
+    speed = FAST * here / laptop_speed.LAPTOP
+    print(f"SPEED {here}, the laptop {laptop_speed.LAPTOP}: {BASE / speed:.0f} s for a game", flush=True)
+    rules = argparse.Namespace(base=BASE, inc=0, speed=speed, endless=False, moves=300)
+    fens, until = openings(plan["max"] // 2, plan["seed"], "varied.epd"), time.time() + 60 * MINUTES
+    for i in plan["chunks"][part :: plan["machines"]]:
+        if time.time() > until:
+            break
+        setups = sides(plan, str(program), speed)
+        games = [real_clock.play(fens[i], white, setups, rules, 1000 * i + k) for k, white in enumerate("AB")]
+        write_text(out / f"chunk_{i:04}.pgn", "\n\n".join(str(g) for g in games) + "\n\n")
+        print(i, [dict(g.headers) for g in games], flush=True)

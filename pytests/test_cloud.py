@@ -449,3 +449,36 @@ def test_a_better_clock_plan_must_win_and_never_flag(there, monkeypatch):
     assert state["passed"][f"{c.NAME}_300"]["new"] == c.options("1")
     assert promote.read()["options"]["P CLOCK_SHARE"] == 20
     assert not c.good(found["1"] | {"elo": 10, "margin": 20}) and not c.good(found["1"] | {"long": 49})
+
+
+def test_short_games_are_measured_and_never_go_live(there, monkeypatch):
+    from lab import short_test as s
+
+    monkeypatch.setattr(s, "ready", lambda: True)
+    monkeypatch.setattr(s, "GAMES", 8)
+    monkeypatch.setattr(jobs, "JOBS", jobs.short_games())
+    live = {"Threads": 4, "OwnBook": "true", "Network File": "net/leela-3-1024-10.nn", "P X": 1}
+    cloud.LAPTOP.write_text(json.dumps({"live_options": live}))
+    plan = plan_for("D_network_1")
+    assert plan["machines"] == 4 and plan["lost"] == [0.2, 0.2] and "OwnBook=false" in plan["a"]
+    assert [x for x in plan["a"] if x not in plan["b"]] == [f"Network File={s.file('leela-1-512-10.nn')}"]
+    half = s.setup(live, "D_lost_half")
+    assert half["a"] == half["b"]
+    # Twice as fast as the real clock: the allowance shrinks with it, the lost time stays its share.
+    two = s.sides(half, "engine", 2.0)
+    assert (two["A"]["options"]["Move Overhead"], two["B"]["options"]["Move Overhead"]) == (248, 110)
+    import random
+
+    dice = random.Random(1)
+    costs = [s.cost(0.45)(dice) for _ in range(5000)]
+    assert abs(sum(costs) / len(costs) - 0.45) < 0.02 and s.cost(0.0)(dice) == 0
+
+    folder = there / "short"
+    folder.mkdir()
+    for i in range(4):
+        one = f'[FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 {i + 1}"]\n[Result "1-0"]\n\n1-0\n\n'
+        pair = f'[White "A"]\n[Black "B"]\n{one}[White "B"]\n[Black "A"]\n{one}'
+        (folder / f"chunk_{i:04}.pgn").write_text(pair)
+    state = {}
+    assert cloud.combine_short(plan, sorted(folder.iterdir()), state)
+    assert not state.get("passed")
