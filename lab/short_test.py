@@ -41,6 +41,11 @@ TWO_SPEED_TESTS = {
         ["P CLOCK_SHARE=18", "P CLOCK_EARLY=6"],
         360,
     ),
+    "K_clock_3_0_res200": (
+        "3+0: slightly larger end reserve (200, least 90) with real 0.17/0.50 s delays",
+        ["P CLOCK_RESERVE=200", "P CLOCK_LEAST=90"],
+        360,
+    ),
 }
 QUICK_DELAY, SLOW_DELAY, SLOW_AFTER = 0.17, 0.50, 10.0
 
