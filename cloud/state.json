@@ -3,11 +3,11 @@
   "time": 1798477705.8680303,
   "games": 10
  },
- "failures": 0,
+ "failures": 1,
  "left": 7,
  "next": "Weaknesses round 12: Stockfish-scored hard positions",
- "seconds": 173283.57690119743,
- "updated": 1798667456.7280471,
+ "seconds": 173384.85261201859,
+ "updated": 1798667613.6976748,
  "setups": {},
  "now": null,
  "check": {
@@ -540,6 +540,12 @@
    "name": "S_capture_history",
    "title": "Search: better order of captures",
    "why": "SystemExit: no games arrived"
+  },
+  {
+   "time": 1798667613.6976123,
+   "name": "hard_12",
+   "title": "Weaknesses round 12: Stockfish-scored hard positions",
+   "why": "SystemExit: stamp: no machine said which engine it used"
   }
  ],
  "stopped": null,
