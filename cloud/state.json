@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 44,
- "next": "Search: memory of three half moves",
- "seconds": 142305.98608732224,
- "updated": 1798634389.6616352,
+ "left": 43,
+ "next": "Endgame: respect the 50-move limit",
+ "seconds": 142536.86372590065,
+ "updated": 1798634654.4720397,
  "setups": {},
  "now": null,
  "check": {
@@ -409,6 +409,9 @@
   },
   "S_history_danger": {
    "time": 1798634389.6615345
+  },
+  "S_follow_three": {
+   "time": 1798634654.4719458
   }
  },
  "problems": [
