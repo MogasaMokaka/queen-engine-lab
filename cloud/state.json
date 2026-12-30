@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 35,
- "next": "Leela network 18: network 3 trained on with the new data",
- "seconds": 112322.36856532097,
- "updated": 1798602736.112179,
+ "left": 34,
+ "next": "Leela network 19: network 3 trained on with both data sources mixed",
+ "seconds": 112540.7924463749,
+ "updated": 1798602991.276367,
  "setups": {},
  "now": null,
  "check": {
@@ -334,6 +334,9 @@
   },
   "N_leela_17": {
    "time": 1798602736.1121044
+  },
+  "N_leela_18": {
+   "time": 1798602991.2762942
   }
  },
  "problems": [
@@ -508,5 +511,5 @@
    "live": null
   }
  },
- "left_leela": 2
+ "left_leela": 1
 }
