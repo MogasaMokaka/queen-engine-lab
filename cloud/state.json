@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 47,
- "next": "Smarter clock in 3+0",
- "seconds": 139553.21175575256,
- "updated": 1798631351.0898235,
+ "left": 46,
+ "next": "Search: three steps deeper for the only move",
+ "seconds": 140805.19243979454,
+ "updated": 1798632645.7184355,
  "setups": {},
  "now": null,
  "check": {
@@ -400,6 +400,9 @@
   },
   "K_clock_3_0_res200": {
    "time": 1798631351.0897362
+  },
+  "K_clock_smart_180": {
+   "time": 1798632645.7183511
   }
  },
  "problems": [

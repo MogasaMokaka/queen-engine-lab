@@ -206,19 +206,19 @@
  "K_clock_smart_180": {
   "a": {
    "engine": "Queen Engine 0.1.0",
-   "source": "2c7c3a5b9a093db2",
+   "source": "d4fc6b657d1bff17",
    "bench": 860754,
-   "network": "leela-8-1024-25.nn",
-   "network_id": "294d7f430d967f0d"
+   "network": "leela-21-1024-25.nn",
+   "network_id": "d901d2a764315c0a"
   },
   "b": {
    "engine": "Queen Engine 0.1.0",
-   "source": "2c7c3a5b9a093db2",
+   "source": "d4fc6b657d1bff17",
    "bench": 860754,
-   "network": "leela-8-1024-25.nn",
-   "network_id": "294d7f430d967f0d"
+   "network": "leela-21-1024-25.nn",
+   "network_id": "d901d2a764315c0a"
   },
-  "run": "52657378504"
+  "run": "52743786566"
  },
  "tuning_11": {
   "a": {
