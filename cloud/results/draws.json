@@ -1997,5 +1997,47 @@
 "fen": "8/5pkp/5q2/8/2Bbp3/6QP/5PP1/6K1 b - - 0 34",
 "checked_by": "Stockfish 19"
 }
+],
+"b0cbedeb2d": [
+{
+"move": 32,
+"played": "Ne5",
+"best": 0,
+"best_move": "Ne5",
+"other": 0,
+"other_move": "Ne5",
+"fen": "3Q4/6pk/4p2p/8/2PP2nP/8/1R3PK1/3q4 b - - 0 32",
+"checked_by": "Stockfish 19"
+},
+{
+"move": 33,
+"played": "Qf3+",
+"best": 0,
+"best_move": "Qg4+",
+"other": 0,
+"other_move": "Nf7",
+"fen": "1R1Q4/6pk/4p2p/4n3/2PP3P/8/5PK1/3q4 b - - 0 33",
+"checked_by": "Stockfish 19"
+},
+{
+"move": 34,
+"played": "Qg4+",
+"best": 0,
+"best_move": "Qg4+",
+"other": -435,
+"other_move": "Nf7",
+"fen": "1R1Q4/6pk/4p2p/4n3/2PP3P/5q2/5P2/6K1 b - - 0 34",
+"checked_by": "Stockfish 19"
+},
+{
+"move": 35,
+"played": "Qd1+",
+"best": 0,
+"best_move": "Qd1+",
+"other": 0,
+"other_move": "Nxc4",
+"fen": "1R1Q4/6pk/4p2p/4n3/2PP2qP/8/5P2/5K2 b - - 0 35",
+"checked_by": "Stockfish 19"
+}
 ]
 }
