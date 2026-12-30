@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 43,
- "next": "Endgame: respect the 50-move limit",
- "seconds": 142536.86372590065,
- "updated": 1798634654.4720397,
+ "left": 42,
+ "next": "Our own network, round 8: learning from lost games",
+ "seconds": 142723.80208015442,
+ "updated": 1798634873.3266828,
  "setups": {},
  "now": null,
  "check": {
@@ -412,6 +412,9 @@
   },
   "S_follow_three": {
    "time": 1798634654.4719458
+  },
+  "S_hash_fifty": {
+   "time": 1798634873.3265886
   }
  },
  "problems": [
@@ -608,6 +611,12 @@
     "OwnBook=true",
     "Own Book File=/home/runner/work/queen-engine-lab/queen-engine-lab/lab/big_book.txt"
    ]
+  },
+  "S_hash_fifty": {
+   "new": [
+    "P HASH_FIFTY=1"
+   ],
+   "live": null
   }
  },
  "left_leela": 0
