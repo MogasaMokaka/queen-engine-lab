@@ -1,0 +1,39 @@
+{
+ "games": 16360,
+ "before": {
+  "RFP_MARGIN": 45.8,
+  "LMR_DIVISOR": 219.9,
+  "LMR_BASE": 96.0,
+  "LMR_HISTORY": 8927.3,
+  "FUTILITY_BASE": 86.3,
+  "FUTILITY_STEP": 67.4,
+  "SEE_QUIET": 57.9,
+  "SEE_CAPTURE": 101.4,
+  "DELTA": 195.3,
+  "ASPIRATION": 11.4
+ },
+ "slopes": {
+  "RFP_MARGIN": -1.62,
+  "LMR_DIVISOR": 0.3,
+  "LMR_BASE": 0.6,
+  "LMR_HISTORY": -0.16,
+  "FUTILITY_BASE": -0.65,
+  "FUTILITY_STEP": -0.48,
+  "SEE_QUIET": -2.52,
+  "SEE_CAPTURE": -0.67,
+  "DELTA": 0.43,
+  "ASPIRATION": -0.94
+ },
+ "after": {
+  "RFP_MARGIN": 39.3,
+  "LMR_DIVISOR": 222.3,
+  "LMR_BASE": 99.6,
+  "LMR_HISTORY": 8832.2,
+  "FUTILITY_BASE": 81.1,
+  "FUTILITY_STEP": 65.1,
+  "SEE_QUIET": 45.9,
+  "SEE_CAPTURE": 96.6,
+  "DELTA": 200.4,
+  "ASPIRATION": 9.9
+ }
+}
