@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 39,
- "next": "Our own network, round 8: did it learn from them?",
- "seconds": 147809.70836234093,
- "updated": 1798640096.1482322,
+ "left": 38,
+ "next": "Our own network, round 8",
+ "seconds": 147889.3098640442,
+ "updated": 1798640218.529344,
  "setups": {},
  "now": null,
  "check": {
@@ -424,6 +424,9 @@
   },
   "nn_train_8": {
    "time": 1798640096.1481745
+  },
+  "learned_8": {
+   "time": 1798640218.5292854
   }
  },
  "problems": [

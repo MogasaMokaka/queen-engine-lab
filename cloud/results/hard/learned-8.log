@@ -1,0 +1,22 @@
+{
+ "round": 8,
+ "positions": 2374,
+ "before": 0.0952,
+ "after": 0.0882,
+ "played_by": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "network-8.nn",
+   "network_id": "cdb943199b48b191"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "network-7.nn",
+   "network_id": "e3e8d2c87bc16e52"
+  }
+ }
+}
