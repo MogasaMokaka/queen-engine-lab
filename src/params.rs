@@ -54,6 +54,9 @@ params! {
     BUCKETS = 0 in 0..1;
     // Try the stored move first in the capture search too.
     QS_HASH = 0 in 0..1;
+    // A pawn that becomes a knight with check: 1 = the capture search looks at it too,
+    // 2 = the main search also looks at it early instead of last.
+    KNIGHT_PROMOTION = 0 in 0..2;
     // Look one move deeper after every safe check.
     CHECK_EXTENSION = 1 in 0..1;
     // Fifty-move count kept apart in the hash table.

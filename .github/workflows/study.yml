@@ -1,4 +1,4 @@
-# Answers questions about our real games. See lab/position_study.py.
+# Exams of single chess ideas: promotions and pawn moves. See lab/ideas_exam.py.
 name: Study
 on:
   push:
@@ -13,21 +13,37 @@ jobs:
       QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
     strategy:
       fail-fast: false
+      max-parallel: 2 # the queue uses 18 of the 20 free machines
       matrix:
-        part: [0, 1] # the queue uses 18 of the 20 free machines
+        part: [promotions, pawns-0, pawns-1]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
       - run: bash scripts/cloud-tools.sh | tail -3
       - run: |
           ln -s "$HOME/queen-tools" ../queen-tools
-          python -m lab.position_study look ${{ matrix.part }} 2 study-${{ matrix.part }}.jsonl
+          export PYTHONPATH=. PART=${{ matrix.part }}
+          if [ "$PART" = promotions ]; then
+            python -m lab.ideas_exam promotions study-promotions.jsonl
+            for net in leela-3-1024-10 leela-8-1024-25; do
+              for way in 0 1 2; do
+                python -m lab.ideas_exam solve "$PWD/cloud/results/network/$net.nn" study-promotions.jsonl "P KNIGHT_PROMOTION=$way"
+              done
+            done | tee study-solved.txt
+          else
+            python -m lab.ideas_exam pawns "${PART#pawns-}" 2 "study-$PART.jsonl"
+          fi
       - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: study-${{ matrix.part }}
-          path: study-*.jsonl
+          path: study-*
           retention-days: 30

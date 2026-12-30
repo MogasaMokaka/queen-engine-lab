@@ -552,6 +552,11 @@ impl Ctx<'_> {
                     } else {
                         (1 << 24) + gain
                     }
+                } else if mv.promotion == Some(Piece::Knight)
+                    && p::KNIGHT_PROMOTION.get() > 1
+                    && checks(b, mv)
+                {
+                    (1 << 24) - 1
                 } else if mv.promotion.is_some() {
                     -(1 << 25)
                 } else if self.w.killers[ply][0] == Some(mv) {
@@ -628,12 +633,15 @@ impl Ctx<'_> {
                     enemy
                 };
                 for mv in pm {
-                    if mv.promotion.is_some_and(|p| p != Piece::Queen) {
+                    let knight = mv.promotion == Some(Piece::Knight)
+                        && p::KNIGHT_PROMOTION.on()
+                        && checks(b, mv);
+                    if mv.promotion.is_some_and(|p| p != Piece::Queen) && !knight {
                         continue;
                     }
                     let mut victim = b.piece_on(mv.to).map_or(100, value);
                     if mv.promotion.is_some() {
-                        victim += 850;
+                        victim += if knight { 220 } else { 850 };
                     }
                     let first = if Some(mv) == stored { 1 << 30 } else { 0 };
                     list.push((mv, victim * 16 - value(pm.piece) / 16 + first));

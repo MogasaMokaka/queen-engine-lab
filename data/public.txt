@@ -73,6 +73,7 @@ lab/guard.py
 lab/hard.py
 lab/hash_test.py
 lab/heat.py
+lab/ideas_exam.py
 lab/jobs.py
 lab/king_defence.py
 lab/laptop_speed.py
@@ -162,6 +163,7 @@ pytests/test_finals.py
 pytests/test_games_page.py
 pytests/test_guard.py
 pytests/test_heat.py
+pytests/test_ideas_exam.py
 pytests/test_kaggle.py
 pytests/test_live.py
 pytests/test_losses.py

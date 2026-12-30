@@ -20,6 +20,9 @@ import zipfile
 from bot.settings import ROOT, read_env
 
 KEPT_PRIVATE = (
+    "AGENTS.md",
+    "HANDOVER.md",
+    "docs/",
     "bot/live.py",
     "bot/planner.py",
     "pytests/test_planner.py",
