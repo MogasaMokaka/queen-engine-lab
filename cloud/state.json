@@ -5,11 +5,28 @@
  },
  "failures": 0,
  "left": 31,
- "next": "Drawn endgames against a weaker opponent: as now",
- "seconds": 116922.82779979706,
- "updated": 1798607752.5242612,
+ "next": "Drawn endgames against a weaker opponent: keeping the material",
+ "seconds": 117077.43904471397,
+ "updated": 1798607941.1587265,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "D_weaker_plain",
+  "title": "Drawn endgames against a weaker opponent: as now",
+  "games": 1080,
+  "most": 2000,
+  "score": [
+   71,
+   1004,
+   5,
+   21.3,
+   5.7
+  ],
+  "note": {
+   "evidence": 0.0,
+   "bound": 2.94
+  },
+  "games_a_second": 6.985337463044805
+ },
  "check": {
   "agrees": true,
   "laptop": {
