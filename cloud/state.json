@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 15,
- "next": "Search: numbers tuned with Network 21 (r2)",
- "seconds": 167097.3117530346,
- "updated": 1798660382.1267586,
+ "left": 14,
+ "next": "Search: learn wrong scores by last moves (retest)",
+ "seconds": 167321.27927613258,
+ "updated": 1798660644.5672483,
  "setups": {},
  "now": null,
  "check": {
@@ -496,6 +496,9 @@
   },
   "tuning_35": {
    "time": 1798660382.1266935
+  },
+  "S_numbers_net21_r2": {
+   "time": 1798660644.5671668
   }
  },
  "problems": [
