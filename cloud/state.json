@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 46,
- "next": "Search: three steps deeper for the only move",
- "seconds": 140805.19243979454,
- "updated": 1798632645.7184355,
+ "left": 45,
+ "next": "Search: learn moves to and from attacked squares apart",
+ "seconds": 141035.14146327972,
+ "updated": 1798632918.5600863,
  "setups": {},
  "now": null,
  "check": {
@@ -403,6 +403,9 @@
   },
   "K_clock_smart_180": {
    "time": 1798632645.7183511
+  },
+  "S_triple": {
+   "time": 1798632918.5599897
   }
  },
  "problems": [
