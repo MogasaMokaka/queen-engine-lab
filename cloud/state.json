@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 29,
- "next": "Endgame: active king near the pawns",
- "seconds": 120324.82479429245,
- "updated": 1798611400.5741389,
+ "left": 28,
+ "next": "Endgame: pawns nobody can catch",
+ "seconds": 120499.61525726318,
+ "updated": 1798611602.7533953,
  "setups": {},
  "now": null,
  "check": {
@@ -364,6 +364,9 @@
   },
   "D_weaker_keep": {
    "time": 1798611400.5740736
+  },
+  "S_king_pawns": {
+   "time": 1798611602.7533152
   }
  },
  "problems": [
