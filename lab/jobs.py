@@ -171,6 +171,9 @@ def learning_round(n: int) -> list[Job]:
 
 # The same networks with larger scores: the scale was found with nearly all pieces on the board.
 OTHER_SIZES = {
+    17: "Leela network 17: trained from the start on both data sources mixed",
+    18: "Leela network 18: network 3 trained on with the new data",
+    19: "Leela network 19: network 3 trained on with both data sources mixed",
     "11": "Leela network 9 once more, with scores 19% larger",
     "12": "Leela network 3 once more, with scores 18% larger",
     "13": "Leela network 9 once more, with scores 40% larger",
