@@ -140,6 +140,7 @@ lab/sprt.py
 lab/stamp.py
 lab/stats.py
 lab/table_check.py
+lab/trap_starts.epd
 lab/trap_starts.py
 lab/tuning.py
 lab/varied.epd

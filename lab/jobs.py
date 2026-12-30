@@ -446,6 +446,25 @@ def newest_ideas() -> list[Job]:
     ]
 
 
+def owner_ideas() -> list[Job]:
+    """The owner's own ideas that still had no answer on 30 December. Traps: both sides defend the
+    same clearly worse positions, one with the switch. Early draws: a repetition counts as a
+    little worse than level while the board is still full. The endgame switches are from 28
+    December, in games that start as endgames: that shows small gains much sooner."""
+    bad = ["--openings", "trap_starts.epd", "--part", "from worse positions"]
+    title = "Dislike of early draws in level positions"
+    return [
+        switch("TRAP", "Traps when clearly worse", "--max", "6000", *bad),
+        sprt("S_draw_dislike", title, ["P DRAW_DISLIKE=15"], "--max", "6000"),
+        switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
+        switch("RUNNER", "Endgame: pawns nobody can catch", *ENDINGS),
+        switch("TRADE_EXTENSION", "Endgame: check trades into pawn endings", *ENDINGS),
+        switch("KPK", "Endgame: exact king and pawn table", *ENDINGS),
+        switch("NO_GOING_BACK", "Endgame: no repeating when ahead", *ENDINGS),
+        *bigger_hash(),  # 512 MB was no better, 0.0 +- 11.7
+    ]
+
+
 def this_week() -> str:
     year, week, _ = datetime.now(TZ).isocalendar()
     return f"{year}-{week:02}"
@@ -475,6 +494,7 @@ JOBS: list[Job] = [
     # The owner, 29 December: Leela's networks first, then what may join version 4 this evening.
     *leela_networks(),
     *short_games(),
+    *owner_ideas(),
     *bigger_book(),
     *proven_here(),
     *own_book(),
@@ -487,15 +507,9 @@ JOBS: list[Job] = [
     *second_chance(),
     *open_questions(),
     *searching(),
-    # 5. Endgames, tested in games that start as endgames: that shows small gains much sooner.
-    switch("KING_PAWNS", "Endgame: active king near the pawns", *ENDINGS),
-    switch("RUNNER", "Endgame: pawns nobody can catch", *ENDINGS),
-    switch("TRADE_EXTENSION", "Endgame: check trades into pawn endings", *ENDINGS),
-    switch("KPK", "Endgame: exact king and pawn table", *ENDINGS),
-    switch("NO_GOING_BACK", "Endgame: no repeating when ahead", *ENDINGS),
+    # 5. The last of the endgames.
     switch("HASH_FIFTY", "Endgame: respect the 50-move limit", *ENDINGS),
     # 6. More of the network, and every week again how strong we are.
     *[job for n in range(8, ROUNDS + 1) for job in learning_round(n)],
-    *bigger_hash(),  # last: 512 MB was no better, 0.0 +- 11.7
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
 ]

@@ -18,7 +18,7 @@ def game(ours: str, theirs: str) -> chess.pgn.Game:
 
 def test_only_positions_that_both_call_worse():
     found = trap_starts.worse(game("-1.80", "+1.70"))
-    assert found and all(chess.Board(e + " 0 1").turn for e in found)
+    assert found and all(chess.Board(e).turn for e in found)
     assert not trap_starts.worse(game("-1.80", "+0.50"))
     assert not trap_starts.worse(game("-5.00", "+5.10"))
     assert not trap_starts.worse(game("0.00", "0.00"))

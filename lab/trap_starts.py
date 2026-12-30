@@ -36,16 +36,18 @@ def score(node: chess.pgn.ChildNode) -> float | None:
 def worse(game: chess.pgn.Game) -> list[str]:
     nodes, out = list(game.mainline()), []
     values = [score(n) for n in nodes]
-    for i in range(4, len(nodes) - 1):
-        b = nodes[i - 1].board()  # the side to move makes nodes[i]
-        if not MOVES[0] <= b.fullmove_number <= MOVES[1] or b.is_check():
+    b = game.board()
+    for i, node in enumerate(nodes):
+        if i:
+            b.push(nodes[i - 1].move)  # now the side to move makes `node`
+        if i < 4 or node.is_end() or not MOVES[0] <= b.fullmove_number <= MOVES[1] or b.is_check():
             continue
         mine, theirs = (values[i], values[i - 2]), (values[i - 1], values[i - 3])
         if None in mine or None in theirs:
             continue
         low, high = WORSE
         if all(low <= v <= high for v in mine) and all(low <= -v <= high for v in theirs):
-            out.append(b.epd())
+            out.append(b.epd() + " 0 1")
     return out
 
 
