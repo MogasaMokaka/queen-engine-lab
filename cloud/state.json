@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 36,
- "next": "Our own network, round 9: playing training games",
- "seconds": 149107.63777971268,
- "updated": 1798641511.5137172,
+ "left": 35,
+ "next": "Our own network, round 9: training",
+ "seconds": 151124.57538294792,
+ "updated": 1798643579.4745247,
  "setups": {},
  "now": null,
  "check": {
@@ -433,6 +433,9 @@
   },
   "hard_9": {
    "time": 1798641511.5136657
+  },
+  "nn_data_9": {
+   "time": 1798643579.474472
   }
  },
  "problems": [
