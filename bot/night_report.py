@@ -166,7 +166,7 @@ def solved(store: Store, key: str, created: float, now: float, plugged_in: bool,
     alive, halted = now - lab.get("time", 0) < 180, str(lab.get("halted") or "")
     if kind == "hot":
         resting = "resting" in halted or "degrees" in halted
-        return alive and not resting and (lab.get("temperature") or 100) <= 85
+        return alive and not resting and (lab.get("temperature") or 100) < 100
     if kind == "power":
         return plugged_in
     if kind == "stuck":

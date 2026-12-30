@@ -20,25 +20,17 @@ from bot.power import normal_priority, one_thread_each
 from bot.settings import LIVE
 from bot.store import Store
 from lab import promote
-from lab.heat import RESTED, STOP, TOO_WARM, Thermometer
+from lab.heat import RESTED, STOP, Thermometer
 from lab.match import PRACTICE, RESULTS
 from lab.safe import write_text
 
 MINUTES = 20
-STAYS = 60  # seconds above 85 in a row
 NOTE = RESULTS / "live_heat.json"
 
 
 def judge(readings: list[tuple[float, float]]) -> str:
     """Why this is too hot, or an empty string. Readings: (second, degrees)."""
-    since = None
-    for when, t in readings:
-        if t >= STOP:
-            return f"reached {t:.0f} °C"
-        since = (when if since is None else since) if t > TOO_WARM else None
-        if since is not None and when - since >= STAYS:
-            return f"stayed above {TOO_WARM} °C"
-    return ""
+    return next((f"reached {t:.0f} °C" for _, t in readings if t >= STOP), "")
 
 
 def play(engine: chess.engine.SimpleEngine, over: threading.Event, dice: random.Random) -> None:
@@ -95,7 +87,7 @@ def main() -> None:
     for threads in (4, 3, 2):
         if str(threads) in note["results"]:
             continue
-        # The worker stops everything at 90 degrees, this practice too.
+        # The worker stops everything at 100 degrees, this practice too.
         if note.get("trying") == threads and store.get("too_hot", 0) > note["since"]:
             why, seen = f"reached {store.get('too_hot_degrees'):.0f} °C", []
         else:

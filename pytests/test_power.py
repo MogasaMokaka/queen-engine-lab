@@ -16,14 +16,14 @@ def test_the_fastest_cool_one_is_chosen():
     results = {
         "boost on / 1": r(2_100_000, 80),
         "2400 MHz / 4": r(4_000_000, 75),
-        "2800 MHz / 4": r(5_000_000, 82),
-        "3200 MHz / 4": r(6_000_000, 84),
+        "2800 MHz / 4": r(5_000_000, 88),
+        "3200 MHz / 4": r(6_000_000, 101, hot=True),
         "3600 MHz / 4": r(7_000_000, 70, hot=True),
         "mild boost / 4": {"too_hot": True, "skipped": "mild boost / 3"},
     }
     assert power_test.best(results) == "2800 MHz / 4"
     text = power_test.table(results)
-    assert "2800 MHz, 4: 5.00, 82 / 85" in text and "stopped, 73 °C" in text and "not tried" in text
+    assert "2800 MHz, 4: 5.00, 88 / 91" in text and "stopped, 73 °C" in text and "not tried" in text
     assert power_test.best({"boost on / 1": r(1, 50)}) is None
 
 

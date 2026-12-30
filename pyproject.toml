@@ -1,4 +1,5 @@
 [tool.ruff]
+extend-exclude = ["docs"] # copies of small helper scripts
 line-length = 110
 target-version = "py311"
 

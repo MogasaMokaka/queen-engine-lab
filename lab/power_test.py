@@ -3,8 +3,8 @@
 python -m lab.power_test measure     every setting with 1 to 4 threads, ten minutes each
 python -m lab.power_test match       the best one against today's live setup
 
-Measures positions a second and the temperature. Whatever passes 90 degrees is stopped, and
-what would be hotter still is not tried. The fastest one that stays at 82 on average then
+Measures positions a second and the temperature. Whatever passes 100 degrees is stopped, and
+what would be hotter still is not tried. The fastest one that stays below that then
 plays today's setup: one thread with boost on. Both sides of a game always run at the same
 processor speed, so today's setup gets more time instead: as much as boost makes it faster. Boost is
 never on in the match: its advantage is simulated, and every result says so.
@@ -33,7 +33,7 @@ from lab.safe import write_text
 NOTE = RESULTS / "power.json"
 SECONDS = 20 if PRACTICE else 600
 WARM_UP = SECONDS // 10  # not counted in the average temperature
-AVERAGE = 82
+AVERAGE = STOP  # the owner took back the 82 degrees on 29 December
 START = 60  # degrees before each measurement, so that all begin alike
 MATCH_CLOCK = "10+0.1"
 LAST_MINUTE = 4 * 60 + 30  # the owner: the morning must not wait for this match
@@ -47,7 +47,7 @@ def plan() -> list[tuple[str, int]]:
 
 
 def hotter(results: dict, setting: str, threads: int) -> str:
-    """The measurement that already passed 90 degrees and must be cooler than this one."""
+    """The measurement that already passed the limit and must be cooler than this one."""
     fixed = [s for s in ORDER if s != "mild boost"]
     for key, r in results.items():
         s, n = key.rsplit(" / ", 1)
@@ -134,7 +134,7 @@ def measure_all() -> None:
             if power.blocked(setting):
                 keep(key, {"blocked": True})
                 continue
-            # At 90 degrees the worker may have stopped us before we could write it down.
+            # At 100 degrees the worker may have stopped us before we could write it down.
             if note.get("trying") == key and store.get("too_hot", 0) > note["since"]:
                 seconds = round(store.get("too_hot") - note["since"])
                 degrees = round(store.get("too_hot_degrees"))
@@ -248,7 +248,7 @@ def match() -> None:
             "Clearly stronger: the live bot uses it."
             if won
             else "Not clearly stronger. The live bot uses it all the same: today's setup overheats, and this"
-            " is the fastest measured setting that stays at 82 °C or less on average."
+            " is the fastest measured setting that stays below 100 °C."
         ),
     )
 

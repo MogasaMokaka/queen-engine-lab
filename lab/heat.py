@@ -1,7 +1,7 @@
-"""Keeps the processor cool: around 80 degrees, not above 85 for more than a minute.
+"""The owner's rule since 29 December 2026: full speed below 100 degrees. At 100 everything pauses,
+and goes on as soon as the processor has cooled to 90. Finished games are always kept.
 
-The number of games at once follows the temperature. At 90 degrees everything rests for
-ten minutes. Finished games are always kept.
+It replaces the old limits of 85 and 90 degrees, and the 82 degrees for the live bot.
 """
 
 import ctypes
@@ -10,12 +10,8 @@ from ctypes import wintypes
 
 from bot.supervisor import NO_WINDOW
 
-STOP, TOO_WARM, AIM, RESTED = 90, 85, 80, 70  # degrees Celsius
-REST = 10 * 60  # seconds without work after 90 degrees
-FEWER_AFTER, RESTART_AFTER = 10, 40  # seconds above 85
-MORE_AFTER = 180  # seconds clearly below 80 before one more game is tried
-REMEMBER = 45 * 60  # do not go back to a number that was too hot before this
-FIRST = 2  # games at once to begin with
+STOP, RESTED = 100, 90  # degrees Celsius: pause, and go on again
+CAREFUL = 2  # games at once while the temperature cannot be read
 
 
 def slow_reading() -> float | None:
@@ -62,59 +58,24 @@ class Thermometer:
 
 
 class Thermostat:
-    """Decides; the worker acts. All times come from outside, so it can be tested."""
+    """Decides; the worker acts."""
 
     def __init__(self, most: int) -> None:
         self.most = most
-        self.at_once = FIRST
-        self.warm_since: float | None = None
-        self.cool_since: float | None = None
-        self.lowered = False
-        self.rest_until = 0.0
+        self.at_once = most
         self.resting = False
-        self.limit, self.limit_until = 99, 0.0  # this many games were too hot, until then
 
-    def fewer(self, now: float) -> None:
-        self.limit, self.limit_until = self.at_once, now + REMEMBER
-        self.at_once = max(1, self.at_once - 1)
-
-    def step(self, t: float | None, now: float, busy: bool = True) -> str:
-        """ "stop": 90 degrees. "rest": one game is too much. "restart": with fewer games.
-        "": go on."""
+    def step(self, t: float | None) -> str:
+        """ "stop": 100 degrees. "resting": not yet down to 90. "": full speed."""
         if self.resting:
-            if now < self.rest_until or (t or 0) > RESTED:
+            if t is None or t > RESTED:
                 return "resting"
-            self.resting, self.warm_since, self.cool_since, self.lowered = False, None, None, False
+            self.resting = False
         if t is None:  # blind: stay careful
-            self.at_once = min(self.at_once, FIRST)
+            self.at_once = min(CAREFUL, self.most)
             return ""
+        self.at_once = self.most
         if t >= STOP:
-            self.fewer(now)
-            self.resting, self.rest_until = True, now + REST
+            self.resting = True
             return "stop"
-        if t > TOO_WARM:
-            self.cool_since = None
-            self.warm_since = now if self.warm_since is None else self.warm_since
-            above = now - self.warm_since
-            alone = self.at_once == 1 and not self.lowered
-            if above >= FEWER_AFTER and not self.lowered and not alone:
-                self.fewer(now)  # tests take this number as soon as a few games end
-                self.lowered = True
-            if above >= RESTART_AFTER:
-                self.warm_since = None
-                if alone:
-                    self.resting, self.rest_until = True, now + 60
-                    return "rest"
-                self.lowered = False
-                return "restart"
-            return ""
-        self.warm_since, self.lowered = None, False
-        if t > AIM - 2 or not busy:
-            self.cool_since = None
-            return ""
-        self.cool_since = now if self.cool_since is None else self.cool_since
-        room = self.at_once + 1 < self.limit or now >= self.limit_until
-        if now - self.cool_since >= MORE_AFTER and self.at_once < self.most and room:
-            self.at_once += 1
-            self.cool_since = None
         return ""

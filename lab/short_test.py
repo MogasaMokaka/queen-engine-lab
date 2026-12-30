@@ -35,9 +35,19 @@ TESTS = {  # name: title, seconds lost by A, network of A ("" = the live one)
     "D_network_1": ("3+0: network 1 (512 wide, faster) instead of the live one", TODAY, "leela-1-512-10.nn"),
 }
 CLOCKS = {"D_bullet_1_1": (60, 1, 120), "D_bullet_2_1": (120, 1, 120)}  # seconds, extra, games
+TWO_SPEED_TESTS = {
+    "K_clock_3_0_share18": (
+        "3+0: use clock better (share 18, early 6) with real 0.17/0.50 s delays",
+        ["P CLOCK_SHARE=18", "P CLOCK_EARLY=6"],
+        360,
+    ),
+}
+QUICK_DELAY, SLOW_DELAY, SLOW_AFTER = 0.17, 0.50, 10.0
 
 
 def clock_of(name: str) -> tuple[int, int, int]:
+    if name in TWO_SPEED_TESTS:
+        return (BASE, 0, TWO_SPEED_TESTS[name][2])
     return CLOCKS.get(name, (BASE, 0, GAMES))
 
 
@@ -50,7 +60,6 @@ def ready() -> bool:
 
 
 def setup(live: dict, name: str) -> dict:
-    title, lost, network = TESTS[name]
     skip = {"Threads", "Hash", "Move Overhead"}
     same = [
         "QueenStyle=0",
@@ -58,6 +67,21 @@ def setup(live: dict, name: str) -> dict:
         *(f"{k}={v}" for k, v in live.items() if k not in skip | {"OwnBook"}),
     ]
     same += [f"Threads={THREADS}", f"Hash={HASH}"]
+    if name in TWO_SPEED_TESTS:
+        title, extra_a, games = TWO_SPEED_TESTS[name]
+        a = [*same, *extra_a]
+        return {
+            "title": title,
+            "max": games,
+            "a": a,
+            "b": same,
+            "lost": [QUICK_DELAY, QUICK_DELAY],
+            "slow_lost": [SLOW_DELAY, SLOW_DELAY],
+            "two_speed": True,
+            "seed": 900,
+            "clock": [BASE, 0],
+        }
+    title, lost, network = TESTS[name]
     a = [f"Network File={file(network)}" if network and x.startswith("Network File=") else x for x in same]
     base, extra, games = clock_of(name)
     plan = {"title": title, "max": games, "a": a, "b": same, "lost": [lost, TODAY], "seed": 900}
@@ -73,9 +97,30 @@ def cost(seconds: float):
     return one
 
 
+def two_speed_cost(quick: float, slow: float):
+    """Real Lichess delay: ~0.17 s for quick moves (<10 s), ~0.50 s after 10+ s of silence."""
+
+    def one(dice: random.Random, thought_s: float) -> float:
+        base = slow if thought_s >= SLOW_AFTER else quick
+        return base * dice.uniform(0.9, 1.15)
+
+    return one
+
+
 def sides(plan: dict, program: str, speed: float) -> dict:
     from lab.promote import as_options
 
+    if plan.get("two_speed"):
+        return {
+            n: {
+                "cmd": program,
+                "options": as_options([*plan[k], f"Move Overhead={max(1, round(1100 * lost / speed))}"]),
+                "margin": 50,
+                "cost": two_speed_cost(lost, slow),
+                "two_speed": True,
+            }
+            for n, k, lost, slow in zip("AB", "ab", plan["lost"], plan["slow_lost"], strict=True)
+        }
     return {
         n: {
             "cmd": program,

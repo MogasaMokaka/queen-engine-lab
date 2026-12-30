@@ -33,6 +33,9 @@ KEPT_PRIVATE = (
     "logs/",
     "state/",
     ".env",
+    "server/",
+    ".github/workflows/server.yml",
+    "bot/client/keep_alive.py",
 )
 MODULES = rb"(?m)^\s*(?:from lab import [^\n]*\bkaggle\b|import lab\.kaggle|from lab\.kaggle)"
 APPROVED = ROOT / "data" / "public.txt"

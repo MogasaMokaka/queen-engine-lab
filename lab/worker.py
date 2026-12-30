@@ -2,7 +2,7 @@
 
 Cores: the bot keeps the first ones, the jobs get the rest at the lowest priority.
 Power: on battery the tests go on while it is above 50%, then they stop until power is back.
-Heat:  the number of games at once follows the temperature, see lab/heat.py.
+Heat:  full speed below 100 degrees, a pause from there until 90, see lab/heat.py.
 Every job can be killed at any moment and carries on from what it saved.
 """
 
@@ -21,7 +21,7 @@ from bot.settings import LOGS, PLAY_FROM, ROOT, STATE, TZ
 from bot.store import Store
 from bot.supervisor import NO_WINDOW, rotating_log
 from lab import finals, jobs, power, promote
-from lab.heat import STOP, Thermometer, Thermostat
+from lab.heat import RESTED, STOP, Thermometer, Thermostat
 from lab.jobs import Job
 from lab.match import RESULTS
 from lab.sprt import SPEED
@@ -30,7 +30,7 @@ log = logging.getLogger("lab")
 FIRST_CORE, LAST_CORE = 3, 7  # cores 0 to 2 belong to the live bot and the user
 FULL, NIGHT = 10, 14  # the most games at once by day and at night, if it stays cool
 QUIET = 60  # seconds without a live game before background work starts again
-MEASURES_HEAT = {"lab.live_heat", "lab.power_test"}  # these watch it themselves; 90 stops them too
+MEASURES_HEAT = {"lab.live_heat", "lab.power_test"}  # these watch it themselves; 100 stops them too
 HEAT_EVERY = 3  # seconds between two looks at the temperature
 RENEW_AFTER = 600  # seconds: broken code must not make it start again and again
 STALL = 45 * 60  # seconds without a word from a job: something is wrong with it
@@ -163,7 +163,7 @@ class Worker:
         log.info("Night: all cores" if night else "Day: some cores stay free")
 
     def check_heat(self) -> str:
-        """Every few seconds. Fewer games when it gets warm, a rest when it gets hot."""
+        """Every few seconds. A pause at 100 degrees, until it has cooled to 90."""
         if time.monotonic() < self.next_heat_check:
             return "resting" if self.thermostat.resting else ""
         self.next_heat_check = time.monotonic() + HEAT_EVERY
@@ -172,7 +172,7 @@ class Worker:
         running = self.process is not None
         if running and self.current and self.current.module in MEASURES_HEAT and (self.heat or 0) < STOP:
             return ""  # it measures the heat itself
-        answer = self.thermostat.step(self.heat, time.monotonic(), running)
+        answer = self.thermostat.step(self.heat)
         self.at_once = self.thermostat.at_once
         if self.at_once != before:
             log.info("Now %s games at once (temperature %s)", self.at_once, self.heat)
@@ -181,11 +181,11 @@ class Worker:
             self.store.set("too_hot_degrees", self.heat)
             self.store.set("too_hot", time.time())
             self.store.alert(
-                f"hot:{time.time():.0f}",
-                f"🌡 The processor reached {self.heat:.0f} °C. Tests rest for 10 minutes, then go on"
-                f" with {self.at_once} at once. Finished games are kept.",
+                f"hot:{time.time() // 3600:.0f}",  # at most one message an hour
+                f"🌡 The processor reached {self.heat:.0f} °C. Tests pause until it has cooled to"
+                f" {RESTED} °C. Finished games are kept.",
             )
-        if answer in {"stop", "rest", "restart"}:
+        if answer == "stop":
             self.halt(f"{self.heat:.0f} degrees, {answer}")
         # Work with a fixed number of threads only grows by starting again: not for one more.
         alone = self.current and (

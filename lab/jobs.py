@@ -454,12 +454,16 @@ def owner_ideas() -> list[Job]:
     same clearly worse positions, one with the switch. Early draws: a repetition counts as a
     little worse than level while the board is still full. The endgame switches are from 28
     December, in games that start as endgames: that shows small gains much sooner."""
-    from lab import weaker
+    from lab import short_test as s, weaker
 
     bad = ["--openings", "trap_starts.epd", "--part", "from worse positions"]
     title = "Dislike of early draws in level positions"
     return [
         switch("TRAP", "Traps when clearly worse", "--max", "6000", *bad),
+        *(
+            Job(n, t, "lab.short_test", ["short"], s.clock_of(n)[2])
+            for n, (t, *_) in s.TWO_SPEED_TESTS.items()
+        ),
         sprt("S_draw_dislike", title, ["P DRAW_DISLIKE=15"], "--max", "6000"),
         # 30 December, from the game against S1hn: never give a pawn away because "it is a draw anyway".
         sprt("S_draw_keep", "Endgame: keep the material when it is a draw", ["P DRAW_KEEP=20"], *ENDINGS),
