@@ -490,6 +490,59 @@ def this_week() -> str:
     return f"{year}-{week:02}"
 
 
+def exam_away_queue() -> list[Job]:
+    """2 to 4 weeks of unattended cloud work while the owner's PC is off for exams (30 Dec 2026).
+
+    Order requested by owner:
+      a) automatic tuning of search numbers with Network 21, in rounds, with a real match each round;
+      b) best open/undecided search ideas, each as one fair SPRT test;
+      c) finding weaknesses: Stockfish-scored misjudged positions saved permanently in cloud/results/;
+      d) regular Stockfish strength benchmarks.
+    """
+    from lab import tuning
+
+    most = ("--max", "6000")
+    out: list[Job] = []
+    # a) Two rounds of automatic search-number tuning with the best proven network (Network 21)
+    for base_round, label in ((21, "r1"), (31, "r2")):
+        for k in range(tuning.ROUNDS):
+            n = base_round + k
+            out.append(
+                Job(
+                    f"tuning_{n}",
+                    f"Search tuning (Network 21, {label}), round {k + 1}",
+                    "lab.tuning",
+                    ["numbers", "--round", str(n)],
+                )
+            )
+        out.append(
+            sprt(
+                f"S_numbers_net21_{label}",
+                f"Search: numbers tuned with Network 21 ({label})",
+                [],
+                "--a-file",
+                str(tuning.tuned(base_round)),
+            )
+        )
+    # b) Best undecided / open search ideas, each as one fair confirmation SPRT test
+    out += [
+        sprt("S_away_correction_moves", "Search: learn wrong scores by last moves (retest)", ["P CORRECTION_MOVES=1"], *most),
+        sprt("S_away_history_pawns", "Search: remember moves by pawn structure (retest)", ["P HISTORY_PAWNS=1"], *most),
+        sprt("S_away_null_cut", "Search: pass only where a cutoff is expected (retest)", ["P NULL_CUT=1"], *most),
+        sprt("S_away_lmr_cut", "Search: less depth where a refutation is expected (retest)", ["P LMR_CUT=1"], *most),
+        sprt("S_away_clock_by_work", "Clock: more time for hard decisions (retest)", ["P CLOCK_BY_WORK=1"], *most),
+        sprt("S_away_qs_hash", "Search: stored move first in captures (retest)", ["P QS_HASH=1"], *most),
+    ]
+    # c) Collect misjudged positions scored by Stockfish permanently in cloud/results/network/worst-*.txt.gz
+    for n in (11, 12, 13):
+        out.append(Job(f"hard_{n}", f"Weaknesses round {n}: Stockfish-scored hard positions", "lab.hard", ["hard", "--round", str(n)]))
+    # d) Regular Stockfish benchmarks to track real strength over the 2-4 weeks
+    out.append(full_strength("7"))
+    for wk in ("2027-01", "2027-02", "2027-03", "2027-04"):
+        out.append(Job(f"weekly_{wk}", f"Stockfish benchmark ({wk})", "lab.weekly", [wk]))
+    return out
+
+
 JOBS: list[Job] = [
     # 1. Fixes from the code review and quick gains, biggest likely gain first.
     *quick_gains(),
@@ -532,4 +585,6 @@ JOBS: list[Job] = [
     # 6. More of the network, and every week again how strong we are.
     *[job for n in range(8, ROUNDS + 1) for job in learning_round(n)],
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
+    # 7. Unattended 2-4 week exam queue (Network 21 tuning, open search retests, hard positions, Stockfish benchmarks).
+    *exam_away_queue(),
 ]

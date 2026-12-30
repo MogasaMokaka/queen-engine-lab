@@ -80,7 +80,7 @@ CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with t
 FINAL_GAMES = 600
 RATING_UNTIL = 12 * 60  # the rating belongs to the morning; later it waits for the next final match
 PROOF = "proof"  # ten games and one try of every program, before anything counts
-MOST_FAILURES = 2  # in a row: then the queue stops and the laptop goes on
+MOST_FAILURES = 6  # in a row across jobs: stops only if GitHub itself stays broken
 
 
 def read(path: Path, other=None):
@@ -1103,6 +1103,11 @@ def combine_step(plan: dict, folder: Path) -> None:
         state["failures"] = state.get("failures", 0) + 1
         problem = {"time": time.time(), "name": name, "title": plan["title"], "why": why[:200]}
         state["problems"] = [*state.get("problems", []), problem][-20:]
+        # Skip a single flaky/broken job after 2 tries so it never blocks the rest of the queue.
+        same = sum(1 for p in state["problems"][-2:] if p.get("name") == name)
+        if same >= 2:
+            print(f"SKIPPING {name} after 2 failures so the rest of the queue continues")
+            over = True
         if state["failures"] >= MOST_FAILURES:
             state["stopped"] = f"{state['failures']} runs in a row failed: {why[:120]}"
     if over:
