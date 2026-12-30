@@ -4,28 +4,28 @@
   "games": 10
  },
  "failures": 0,
- "left": 31,
+ "left": 32,
  "next": "3+0: 0.45 s lost per move instead of 0.2 s",
- "seconds": 108431.04945468903,
- "updated": 1798598672.787576,
+ "seconds": 109330.55491375923,
+ "updated": 1798599596.9639537,
  "setups": {},
  "now": {
   "name": "D_lost_none",
   "title": "3+0: nothing lost per move instead of 0.2 s",
-  "games": 144,
+  "games": 288,
   "most": 360,
   "score": [
-   14,
-   120,
-   10,
-   9.7,
-   21.2
+   32,
+   239,
+   17,
+   18.1,
+   15.7
   ],
   "note": {
    "evidence": 0.0,
    "bound": 2.94
   },
-  "games_a_second": 0.1247769120183404
+  "games_a_second": 0.16008842923605807
  },
  "check": {
   "agrees": true,
