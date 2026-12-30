@@ -361,3 +361,24 @@
 [Result "1/2-1/2"]
 
 1. Nf3 d5 2. d4 Nf6 3. c4 e6 4. Nc3 c6 5. Bg5 h6 6. Bh4 dxc4 7. e4 g5 8. Bg3 b5 9. Be2 Bb7 10. O-O Nbd7 11. Ne5 Bg7 12. Nxf7 Kxf7 13. e5 Nd5 14. Ne4 Ke7 15. Nd6 Qb6 16. Bg4 h5 17. Bxh5 Raf8 18. a4 Rf4 19. Bxf4 Nxf4 20. Bf3 Nd3 21. Nxb7 Qxd4 22. axb5 cxb5 23. g3 N7xe5 24. Bg2 Qb6 25. Qe2 Nxb2 26. Ra2 Nbd3 27. Rfa1 a5 28. Rxa5 Ng4 29. Nc5 Qxc5 30. Ra7+ Kf6 31. Qxg4 Qxf2+ 32. Kh1 Qe3 33. Qf3+ Qxf3 34. Bxf3 Rb8 35. Rf1 Bf8 36. Rb7 Rxb7 37. Bxb7+ Ke5 38. Rxf8 c3 39. Rc8 Kd4 40. Bf3 b4 41. Kg1 b3 42. Bd1 b2 43. Bc2 Ne1 44. Bb1 c2 45. Rxc2 Nxc2 46. Bxc2 Ke3 47. Kg2 g4 48. h3 gxh3+ 49. Kxh3 Kf3 50. Bd1+ Ke3 51. Bc2 Kf3 52. g4 Kf4 53. Bb1 e5 54. g5 Kxg5 55. Kg3 e4 56. Bxe4 Kf6 57. Kf4 b1=Q 58. Bxb1 1/2-1/2
+
+[Event "Lichess"]
+[White "A"]
+[Black "B"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. d3 O-O 6. h3 d6 7. c3 h6 8. Nbd2 a5 9. Re1 Be6 10. Bb5 Qb8 11. Nf1 Qa7 12. d4 exd4 13. Bxc6 dxc3 14. Ba4 Bxf2+ 15. Kh2 Bxe1 16. Qxe1 d5 17. e5 Ne4 18. Be3 Qa6 19. bxc3 Qc4 20. Bc2 Qxc3 21. Qc1 Bf5 22. Bd4 Qc6 23. Rb1 Bg6 24. Nh4 Qc4 25. Qb2 Nc3 26. Bxc3 Qxh4 27. Bxg6 fxg6 28. Be1 Qa4 29. Bg3 h5 30. Nd2 h4 31. Be1 b6 32. Nf3 Rxf3 33. gxf3 Qf4+ 34. Kg2 Rf8 35. Qc3 Qg5+ 36. Kh2 Qf4+ 37. Kg2 d4 38. Qc4+ Kh7 39. Qe2 Qg5+ 40. Kh1 Qf5 41. Qe4 Qxe4 42. fxe4 Rf4 43. Kg2 g5 44. Bd2 Rxe4 45. Bxg5 Rxe5 46. Bd8 a4 47. Bxc7 Re2+ 48. Kf3 Rxa2 49. Rxb6 a3 50. Ra6 d3 51. Bd6 g5 52. Rxa3 Rxa3 53. Bxa3 d2 54. Ke2 Kg6 55. Kxd2 Kf5 56. Ke3 g4 57. hxg4+ Kxg4 58. Kf2 Kh5 59. Be7 Kg6 60. Bxh4 1/2-1/2
+
+[Event "Lichess"]
+[White "B"]
+[Black "A"]
+[Result "1/2-1/2"]
+
+1. c4 e5 2. Nc3 Nf6 3. Nf3 Nc6 4. e3 Bb4 5. Nd5 e4 6. Ng1 O-O 7. a3 Bd6 8. Nxf6+ Qxf6 9. f4 exf3 10. Nxf3 Re8 11. Be2 Ne5 12. Qc2 Nxf3+ 13. Bxf3 Qh6 14. g3 Be5 15. O-O d6 16. Rf2 c6 17. d4 Bf6 18. Bd2 Re7 19. h4 Be6 20. Kg2 Qg6 21. Qxg6 hxg6 22. Rc1 Rae8 23. Bb4 Bd7 24. Bxd6 Rxe3 25. Rd1 g5 26. hxg5 Bxg5 27. Bb4 Bf6 28. Bc3 R8e7 29. Rdd2 Bg5 30. Rd1 Bf6 31. Bb4 Re8 32. Bc3 R8e7 1/2-1/2
+
+[Event "Lichess"]
+[White "B"]
+[Black "A"]
+[Result "1/2-1/2"]
+
+1. c4 e5 2. Nc3 Nf6 3. Nf3 Nc6 4. g3 Bb4 5. Nd5 a5 6. Bg2 O-O 7. O-O d6 8. b3 Bc5 9. Bb2 Nd4 10. Nxf6+ Qxf6 11. e3 Nxf3+ 12. Qxf3 Qxf3 13. Bxf3 Re8 14. d4 Bb6 15. Rfd1 c6 16. a4 e4 17. Be2 Bh3 18. Bc3 g6 19. Rdb1 Bc7 20. g4 f5 21. gxf5 Rf8 22. f6 Rxf6 23. Bf1 Bxf1 24. Kxf1 Rf5 25. b4 axb4 26. Bxb4 Ra7 27. a5 Kf7 28. Kg2 Ke8 29. Ra3 Rg5+ 30. Kf1 Kd7 31. Rab3 Rf5 32. h3 Rh5 33. Kg2 Kc8 34. R3b2 Kd7 35. Be1 Kc8 36. Bb4 Rg5+ 37. Kf1 Rf5 38. Kg2 Rh5 39. Rb3 Rf5 40. Kf1 Rf7 41. Ra3 Ra6 42. Kg2 Rf5 43. Rab3 Rf7 44. Ra3 Rf5 45. Rab3 Ra7 46. R3b2 Rh5 47. Rb3 Rg5+ 48. Kf1 Rf5 49. R3b2 Rf3 50. Kg2 Rf5 51. Rb3 Rf7 52. Ra3 Rf5 53. Rab3 Rf3 54. Ra3 Ra6 55. Ra2 Rf5 56. Rab2 Rg5+ 57. Kf1 Ra7 58. Rb3 Bb8 59. R3b2 Rh5 60. Kg2 Rg5+ 61. Kf1 Rh5 62. Kg2 Rf5 63. Kf1 Rg5 64. Bc3 Rh5 65. Kg2 Rg5+ 66. Kf1 Bc7 67. Bb4 Kb8 68. Rb3 Rh5 69. Kg2 Rg5+ 70. Kf1 Rf5 71. Kg2 Rh5 72. R3b2 Rg5+ 73. Kf1 Rh5 74. Kg2 Rg5+ 75. Kf1 Rf5 76. Kg2 Rf7 77. Ra2 Rf5 78. a6 Kc8 79. axb7+ Rxb7 80. Rbb2 Kd7 81. Bc3 Rxb2 82. Rxb2 Rg5+ 83. Kf1 Rh5 84. Kg2 Rg5+ 85. Kf1 Rh5 86. Kg2 Rg5+ 1/2-1/2
