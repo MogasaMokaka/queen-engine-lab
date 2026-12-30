@@ -4,12 +4,29 @@
   "games": 10
  },
  "failures": 0,
- "left": 32,
- "next": "3+0: network 1 (512 wide, faster) instead of the live one",
- "seconds": 114056.67663049698,
- "updated": 1798604654.6361988,
+ "left": 35,
+ "next": "Traps when clearly worse",
+ "seconds": 114955.60989546776,
+ "updated": 1798605590.1399217,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "D_network_1",
+  "title": "3+0: network 1 (512 wide, faster) instead of the live one",
+  "games": 144,
+  "most": 360,
+  "score": [
+   6,
+   119,
+   19,
+   -31.5,
+   22.9
+  ],
+  "note": {
+   "evidence": 0.0,
+   "bound": 2.94
+  },
+  "games_a_second": 0.16019017761175147
+ },
  "check": {
   "agrees": true,
   "laptop": {
