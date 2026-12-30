@@ -99,6 +99,13 @@ def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     return ap.parse_args(argv)
 
 
+def uneven(sides: list[str], tc: str, b_time: float) -> list[str]:
+    """The clock written behind each engine: B gets `b_time` times the time of A."""
+    base, inc = (float(x) for x in tc.split("+"))
+    half = sides.index("-engine", 1)
+    return [*sides[:half], f"tc={tc}", *sides[half:], f"tc={base * b_time:.2f}+{inc * b_time:.3f}"]
+
+
 def main(argv: list[str] | None = None) -> dict:
     a = arguments(argv)
     if a.a_file:
@@ -121,10 +128,7 @@ def main(argv: list[str] | None = None) -> dict:
     sides = engine_args("A", frozen(a.new), [*plain, *a.a]) + engine_args("B", frozen(a.old), [*plain, *a.b])
     tc = a.tc
     if a.b_time:
-        base, inc = (float(x) for x in a.tc.split("+"))
-        half = sides.index("-engine", 1)
-        own_time = f"tc={base * a.b_time:.2f}+{inc * a.b_time:.3f}"
-        sides, tc = [*sides[:half], f"tc={a.tc}", *sides[half:], own_time], ""
+        sides, tc = uneven(sides, a.tc, a.b_time), ""
     folder = RESULTS / "pgn" / a.name
     folder.mkdir(parents=True, exist_ok=True)
     setup = {"own": own, "sides": sides, "tc": a.tc, "gain": a.gain, "openings": a.openings}

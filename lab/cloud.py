@@ -38,6 +38,7 @@ from lab import (
     short_test,
     sprt,
     stamp,
+    weaker,
     wide_test,
 )
 from lab.match import (
@@ -72,6 +73,7 @@ LONG = {
     "lab.hash_test",
     "lab.clock_test",
     "lab.short_test",
+    "lab.weaker",
 }  # may take more than half an hour
 EACH = 2  # chunks one after the other in one run
 CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with the laptop
@@ -323,6 +325,8 @@ def next_plan(state: dict) -> dict | None:
             plan |= clock_test.setup(best_so_far, int(job.args[-1]))
         if kind == "short":
             plan |= short_test.setup(live_options(), job.name)
+        if kind == "weaker":
+            plan |= weaker.setup(job.name)
         if kind == "hash":
             plan |= hash_setup(int(job.args[-1]))
         if kind == "book":
@@ -384,7 +388,7 @@ def hash_setup(size: int) -> dict:
 def parts_for(plan: dict) -> dict:
     """Which chunks are played in this run, and on how many machines."""
     kind = plan["kind"]
-    if kind in {"sprt", "final", "book", "wide"}:
+    if kind in {"sprt", "final", "book", "wide", "weaker"}:
         side_by_side = AT_ONCE if threads_of([*plan["a"], *plan["b"]]) == 1 else 1
         known = known_chunks(plan["name"])
         left = [i for i in range(plan["max"] // CHUNK) if i not in known]
@@ -459,12 +463,15 @@ def play_games(plan: dict, part: int) -> None:
                 if not Path(file).exists():
                     raise SystemExit(f"{file} does not exist, nothing to test")
     sides = engine_args("A", engine, plan["a"]) + engine_args("B", engine, plan["b"])
+    tc = plan["tc"]
+    if plan.get("b_time"):
+        sides, tc = sprt.uneven(sides, tc, plan["b_time"]), ""
     fens, half = openings(plan["max"] // 2, plan["seed"], plan["openings"]), CHUNK // 2
     until = time.time() + 45 * 60
 
     def play(i: int) -> None:
         if time.time() < until:
-            play_chunk(OUT / f"chunk_{i:04}.pgn", fens[i * half : (i + 1) * half], sides, plan["tc"])
+            play_chunk(OUT / f"chunk_{i:04}.pgn", fens[i * half : (i + 1) * half], sides, tc)
 
     with ThreadPoolExecutor(plan["at_once"]) as pool:
         list(pool.map(play, mine))
@@ -654,7 +661,7 @@ def play_step(plan: dict, part: int) -> None:
     kind = plan["kind"]
     if plan.get("stamped"):
         stamp.part(plan, part, OUT)
-    if kind in {"sprt", "final", "book", "wide"}:
+    if kind in {"sprt", "final", "book", "wide", "weaker"}:
         play_games(plan, part)
     elif kind == "proof":
         try_everything()
@@ -820,6 +827,18 @@ def combine_short(plan: dict, new: list[Path], state: dict) -> bool:
     base, extra = plan.get("clock", [180, 0])
     part = f"{base // 60}+{extra}"
     save(row | {"verdict": "MEASURED", "title": plan["title"], "part": part, "time": round(time.time())})
+    return True
+
+
+def combine_weaker(plan: dict, new: list[Path], state: dict) -> bool:
+    """A measurement against a weaker opponent: a good result proves nothing, so nothing goes live."""
+    _, row = show_games(plan, new, state, CHUNK)
+    if row["games"] < plan["max"]:
+        return False
+    save(
+        row
+        | {"verdict": "MEASURED", "title": plan["title"], "part": plan["part"], "time": round(time.time())}
+    )
     return True
 
 
@@ -1060,6 +1079,8 @@ def combine_step(plan: dict, folder: Path) -> None:
             over = combine_book(plan, new, state)
         elif plan["kind"] == "wide":
             over = combine_wide(plan, new, state)
+        elif plan["kind"] == "weaker":
+            over = combine_weaker(plan, new, state)
         elif plan["kind"] == "short":
             over = combine_short(plan, new, state)
         elif plan["kind"] == "clock":

@@ -66,6 +66,7 @@ lab/convert.py
 lab/diagnose.py
 lab/discover.py
 lab/draw_check.py
+lab/drawn_starts.epd
 lab/endings.epd
 lab/endings.py
 lab/exam.jsonl
@@ -147,6 +148,7 @@ lab/trap_starts.py
 lab/tuning.py
 lab/varied.epd
 lab/watch_live.py
+lab/weaker.py
 lab/weekly.py
 lab/wide_book.py
 lab/wide_book.txt
@@ -200,6 +202,7 @@ pytests/test_supervisor.py
 pytests/test_teacher.py
 pytests/test_trap_starts.py
 pytests/test_tuning.py
+pytests/test_weaker.py
 pytests/test_wide_book.py
 pytests/test_wide_test.py
 pytests/test_wishes.py
