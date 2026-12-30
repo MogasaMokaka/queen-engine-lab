@@ -1044,5 +1044,22 @@
    "network_id": "294d7f430d967f0d"
   },
   "run": "52703364627"
+ },
+ "N_leela_20": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "leela-20-1024-25.nn",
+   "network_id": "910562562de36c59"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "leela-8-1024-25.nn",
+   "network_id": "294d7f430d967f0d"
+  },
+  "run": "52711750295"
  }
 }
