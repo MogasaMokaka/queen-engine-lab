@@ -8,10 +8,16 @@ The rule, written down on 29 December before the wider book was finished and bef
 Each beginning is a position after one or two moves of both sides where one of us is in the wider book
 and the other side has played what strong bots play, as often as they play it. Both sides play every
 beginning with both colours, one minute for the whole game, as in lab/book_test.py.
+
+30 December: the same rule for the next, larger book against the wider one (`python -m lab.wide_test
+big` writes its beginnings).
 """
 
 import json
 import random
+import sys
+from dataclasses import dataclass
+from pathlib import Path
 
 import chess
 
@@ -26,10 +32,41 @@ RESULT = RESULTS / "wide_book.json"
 GAMES, CLOCK, SAVED = book_test.GAMES, book_test.CLOCK, 2.0
 
 
+@dataclass(frozen=True)
+class Test:
+    """One book against the one before it."""
+
+    name: str
+    title: str
+    book: Path
+    starts: str
+    result: Path
+    before: tuple[str, ...] = ()  # more options of the other side: its book
+
+    @property
+    def option(self) -> str:
+        return f"Own Book File={self.book.as_posix()}"
+
+    def ready(self) -> bool:
+        """The engine must know the option too: without it both sides would play the same book."""
+        engine = (ROOT / "src" / "uci.rs").read_text(encoding="utf-8")
+        return self.book.exists() and (ROOT / "lab" / self.starts).exists() and "own book file" in engine
+
+
+WIDE = Test(NAME, TITLE, BOOK, STARTS, RESULT)
+BIG = Test(
+    "B_big_book",
+    "Larger opening book against the current one",
+    ROOT / "lab" / "big_book.txt",
+    "big_book_starts.epd",
+    RESULTS / "big_book.json",
+    (OPTION,),
+)
+TESTS = {t.name: t for t in (WIDE, BIG)}
+
+
 def ready() -> bool:
-    """The engine must know the option too: without it both sides would play the same book."""
-    engine = (ROOT / "src" / "uci.rs").read_text(encoding="utf-8")
-    return BOOK.exists() and (ROOT / "lab" / STARTS).exists() and "own book file" in engine
+    return WIDE.ready()
 
 
 def starts(bots: dict[str, dict[str, int]], book: dict[str, dict[str, set[str]]], many: int) -> list[str]:
@@ -66,9 +103,9 @@ def judge(row: dict, games: list, answer: str = "") -> dict:
     return found
 
 
-def finish(row: dict, games: list, answer: str = "") -> dict:
+def finish(row: dict, games: list, answer: str = "", test: Test = WIDE) -> dict:
     found = judge(row, games, answer)
-    write_text(RESULT, json.dumps(found, indent=1))
+    write_text(test.result, json.dumps(found, indent=1))
     return found
 
 
@@ -76,8 +113,9 @@ def main() -> None:
     from lab.wide_book import BOTS
 
     bots = json.loads(BOTS.read_text(encoding="utf-8"))
-    lines = starts(bots, {s: book_test.known(s, BOOK) for s in ("white", "black")}, GAMES // 2)
-    write_text(ROOT / "lab" / STARTS, "\n".join(lines) + "\n")
+    test = BIG if sys.argv[1:] == ["big"] else WIDE
+    lines = starts(bots, {s: book_test.known(s, test.book) for s in ("white", "black")}, GAMES // 2)
+    write_text(ROOT / "lab" / test.starts, "\n".join(lines) + "\n")
     print(len(lines), "beginnings,", len(set(lines)), "different")
 
 

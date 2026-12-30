@@ -14,6 +14,14 @@ def test_only_the_book_differs():
     assert not {"option.OwnBook=false"} & {*a, *b}
 
 
+def test_the_larger_book_plays_against_the_wider_one():
+    plan = cloud.wide_setup(wide_test.BIG)
+    a, b = (engine_args(n, "x", plan[n]) for n in "ab")
+    assert set(a) - set(b) == {"name=a", f"option.{wide_test.BIG.option}"}
+    assert set(b) - set(a) == {"name=b", f"option.{wide_test.WIDE.option}"}
+    assert plan["openings"] == wide_test.BIG.starts and wide_test.BIG.result != wide_test.WIDE.result
+
+
 def test_the_rule(monkeypatch):
     monkeypatch.setattr(book_test, "used", lambda g: (10.0, 14.0))
     games = [chess.pgn.Game({"White": "A", "Black": "B", "Result": "1-0"})]

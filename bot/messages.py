@@ -238,6 +238,8 @@ COMMANDS = {
     "watch": "Link to watch the bot live",
     "pause": "Finish this game, then rest",
     "resume": "Start playing again",
+    "away": "Quiet mode: play on, one summary a day",
+    "back": "End the quiet mode",
     "help": "List of all commands",
 }
 HELP = "\n".join(["🤖 Commands", *[f"/{name}: {text}" for name, text in COMMANDS.items()]])

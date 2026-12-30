@@ -158,9 +158,12 @@ def cloud_final(state: dict, file: str = "final.json") -> dict | None:
 
 
 def final_played() -> bool:
-    """Both matches of this version are over: the fast one and the long one."""
-    from bot import github
+    """Both matches of this version are over: the fast one and the long one. Never while the
+    owner is away (/away): then the version that is live stays."""
+    from bot import github, hands_off
 
+    if hands_off.is_on(Store()):
+        return False
     files = (github.read(x) for x in ("final.json", "long.json"))
     return all(x.get("day") == finals.name() and "elo" in x for x in files)
 

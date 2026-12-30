@@ -22,6 +22,7 @@ bot/day_report.py
 bot/draws.py
 bot/games_page.py
 bot/github.py
+bot/hands_off.py
 bot/launch.py
 bot/lichess.py
 bot/losses.py
@@ -48,6 +49,8 @@ data/book.txt
 data/book_checked.txt
 data/public.txt
 lab/__init__.py
+lab/big_book.txt
+lab/big_book_starts.epd
 lab/book_check.py
 lab/book_depth.py
 lab/book_openings.epd
@@ -162,6 +165,7 @@ pytests/test_exam.py
 pytests/test_finals.py
 pytests/test_games_page.py
 pytests/test_guard.py
+pytests/test_hands_off.py
 pytests/test_heat.py
 pytests/test_ideas_exam.py
 pytests/test_kaggle.py

@@ -70,7 +70,8 @@ def page(store: Store, now: float, folder: Path = GAMES) -> str:
         who = f"{r['opponent']} ({r['opponent_rating'] or '?'})" + (" tournament" if r["arena"] else "")
         cells = [start, who, r["clock"], r["colour"], result, ours, str(found.get("book", ""))]
         cells += [clock(found.get("left")) if found else "", f"{LICHESS}/{r['id']}"]
-        out.append("| " + " | ".join(cells) + " |")
+        # A game that has just begun is there before its clock and colour are known.
+        out.append("| " + " | ".join("?" if c is None else c for c in cells) + " |")
     done = [r["result"] for r in rows]
     won, drawn, lost = (done.count(x) for x in ("win", "draw", "loss"))
     lines = [

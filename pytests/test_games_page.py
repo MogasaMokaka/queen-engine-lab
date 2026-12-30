@@ -45,3 +45,10 @@ def test_only_the_live_version_is_listed(desk):
     assert "them (2600)" in text and "2454 -> 2457 (+3)" in text and "| 2 | 1:42 |" in text
     assert text.index("now (2600)") < text.index("them (2600)") and "playing" in text
     assert games_page.write(store, t) and (folder / games_page.NAME).exists()
+
+
+def test_a_game_that_has_just_begun_does_not_stop_the_list(desk):
+    store, folder = desk
+    add = "INSERT INTO games (id, started_at, opponent, version) VALUES ('g3', ?, 'new', '6')"
+    store.db.execute(add, (time.time(),))
+    assert "| new (?) | ? | ? | playing |" in games_page.page(store, time.time(), folder)

@@ -206,6 +206,12 @@ def own_book() -> list[Job]:
     return [job] if book_test.ready() else []
 
 
+def bigger_book() -> list[Job]:
+    """After the wider book won: a larger one of the same kind against it."""
+    t = wide_test.BIG
+    return [Job(t.name, t.title, "lab.wide_test", ["wide"], wide_test.GAMES)] if t.ready() else []
+
+
 def wider_book() -> list[Job]:
     """The owner, 29 December: after Leela's networks and the long match; see lab/wide_test.py."""
     job = Job(wide_test.NAME, wide_test.TITLE, "lab.wide_test", ["wide"], wide_test.GAMES)
@@ -467,6 +473,7 @@ JOBS: list[Job] = [
     # The owner, 29 December: Leela's networks first, then what may join version 4 this evening.
     *leela_networks(),
     *short_games(),
+    *bigger_book(),
     *proven_here(),
     *own_book(),
     *search_numbers(),

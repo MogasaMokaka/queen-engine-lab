@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 
 import requests
 
-from bot import arena, github, messages, plan, progress, schedule
+from bot import arena, github, hands_off, messages, plan, progress, schedule
 from bot.day_report import DayReport
 from bot.lichess import BadToken, Lichess, describe
 from bot.night_report import NightReport
@@ -146,8 +146,9 @@ class Notifier:
         self.store, self.tg, self.li, self.username = store, tg, li, username
         self.next_catch_up = 0.0
         self.look_again: dict[str, float] = {}
-        self.night_report = NightReport(store, tg, titles)
-        self.day_report = DayReport(store, tg)
+        self.quiet = hands_off.Quiet(store, tg)  # for everything that is news, not a problem
+        self.night_report = NightReport(store, self.quiet, titles)
+        self.day_report = DayReport(store, self.quiet)
 
     def refresh(self, row, require_end: bool = False) -> None:
         """Copy the official facts about one game into the database."""
@@ -178,7 +179,7 @@ class Notifier:
                     continue
             # Mark first: an unclear timeout must not lead to a second message.
             self.store.update_game(row["id"], start_tried=1)
-            message_id = self.tg.send(messages.game_start(row))
+            message_id = self.quiet.send(messages.game_start(row))
             if message_id is None:
                 self.store.update_game(row["id"], start_tried=0)
                 break
@@ -203,11 +204,11 @@ class Notifier:
                 self.store.update_game(row["id"], end_sent=1)
                 continue
             text = messages.game_end(self.store, row)
-            outcome = self.tg.edit(row["message_id"], text) if row["message_id"] else "gone"
+            outcome = self.quiet.edit(row["message_id"], text) if row["message_id"] else "gone"
             if outcome == "retry":
                 break  # Telegram is unreachable: keep the order and try again later
             self.store.update_game(row["id"], end_sent=1)
-            if outcome == "gone" and self.tg.send(text) is None:
+            if outcome == "gone" and self.quiet.send(text) is None:
                 self.store.update_game(row["id"], end_sent=0)
                 break
 
@@ -220,11 +221,11 @@ class Notifier:
         if shown.get("text") == live["text"]:
             return
         same = shown.get("id") == live["id"] and shown.get("message")
-        outcome = self.tg.edit(shown["message"], live["text"]) if same else "gone"
+        outcome = self.quiet.edit(shown["message"], live["text"]) if same else "gone"
         if outcome == "retry":
             return
         message = shown.get("message")
-        if outcome == "gone" and (message := self.tg.send(live["text"])) is None:
+        if outcome == "gone" and (message := self.quiet.send(live["text"])) is None:
             return
         self.store.set("arena_shown", {"id": live["id"], "text": live["text"], "message": message})
 
@@ -251,6 +252,9 @@ class Notifier:
         quiet = (now or time.time()) < (self.store.get("quiet_until") or 0)
         for row in self.store.open_alerts():
             kind = row["key"].partition(":")[0]
+            if not hands_off.wanted(self.store, row["key"]):
+                self.store.alert_sent(row["key"], sent=2)
+                continue
             if quiet and kind not in LOUD:
                 continue
             if row["created"] < (self.store.get("quiet_until") or 0) and kind in IN_THE_MORNING_REPORT:
@@ -268,6 +272,8 @@ class Notifier:
         first = self.store.get("first_run")
         day = now.date() if now.hour >= SUMMARY_HOUR else now.date() - timedelta(days=1)
         self.summary_once("daily", day, first, lambda: messages.daily_summary(self.store, day))
+        if hands_off.is_on(self.store):
+            return
         sunday = day - timedelta(days=(day.weekday() + 1) % 7)
         monday = sunday - timedelta(days=6)
         self.summary_once(
@@ -280,7 +286,7 @@ class Notifier:
         due = now.replace(hour=MORNING_HOUR, minute=0, second=0).timestamp()
         if not MORNING_HOUR <= now.hour < SUMMARY_HOUR or due < self.store.get("first_run"):
             return
-        if self.store.get(key):
+        if self.store.get(key) or hands_off.is_on(self.store):
             return
         self.store.set(key, True)
         for i, part in enumerate(
@@ -315,6 +321,7 @@ class Notifier:
         schedule.announce(self.store, bool(self.store.get("heartbeat", {}).get("games")))
         self.night_report.tick()
         self.day_report.tick()
+        hands_off.look(self.store)
         self.send_alerts()
         self.morning()
         self.summaries()
@@ -376,6 +383,10 @@ def answer(store: Store, text: str) -> str:
             return schedule.pause(store)
         case "/resume":
             return schedule.resume(store)
+        case "/away":
+            return hands_off.start(store)
+        case "/back":
+            return hands_off.stop(store)
         case _:
             return messages.HELP
 

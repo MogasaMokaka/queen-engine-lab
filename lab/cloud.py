@@ -328,7 +328,7 @@ def next_plan(state: dict) -> dict | None:
         if kind == "book":
             plan |= book_setup()
         if kind == "wide":
-            plan |= wide_setup()
+            plan |= wide_setup(wide_test.TESTS[job.name])
         return plan
     return None
 
@@ -343,15 +343,16 @@ def full_setup() -> dict:
     }
 
 
-def wide_setup() -> dict:
+def wide_setup(test: wide_test.Test = wide_test.WIDE) -> dict:
     plan = book_setup()
     both = [*plan["b"], book_test.OPTION]
+    ours = [x for x in both if not x.startswith("Own Book File=")]
     return plan | {
         "max": wide_test.GAMES,
         "tc": wide_test.CLOCK,
-        "openings": wide_test.STARTS,
-        "a": [*both, wide_test.OPTION],
-        "b": both,
+        "openings": test.starts,
+        "a": [*ours, test.option],
+        "b": [*ours, *test.before],
     }
 
 
@@ -848,12 +849,13 @@ def combine_wide(plan: dict, new: list[Path], state: dict) -> bool:
     state["now"]["note"] = {"evidence": round(value, 2), "bound": round(sprt.BOUND, 2)}
     if not wide_test.over(row, answer):
         return False
-    found = wide_test.finish(row, list(read_games(files)), answer)
+    test = wide_test.TESTS[plan["name"]]
+    found = wide_test.finish(row, list(read_games(files)), answer, test)
     print(found)
     verdict = "PASSED" if found["keep"] else "FAILED"
     save(row | {"verdict": verdict, "title": plan["title"], "part": "openings", "time": round(time.time())})
     if found["keep"]:
-        engine, new_option = frozen(TOOLS / "builds" / "base-5.exe"), [book_test.OPTION, wide_test.OPTION]
+        engine, new_option = frozen(TOOLS / "builds" / "base-5.exe"), [book_test.OPTION, test.option]
         note = row | {"part": "openings"}
         promote.passed(plan["name"], plan["title"], engine, new_option, note, new_option)
         state.setdefault("passed", {})[plan["name"]] = {"new": new_option, "live": new_option}
@@ -1017,7 +1019,7 @@ def result_files(plan: dict) -> list[Path]:
         "final": FINAL,
         "clock": clock_test.FILES.get(plan.get("base")),
         "book": book_test.RESULT,
-        "wide": wide_test.RESULT,
+        "wide": wide_test.TESTS.get(plan["name"], wide_test.WIDE).result,
         "long": LONG_FINAL,
     }
     return [known[kind]] if kind in known else []
