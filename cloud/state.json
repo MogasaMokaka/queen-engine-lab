@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 33,
- "next": "Dislike of early draws in level positions",
- "seconds": 116501.75490498543,
- "updated": 1798607250.532472,
+ "left": 32,
+ "next": "Endgame: keep the material when it is a draw",
+ "seconds": 116738.84817504883,
+ "updated": 1798607529.214136,
  "setups": {},
  "now": null,
  "check": {
@@ -349,6 +349,9 @@
   },
   "S_trap": {
    "time": 1798607250.5324075
+  },
+  "S_draw_dislike": {
+   "time": 1798607529.2140286
   }
  },
  "problems": [
