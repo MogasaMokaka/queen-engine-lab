@@ -817,7 +817,9 @@ def combine_short(plan: dict, new: list[Path], state: dict) -> bool:
         return False
     late = [g for g in read_games(files) if "time" in g.headers.get("Termination", "")]
     print("lost on time:", {s: sum(points_for(g, s) == 0 for g in late) for s in "AB"})
-    save(row | {"verdict": "MEASURED", "title": plan["title"], "part": "3+0", "time": round(time.time())})
+    base, extra = plan.get("clock", [180, 0])
+    part = f"{base // 60}+{extra}"
+    save(row | {"verdict": "MEASURED", "title": plan["title"], "part": part, "time": round(time.time())})
     return True
 
 

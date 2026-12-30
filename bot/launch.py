@@ -12,6 +12,7 @@ import random
 import sys
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,10 +42,13 @@ from bot.settings import (  # noqa: E402
     SECONDS_FOR_OUR_RANGE,
     SECONDS_FOR_WEAKER,
     STATE,
+    TZ,
 )
-from bot.store import Store  # noqa: E402
+from bot.store import Store, day_bounds, local_day  # noqa: E402
+from bot.supervisor import write_config  # noqa: E402
 
 log = logging.getLogger("queen-rules")
+SECONDS_FOR_A_SPEED = 90  # looking for the speed that is due; then the usual blitz games
 
 
 class Hooks:
@@ -175,8 +179,11 @@ class Hooks:
         for c in list(queue) if why != "restarting" else []:
             limit = c.challenger.is_bot and not self.bot_games_left()
             long = 2 * matching.minutes(c.base, c.increment) > arena.minutes_free(self.store)
-            if why or limit or event or long:
+            speed = matching.speed(c.base, c.increment)
+            enough = not self.speed_open(speed, c.base, c.increment)
+            if why or limit or event or long or enough:
                 reason = "a tournament" if event or long else "enough bot games today"
+                reason = f"no {speed} now" if enough else reason
                 log.info("Declining %s: %s", c, why or reason)
                 try:
                     li.decline_challenge(c.id, reason="later")
@@ -326,6 +333,46 @@ class Hooks:
         long as usual, and nearly by 23:00."""
         return min(schedule.seconds_of_play_left() / 60 + 5, arena.minutes_free(self.store) / 2)
 
+    def played_today(self) -> dict[str, int]:
+        """Our rated games against bots since midnight, by speed, without tournaments."""
+        start = day_bounds(local_day(time.time()))[0]
+        rows = self.store.where(
+            "computer=0 AND arena IS NULL AND opponent_is_bot=1 AND started_at >= ? AND clock IS NOT NULL",
+            (start,),
+        )
+        found: dict[str, int] = {}
+        for r in rows:
+            base, _, increment = r["clock"].partition("+")
+            kind = matching.speed(round(60 * float(base)), int(increment or 0))
+            found[kind] = found.get(kind, 0) + 1
+        return found
+
+    def bullet_safe(self) -> bool:
+        """Only after the clock was checked for it, and no more once a bullet game was lost on time."""
+        since = self.store.get("bullet_from")
+        if not since:
+            return False
+        rows = self.store.where("speed='bullet' AND lost_on_time=1 AND started_at >= ?", (since,))
+        return not rows
+
+    def speed_open(self, speed: str, base: int, increment: int) -> bool:
+        """For challenges of others: is this speed fine now?"""
+        if speed == "bullet":
+            return self.bullet_safe()
+        if speed == "classical":
+            ends = matching.minutes(base, increment) <= schedule.seconds_of_play_left() / 60
+            return ends and self.played_today().get(speed, 0) <= matching.CLASSICAL_A_DAY
+        return True
+
+    def due(self) -> str:
+        """The speed to ask for now."""
+        if time.monotonic() - (self.looking_since or time.monotonic()) > SECONDS_FOR_A_SPEED:
+            return "blitz"
+        now = datetime.now(TZ)
+        ahead = any(e["start"] < now.timestamp() + 9 * 3600 for e in arena.planned(self.store))
+        ahead = ahead or bool(arena.running(self.store))
+        return matching.next_speed(self.played_today(), now.hour, ahead, self.bullet_safe())
+
     def choose(self, original, matchmaker):
         """A free bot, and the game it will most likely accept."""
         found, self.other_game = self.other_game, None
@@ -358,8 +405,12 @@ class Hooks:
         trial = self.store.get("trial_clock") or {}  # {"clock": [180, 0], "until": time}
         only = tuple(trial["clock"]) if now < trial.get("until", 0) else None
         casual = bool(self.blocked())  # we ask all the same: these are the casual games of a pause
-        found = []
-        for first in (True, False):  # rated games of the usual clocks, then any game
+        found, speed = [], "blitz" if only or casual else self.due()
+        safe = {c for s, some in matching.CLOCKS.items() if s != "bullet" or self.bullet_safe() for c in some}
+        safe |= {(180, 0)}
+        # Rated games of the speed that is due, then the usual blitz clocks, then any game.
+        for kind in dict.fromkeys([speed, "blitz", ""]):
+            first = bool(kind)
             gap = 0 if first else self.gap()
             found = matching.candidates(
                 self.bots,
@@ -374,14 +425,15 @@ class Hooks:
                 self.weaker,
                 self.dice,
                 casual,
+                matching.CLOCKS[kind] if first else safe,
             )
             found = found[:100]
             if found:
                 busy = self.computer.busy([b["username"] for b, _ in found])
                 found = [x for x in found if x[0]["username"].lower() not in busy]
             low = matching.LOWEST if self.weaker else wanted.low
-            kind = "casual blitz" if casual else "rated blitz" if first else "any game"
-            log.info("%s bots from %s to %s are free, %s", len(found), low, wanted.high, kind)
+            what = "casual blitz" if casual else f"rated {kind}" if first else "any game"
+            log.info("%s bots from %s to %s are free, %s", len(found), low, wanted.high, what)
             if found or casual:
                 break
         self.free_bots = len(found)
@@ -441,6 +493,7 @@ if __name__ == "__main__":
     one_thread_each()
     normal_priority()
     hooks = Hooks()
+    write_config(hooks.store)  # by the rules of now: the supervisor may have started long ago
     hooks.install()
     arena.start(
         os.environ.get("LICHESS_BOT_TOKEN", ""),

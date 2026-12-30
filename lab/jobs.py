@@ -243,7 +243,9 @@ def short_games() -> list[Job]:
 
     if not s.ready():
         return []
-    return [Job(n, title, "lab.short_test", ["short"], s.GAMES) for n, (title, *_) in s.TESTS.items()]
+    return [
+        Job(n, title, "lab.short_test", ["short"], s.clock_of(n)[2]) for n, (title, *_) in s.TESTS.items()
+    ]
 
 
 def bigger_hash() -> list[Job]:

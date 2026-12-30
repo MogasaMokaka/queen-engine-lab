@@ -464,6 +464,9 @@ def test_short_games_are_measured_and_never_go_live(there, monkeypatch):
     assert [x for x in plan["a"] if x not in plan["b"]] == [f"Network File={s.file('leela-1-512-10.nn')}"]
     half = s.setup(live, "D_lost_half")
     assert half["a"] == half["b"]
+    assert half["clock"] == [180, 0]
+    bullet = s.setup(live, "D_bullet_1_1")
+    assert bullet["clock"] == [60, 1] and bullet["max"] == 120 and bullet["a"] == bullet["b"]
     # Twice as fast as the real clock: the allowance shrinks with it, the lost time stays its share.
     two = s.sides(half, "engine", 2.0)
     assert (two["A"]["options"]["Move Overhead"], two["B"]["options"]["Move Overhead"]) == (248, 110)

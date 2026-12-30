@@ -41,7 +41,7 @@ LIVE_CORES = (0, 2)  # only the live bot, Windows and the user; tests stay on th
 FIRST_STRENGTH = 2050
 # Challenges we accept: seconds on the clock and extra seconds a move. What we offer ourselves
 # is in matching.py.
-BASE, EXTRA, NEVER = (60, 600), (0, 5), {(60, 0)}
+BASE, EXTRA, NEVER = (60, 1800), (0, 20), {(60, 0)}
 TEAM = "active-bot-arena"  # we play its tournaments, see arena.py
 HUMAN_STREAK = 5  # games in a row for one human while others wait
 TESTS_BATTERY = 50  # percent; on battery, tests go on only above this

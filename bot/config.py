@@ -40,7 +40,7 @@ def build(rated: bool, threads: int = 1, live: Path = LIVE_ENGINE, options: dict
         max_increment=EXTRA[1],
         bullet_requires_increment=False,
         variants=["standard"],
-        time_controls=["bullet", "blitz", "rapid"],
+        time_controls=["bullet", "blitz", "rapid", "classical"],
         modes=modes,
     )
     config["greeting"] = {

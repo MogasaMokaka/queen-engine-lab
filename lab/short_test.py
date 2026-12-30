@@ -28,9 +28,17 @@ TODAY = 0.2
 MEASURED_WITH = "network-7.nn"  # the laptop's number in laptop_speed belongs to this network
 TESTS = {  # name: title, seconds lost by A, network of A ("" = the live one)
     "D_lost_none": ("3+0: nothing lost per move instead of 0.2 s", 0.0, ""),
+    # Before the first bullet game (30 December): both sides are equal, only losses on time count.
+    "D_bullet_1_1": ("1+1: does the clock hold? Losses on time", TODAY, ""),
+    "D_bullet_2_1": ("2+1: does the clock hold? Losses on time", TODAY, ""),
     "D_lost_half": ("3+0: 0.45 s lost per move instead of 0.2 s", 0.45, ""),
     "D_network_1": ("3+0: network 1 (512 wide, faster) instead of the live one", TODAY, "leela-1-512-10.nn"),
 }
+CLOCKS = {"D_bullet_1_1": (60, 1, 120), "D_bullet_2_1": (120, 1, 120)}  # seconds, extra, games
+
+
+def clock_of(name: str) -> tuple[int, int, int]:
+    return CLOCKS.get(name, (BASE, 0, GAMES))
 
 
 def file(network: str) -> str:
@@ -51,7 +59,9 @@ def setup(live: dict, name: str) -> dict:
     ]
     same += [f"Threads={THREADS}", f"Hash={HASH}"]
     a = [f"Network File={file(network)}" if network and x.startswith("Network File=") else x for x in same]
-    return {"title": title, "max": GAMES, "a": a, "b": same, "lost": [lost, TODAY], "seed": 900}
+    base, extra, games = clock_of(name)
+    plan = {"title": title, "max": games, "a": a, "b": same, "lost": [lost, TODAY], "seed": 900}
+    return plan | {"clock": [base, extra]}
 
 
 def cost(seconds: float):
@@ -84,10 +94,11 @@ def play(plan: dict, part: int, out: Path) -> None:
     program = frozen(TOOLS / "builds" / "base-5.exe")
     known = [x for x in plan["b"] if not x.startswith("Network File=")]
     here = laptop_speed.measure(program, [*known, f"Network File={file(MEASURED_WITH)}"])
-    laptop_speed.clock(BASE, 0, here)  # stops when the measurement makes no sense
+    base, extra = plan.get("clock", (BASE, 0))
+    laptop_speed.clock(base, extra, here)  # stops when the measurement makes no sense
     speed = FAST * here / laptop_speed.LAPTOP
-    print(f"SPEED {here}, the laptop {laptop_speed.LAPTOP}: {BASE / speed:.0f} s for a game", flush=True)
-    rules = argparse.Namespace(base=BASE, inc=0, speed=speed, endless=False, moves=300)
+    print(f"SPEED {here}, the laptop {laptop_speed.LAPTOP}: {base / speed:.0f} s for a game", flush=True)
+    rules = argparse.Namespace(base=base, inc=extra, speed=speed, endless=False, moves=300)
     fens, until = openings(plan["max"] // 2, plan["seed"], "varied.epd"), time.time() + 60 * MINUTES
     for i in plan["chunks"][part :: plan["machines"]]:
         if time.time() > until:

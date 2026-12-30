@@ -18,9 +18,24 @@ GAMES = {
     (300, 3): 13.0,
     (600, 0): 14.0,
     (600, 5): 22.0,
+    (900, 10): 39.0,
+    (1800, 0): 51.0,
+    (1800, 20): 78.0,
 }
 # Rated ones of these are asked for first. 3+0 comes back when the engine uses its clock better there.
 FIRST_GAMES = {(180, 2), (300, 0), (300, 3)}
+# The owner, 30 December: a rating in every main speed. The clocks we ask for, by Lichess's classes.
+CLOCKS = {
+    "bullet": {(120, 1), (60, 1)},
+    "blitz": FIRST_GAMES,
+    "rapid": {(600, 0), (600, 5), (900, 10)},
+    "classical": {(1800, 0), (1800, 20)},
+}
+MIX = {"blitz": 0.5, "rapid": 0.25, "bullet": 0.25}  # share of the day's games
+MORNING = {"blitz": 0.5, "rapid": 0.5}  # until noon
+NOON = 12
+CLASSICAL_A_DAY = 1  # that we ask for, in the afternoon; we accept one more
+USUAL = 22  # minutes: the longest game apart from 15+10 and the classical ones
 LOWEST = 2000  # never weaker bots than this
 MOSTLY = 0.8  # so often a bot from the middle of our range, while one is free
 FEW_GAMES = 15  # Lichess gives new bots 3000; that says nothing yet
@@ -133,7 +148,7 @@ def best_games(
     longer games are better then. `longest`: no game may take more minutes than this."""
     offers = memory.of(bot["username"])
     perfs = bot.get("perfs", {})
-    played = {s: perfs.get(s, {}).get("games", 0) for s in ("bullet", "blitz", "rapid")}
+    played = {s: perfs.get(s, {}).get("games", 0) for s in CLOCKS}
     everything = sum(played.values()) or 1
     out = []
     for clock, minutes in GAMES.items():
@@ -160,7 +175,9 @@ def follow_up(bot: dict, memory: Memory, last: Offer, now: float, longest: float
         return None
     if last.answer in {"casual", "rated"}:
         return Choice(last.clock, last.answer == "rated", 1)
+    kinds = {speed(*last.clock), "blitz"}  # not suddenly a bullet or a classical game
     others = [c for c in best_games(bot, memory, now, longest) if c.clock != last.clock]
+    others = [c for c in others if speed(*c.clock) in kinds]
     if not others:
         return None
     # No reason given for a rated game: change both, the clock and the rating.
@@ -204,10 +221,12 @@ def candidates(
     weaker: bool = False,
     dice: random.Random | None = None,
     casual: bool = False,
+    clocks: set[tuple[int, int]] | None = None,
 ) -> list[tuple[dict, Choice]]:
-    """Bots in our range and a game for each. `first`: only rated games of the usual blitz clocks.
-    `only`: just this clock, for a trial. `casual`: never a rated game. `weaker`: bots below our
-    range too, when nobody in it accepts."""
+    """Bots in our range and a game for each. `first`: only rated games of the usual blitz clocks,
+    or of `clocks`. Without it: any game of `clocks`, but not the longest. `only`: just this clock,
+    for a trial. `casual`: never a rated game. `weaker`: bots below our range too, when nobody in it
+    accepts."""
     out, low = [], min(LOWEST, wanted_range.low) if weaker else wanted_range.low
     for bot in bots:
         name = bot["username"]
@@ -216,8 +235,11 @@ def candidates(
         choices = best_games(bot, memory, now, longest, gap, casual)
         fitting = [c for c in choices if in_range(bot, c.clock, low, wanted_range.high)]
         if first:
-            wanted = {only} if only else FIRST_GAMES
+            wanted = {only} if only else clocks or FIRST_GAMES
             fitting = [c for c in fitting if c.rated != casual and c.clock in wanted]
+        else:
+            allowed = clocks or set(GAMES)
+            fitting = [c for c in fitting if GAMES[c.clock] <= USUAL and c.clock in allowed]
         if fitting:
             # Mostly the likeliest game, but others too: that is how we learn what bots accept.
             chosen = dice.choices(fitting, [c.score for c in fitting])[0] if dice else fitting[0]
@@ -242,6 +264,18 @@ def pick(
     return dice.choices(group, [x[1].score ** 2 for x in group])[0] if group else None
 
 
+def next_speed(played: dict[str, int], hour: int, tournament_ahead: bool, bullet: bool) -> str:
+    """The speed that is furthest behind its share of today's games against bots. `bullet`: whether
+    our clock is safe there."""
+    if hour >= NOON and not tournament_ahead and played.get("classical", 0) < CLASSICAL_A_DAY:
+        return "classical"
+    shares = dict(MORNING if hour < NOON else MIX)
+    if not bullet:
+        shares.pop("bullet", None)
+    games = 1 + sum(played.get(s, 0) for s in shares)
+    return max(shares, key=lambda s: shares[s] / sum(shares.values()) * games - played.get(s, 0))
+
+
 def minutes_between(games_left: int, seconds_left: float) -> float:
     """How far apart games must start so that they last until the evening."""
     return seconds_left / 60 / games_left if games_left > 0 else 1e9
@@ -249,7 +283,7 @@ def minutes_between(games_left: int, seconds_left: float) -> float:
 
 def must_wait(gap: float, since_last_start: float) -> bool:
     """Even the longest games would use up our daily games too early: leave a pause."""
-    return gap > max(GAMES.values()) and since_last_start < 60 * gap
+    return gap > USUAL and since_last_start < 60 * gap
 
 
 def coming_back(times: Sequence[float], seconds_left: float, now: float | None = None) -> int:

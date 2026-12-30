@@ -31,7 +31,7 @@ def test_clocks_we_accept():
     for c in GAMES:
         assert rules.clock_allowed(*c)
     assert rules.clock_allowed(60, 5) and rules.clock_allowed(420, 4) and rules.clock_allowed(120, 0)
-    for c in [(60, 0), (30, 1), (601, 0), (180, 6), (None, None), (900, 5)]:
+    for c in [(60, 0), (30, 1), (1801, 0), (180, 21), (None, None), (0, 5)]:
         assert not rules.clock_allowed(*c)
     c = config.build(rated=True)["challenge"]
     assert set(c["modes"]) == {"rated", "casual"}
@@ -62,7 +62,7 @@ def test_one_other_game_after_a_refusal():
     other = second("timecontrol")
     assert other.clock != (180, 0) and other.rated
     assert not second("generic").rated
-    assert GAMES[second("tooslow").clock] < GAMES[(180, 0)]
+    assert second("tooslow") is None  # only bullet is quicker, and that has a rule of its own
     assert second("later") is None and second("nobot") is None
 
 
@@ -385,3 +385,57 @@ def test_only_our_own_casual_games_pass_a_pause(tmp_path):
     s.set("restart_client", True)
     assert hooks.blocked_for_us(s) == "restarting"
     s.close()
+
+
+def test_the_speed_that_is_behind_comes_next():
+    def day(hour, games, ahead=False, bullet=True):
+        played, seen = {}, []
+        for _ in range(games):
+            kind = matching.next_speed(played, hour, ahead, bullet)
+            played[kind] = played.get(kind, 0) + 1
+            seen.append(kind)
+        return played, seen
+
+    assert day(9, 12, ahead=True)[0] == {"blitz": 6, "rapid": 6}
+    assert day(15, 17)[0] == {"classical": 1, "blitz": 8, "rapid": 4, "bullet": 4}
+    assert "classical" not in day(15, 12, ahead=True)[0]
+    assert "bullet" not in day(15, 12, bullet=False)[0]
+    # This morning: seven blitz games are behind us, so rapid catches up first.
+    assert matching.next_speed({"blitz": 7}, 6, True, False) == "rapid"
+
+
+def test_the_client_asks_for_the_speed_that_is_due(client, monkeypatch):
+    c = client
+    everything = {s: {"games": 90, "rating": 2500, "prov": False} for s in matching.CLOCKS}
+    bots = [{"username": n, "perfs": everything} for n in "bcdefgh"]
+    c.hooks.computer.bots = lambda: bots
+    for speed, clocks in matching.CLOCKS.items():
+        monkeypatch.setattr(c.hooks, "due", lambda speed=speed: speed)
+        c.hooks.looking_since = None
+        found = c.hooks.free_bot(c.m)
+        assert found[1].clock in clocks and found[1].rated
+    # Nobody plays classical: a usual blitz game instead, never a bullet game that is not allowed.
+    few = {k: v for k, v in everything.items() if k != "classical"}
+    c.hooks.computer.bots = lambda: [{"username": n, "perfs": few} for n in "bcdefgh"]
+    c.hooks.bots_time = -1e9
+    assert c.hooks.free_bot(c.m)[1].clock in matching.FIRST_GAMES
+
+
+def test_bullet_stops_after_a_loss_on_time(client):
+    c = client
+    assert not c.hooks.bullet_safe() and not c.hooks.speed_open("bullet", 120, 1)
+    c.store.set("bullet_from", 100)
+    assert c.hooks.bullet_safe()
+    c.store.add_game("old", "x", started_at=50, speed="bullet", lost_on_time=1)
+    assert c.hooks.bullet_safe()
+    c.store.add_game("new", "x", started_at=150, speed="bullet", lost_on_time=1)
+    assert not c.hooks.bullet_safe()
+
+
+def test_only_two_classical_games_a_day(client):
+    c = client
+    assert c.hooks.speed_open("classical", 1800, 20) and c.hooks.speed_open("blitz", 300, 3)
+    for name in ("k1", "k2"):
+        c.store.add_game(name, "x", opponent_is_bot=1, computer=0, clock="30+0", speed="classical")
+    assert c.hooks.played_today() == {"classical": 2}
+    assert not c.hooks.speed_open("classical", 1800, 20)
