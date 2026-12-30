@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Stockfish benchmark (2027-03)",
- "seconds": 176431.4164876938,
- "updated": 1798670928.3776445,
+ "left": 1,
+ "next": "Stockfish benchmark (2027-04)",
+ "seconds": 177036.27817344666,
+ "updated": 1798671578.8130937,
  "setups": {},
  "now": null,
  "check": {
@@ -535,6 +535,9 @@
   },
   "weekly_2027-02": {
    "time": 1798670928.377557
+  },
+  "weekly_2027-03": {
+   "time": 1798671578.813021
   }
  },
  "problems": [
@@ -785,5 +788,5 @@
   }
  },
  "left_leela": 0,
- "weekly_text": "\ud83d\udccf Weekly test against Stockfish, week 2027-02\n\nLevel 2790: 19 of 20 points\nLevel 2890: 19.5 of 20 points\nLevel 2990: 18 of 20 points\nLevel 3090: 18.5 of 20 points\nLevel 3190: 15.5 of 20 points\n\nThat is about 3426 on Stockfish's own scale. Lichess ratings are different.\nI lost 3 games, most often by a mistake in the middlegame (3). That is next to fix."
+ "weekly_text": "\ud83d\udccf Weekly test against Stockfish, week 2027-03\n\nLevel 2790: 18.5 of 20 points\nLevel 2890: 17 of 20 points\nLevel 2990: 19 of 20 points\nLevel 3090: 17.5 of 20 points\nLevel 3190: 16 of 20 points\n\nThat is about 3378 on Stockfish's own scale. Lichess ratings are different.\nI lost 2 games, most often by getting worse little by little (1). That is next to fix."
 }
