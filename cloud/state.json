@@ -4,29 +4,12 @@
   "games": 10
  },
  "failures": 0,
- "left": 36,
- "next": "Leela network 17: trained from the start on both data sources mixed",
- "seconds": 112108.37254095078,
- "updated": 1798602486.2356846,
+ "left": 35,
+ "next": "Leela network 18: network 3 trained on with the new data",
+ "seconds": 112322.36856532097,
+ "updated": 1798602736.112179,
  "setups": {},
- "now": {
-  "name": "D_lost_half",
-  "title": "3+0: 0.45 s lost per move instead of 0.2 s",
-  "games": 144,
-  "most": 360,
-  "score": [
-   2,
-   127,
-   15,
-   -31.5,
-   18.4
-  ],
-  "note": {
-   "evidence": 0.0,
-   "bound": 2.94
-  },
-  "games_a_second": 0.1847369496830455
- },
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -348,6 +331,9 @@
   },
   "D_bullet_2_1": {
    "time": 1798601678.058998
+  },
+  "N_leela_17": {
+   "time": 1798602736.1121044
   }
  },
  "problems": [
@@ -522,5 +508,5 @@
    "live": null
   }
  },
- "left_leela": 3
+ "left_leela": 2
 }
