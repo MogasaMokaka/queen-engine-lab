@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 18,
- "next": "Search tuning (Network 21, r2), round 3",
- "seconds": 164607.8464694023,
- "updated": 1798657775.0655878,
+ "left": 17,
+ "next": "Search tuning (Network 21, r2), round 4",
+ "seconds": 165440.52945804596,
+ "updated": 1798658647.984129,
  "setups": {},
  "now": null,
  "check": {
@@ -487,6 +487,9 @@
   },
   "tuning_32": {
    "time": 1798657775.0655377
+  },
+  "tuning_33": {
+   "time": 1798658647.984082
   }
  },
  "problems": [
