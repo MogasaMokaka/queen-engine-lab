@@ -152,6 +152,7 @@ lab/wide_book.txt
 lab/wide_book_starts.epd
 lab/wide_test.py
 lab/worker.py
+look.json
 pyproject.toml
 pytests/__init__.py
 pytests/conftest.py
