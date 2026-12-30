@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 33,
- "next": "1+1: does the clock hold? Losses on time",
- "seconds": 109807.24954152107,
- "updated": 1798600100.3606226,
+ "left": 32,
+ "next": "2+1: does the clock hold? Losses on time",
+ "seconds": 110411.43279695511,
+ "updated": 1798600735.0005362,
  "setups": {},
  "now": null,
  "check": {
@@ -325,6 +325,9 @@
   },
   "D_lost_none": {
    "time": 1798600100.3605635
+  },
+  "D_bullet_1_1": {
+   "time": 1798600735.0004737
   }
  },
  "problems": [
