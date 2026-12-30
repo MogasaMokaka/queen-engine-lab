@@ -26,7 +26,8 @@
   "P LMR_TAKE": 1,
   "P LESS_AFTER_BEST": 1,
   "P NET_MATERIAL": 1,
-  "P HINDSIGHT": 1
+  "P HINDSIGHT": 1,
+  "P TRADE_EXTENSION": 1
  },
  "live_options": {
   "Threads": 4,
@@ -58,7 +59,8 @@
   "P NET_MATERIAL": 1,
   "P HINDSIGHT": 1,
   "OwnBook": "true",
-  "Own Book File": "/home/runner/work/queen-engine-lab/queen-engine-lab/lab/wide_book.txt"
+  "Own Book File": "/home/runner/work/queen-engine-lab/queen-engine-lab/lab/wide_book.txt",
+  "P TRADE_EXTENSION": 1
  },
  "waiting": [
   {
@@ -266,6 +268,15 @@
    "part": "",
    "elo": 19.3,
    "margin": 13.6,
+   "games": 1080
+  },
+  {
+   "name": "S_trade_extension",
+   "title": "Endgame: check trades into pawn endings",
+   "time": 1798612018.280417,
+   "part": "endgames only",
+   "elo": 4.5,
+   "margin": 5.9,
    "games": 1080
   }
  ],
@@ -476,8 +487,17 @@
    "elo": 19.3,
    "margin": 13.6,
    "games": 1080
+  },
+  {
+   "name": "S_trade_extension",
+   "title": "Endgame: check trades into pawn endings",
+   "time": 1798612018.280417,
+   "part": "endgames only",
+   "elo": 4.5,
+   "margin": 5.9,
+   "games": 1080
   }
  ],
- "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-782634b40b27.exe",
+ "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-5f7bc0a1580d.exe",
  "held": ""
 }

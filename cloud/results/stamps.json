@@ -959,5 +959,22 @@
    "network_id": "294d7f430d967f0d"
   },
   "run": "52693759345"
+ },
+ "S_trade_extension": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "leela-8-1024-25.nn",
+   "network_id": "294d7f430d967f0d"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "leela-8-1024-25.nn",
+   "network_id": "294d7f430d967f0d"
+  },
+  "run": "52694228079"
  }
 }
