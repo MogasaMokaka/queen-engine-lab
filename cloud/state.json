@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 24,
- "next": "Hash table: 1024 MB instead of 128, 3-minute games",
- "seconds": 129049.15754365921,
- "updated": 1798620538.978026,
+ "left": 23,
+ "next": "Hash table: the best size",
+ "seconds": 132214.45635008812,
+ "updated": 1798623742.6666594,
  "setups": {},
  "now": null,
  "check": {
@@ -388,6 +388,9 @@
   },
   "N_leela_21": {
    "time": 1798620538.9779775
+  },
+  "H_hash_1024_slow": {
+   "time": 1798623742.6665626
   }
  },
  "problems": [
