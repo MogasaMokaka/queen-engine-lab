@@ -112,3 +112,4 @@ S_follow_three,217,633,230,-4.2,12.2,1080,0,14.05,7.5,66.9,31.0,5.7,2.5,14.1,7.5
 S_hash_fifty,231,629,220,3.5,6.0,1080,0,7.2,43.9,0.3,0.0,4.4,2.7,7.62,43.5,0.4,0.0,4.3,2.4,PASSED,Endgame: respect the 50-move limit,endgames only,1798634873,d4fc6b657d1bff17,leela-21-1024-25.nn,d4fc6b657d1bff17,leela-21-1024-25.nn
 N_network_8,67,222,791,-281.9,22.1,1080,0,14.02,6.8,64.2,29.4,16.0,0.3,14.65,8.0,70.3,34.6,3.6,7.5,FAILED,"Our own network, round 8",,1798640503,d4fc6b657d1bff17,network-8.nn,d4fc6b657d1bff17,leela-21-1024-25.nn
 N_network_9,66,222,792,-283.1,21.5,1080,0,14.02,7.6,62.8,26.9,15.9,0.7,14.32,8.7,67.0,32.9,3.5,9.0,FAILED,"Our own network, round 9",,1798645636,d4fc6b657d1bff17,network-9.nn,d4fc6b657d1bff17,leela-21-1024-25.nn
+N_network_10,74,220,786,-275.0,22.1,1080,0,14.2,7.3,64.3,28.7,15.7,0.6,14.26,8.4,70.1,38.7,3.7,8.9,FAILED,"Our own network, round 10",,1798651011,d4fc6b657d1bff17,network-10.nn,d4fc6b657d1bff17,leela-21-1024-25.nn

@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 28,
- "next": "Our own network, round 10",
- "seconds": 157937.13320302963,
- "updated": 1798650719.602044,
+ "left": 27,
+ "next": "Weekly test against Stockfish",
+ "seconds": 158196.59428429604,
+ "updated": 1798651011.4597447,
  "setups": {},
  "now": null,
  "check": {
@@ -457,6 +457,9 @@
   },
   "learned_10": {
    "time": 1798650719.6020098
+  },
+  "N_network_10": {
+   "time": 1798651011.4596698
   }
  },
  "problems": [
