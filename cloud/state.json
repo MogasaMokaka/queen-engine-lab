@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 34,
- "next": "Traps when clearly worse",
- "seconds": 116295.25870871544,
- "updated": 1798607010.09209,
+ "left": 33,
+ "next": "Dislike of early draws in level positions",
+ "seconds": 116501.75490498543,
+ "updated": 1798607250.532472,
  "setups": {},
  "now": null,
  "check": {
@@ -346,6 +346,9 @@
   },
   "D_network_1": {
    "time": 1798607010.0920095
+  },
+  "S_trap": {
+   "time": 1798607250.5324075
   }
  },
  "problems": [
