@@ -738,5 +738,22 @@
    "network_id": "c88f0eb306c04f13"
   },
   "run": "52669917380"
+ },
+ "D_lost_half": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "eb9e578765329dbf",
+   "bench": 860754,
+   "network": "leela-3-1024-10.nn",
+   "network_id": "c88f0eb306c04f13"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "eb9e578765329dbf",
+   "bench": 860754,
+   "network": "leela-3-1024-10.nn",
+   "network_id": "c88f0eb306c04f13"
+  },
+  "run": "52672069829"
  }
 }
