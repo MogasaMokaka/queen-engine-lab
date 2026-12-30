@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 21,
- "next": "Search: numbers tuned with Network 21 (r1)",
- "seconds": 162696.28886461258,
- "updated": 1798655747.7417424,
+ "left": 20,
+ "next": "Search tuning (Network 21, r2), round 1",
+ "seconds": 162931.09720611572,
+ "updated": 1798656022.262781,
  "setups": {},
  "now": null,
  "check": {
@@ -478,6 +478,9 @@
   },
   "tuning_25": {
    "time": 1798655747.7416697
+  },
+  "S_numbers_net21_r1": {
+   "time": 1798656022.2626941
   }
  },
  "problems": [
@@ -678,6 +681,21 @@
   "S_hash_fifty": {
    "new": [
     "P HASH_FIFTY=1"
+   ],
+   "live": null
+  },
+  "S_numbers_net21_r1": {
+   "new": [
+    "P RFP_MARGIN=39",
+    "P LMR_DIVISOR=222",
+    "P LMR_BASE=100",
+    "P LMR_HISTORY=8832",
+    "P FUTILITY_BASE=81",
+    "P FUTILITY_STEP=65",
+    "P SEE_QUIET=46",
+    "P SEE_CAPTURE=97",
+    "P DELTA=200",
+    "P ASPIRATION=10"
    ],
    "live": null
   }
