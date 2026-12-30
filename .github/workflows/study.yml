@@ -1,4 +1,4 @@
-# Exams of single chess ideas: promotions and pawn moves. See lab/ideas_exam.py.
+# Exams of single chess ideas: promotions and pawn moves (lab/ideas_exam.py), won endgames (lab/progress.py).
 name: Study
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 2 # the queue uses 18 of the 20 free machines
       matrix:
-        part: [promotions, pawns-0, pawns-1]
+        part: [live-0, match-0, live-1, match-1]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -38,6 +38,8 @@ jobs:
                 python -m lab.ideas_exam solve "$PWD/cloud/results/network/$net.nn" study-promotions.jsonl "P KNIGHT_PROMOTION=$way"
               done
             done | tee study-solved.txt
+          elif [ "${PART%-*}" = live ] || [ "${PART%-*}" = match ]; then
+            python -m lab.progress run "$PART" "study-$PART.jsonl"
           else
             python -m lab.ideas_exam pawns "${PART#pawns-}" 2 "study-$PART.jsonl"
           fi

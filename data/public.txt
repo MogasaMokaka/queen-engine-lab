@@ -107,6 +107,7 @@ lab/position_study.py
 lab/power.py
 lab/power_test.py
 lab/practice.py
+lab/progress.py
 lab/promote.py
 lab/publish.py
 lab/queen_jobs.py
@@ -181,6 +182,7 @@ pytests/test_plan.py
 pytests/test_ponder_check.py
 pytests/test_position_study.py
 pytests/test_power.py
+pytests/test_progress.py
 pytests/test_publish.py
 pytests/test_quick_moves.py
 pytests/test_safe.py
