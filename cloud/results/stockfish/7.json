@@ -1,0 +1,23 @@
+{
+ "version": "7",
+ "games": 100,
+ "wins": 0,
+ "draws": 41,
+ "losses": 59,
+ "causes": {
+  "slowly": 45,
+  "tactics": 7,
+  "king": 4,
+  "endgame": 3
+ },
+ "elo": -235,
+ "played_by": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "leela-3-1024-10.nn",
+   "network_id": "c88f0eb306c04f13"
+  }
+ }
+}

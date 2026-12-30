@@ -1598,5 +1598,15 @@
    "network_id": "bbe346d1396e3005"
   },
   "run": "52844531702"
+ },
+ "F_stockfish_7": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "leela-3-1024-10.nn",
+   "network_id": "c88f0eb306c04f13"
+  },
+  "run": "52848530694"
  }
 }

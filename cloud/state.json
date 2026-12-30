@@ -3,11 +3,11 @@
   "time": 1798477705.8680303,
   "games": 10
  },
- "failures": 4,
- "left": 5,
- "next": "Version 7 against full-strength Stockfish",
- "seconds": 173608.2922053337,
- "updated": 1798667976.9227064,
+ "failures": 0,
+ "left": 4,
+ "next": "Stockfish benchmark (2027-01)",
+ "seconds": 175251.12548208237,
+ "updated": 1798669665.3383348,
  "setups": {},
  "now": null,
  "check": {
@@ -526,6 +526,9 @@
   },
   "hard_13": {
    "time": 1798667976.9226582
+  },
+  "F_stockfish_7": {
+   "time": 1798669665.3382158
   }
  },
  "problems": [
