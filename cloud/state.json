@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 0,
- "next": null,
- "seconds": 208789.98911190033,
- "updated": 1798739139.8240962,
+ "left": 2,
+ "next": "Auto: king safety KING_ATTACKER=27 vs 23",
+ "seconds": 209573.1724936962,
+ "updated": 1798739962.8461711,
  "setups": {},
  "now": null,
  "check": {
@@ -586,6 +586,9 @@
   },
   "T_v7_phone_rfp_46": {
    "time": 1798739139.8240273
+  },
+  "T_auto_king_threats_98": {
+   "time": 1798739962.8460538
   }
  },
  "problems": [
