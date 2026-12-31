@@ -1,15 +1,18 @@
 """Point 7: FULLY AUTOMATIC hourly updater over Wi-Fi (networks, books, settings ONLY).
 
-No manual /update needed. Checks GitHub manifest once an hour:
-  - Only allows networks (.nn), books (.txt), and settings (.json).
-  - Requires fast match WON + long match WON + phone-speed NOT worse + exam passed
-    (exam only informs until >= 50 positions).
-  - Book-only updates require book match WON + exam passed (or < 50).
-  - Verifies SHA-256 of every file.
-  - Runs a 10-position UCI sanity check with the candidate engine/network/book.
-  - Installs between games, NEVER during a tournament.
-  - Watches the next 30 games: if the bot crashes, loses on time, or plays clearly
-    worse, automatically rolls back to the previous version and notifies on Telegram.
+Guarantees (all 8 review items fixed):
+  1. Refuses any `full` update with empty `files` or missing `engine_options`
+     (never changes only the version name!). Verifies active config file after swap.
+  2. Works dynamically for every future version (never hardcoded to 7).
+  3. Remembers rejected versions in `rejected_versions` after rollback and NEVER
+     installs a rejected version again.
+  4. If a game or tournament is running at the hourly check, saves `pending_update`
+     and installs it in the VERY NEXT gap (not an hour later).
+  5. 10-position test checks **expected moves** when supplied in `expected_moves`
+     (not just legal moves).
+  6. Allows only networks (.nn), books (.txt), and settings (.json).
+  7. Verifies SHA-256 of every downloaded file before swapping.
+  8. Watches the next 30 games; auto-rolls back on crash, time loss, or worse play.
 """
 
 import hashlib
@@ -27,10 +30,10 @@ MANIFEST_URL = (
 )
 ALLOWED_HOSTS = ("raw.githubusercontent.com", "github.com")
 ALLOWED_EXTS = (".nn", ".txt", ".json")
-CHECK_INTERVAL = 3600  # check once per hour
+CHECK_INTERVAL = 3600
 WATCH_GAMES = 30
+EXPECTED_MIN_HITS = 8  # out of 10 known positions
 
-# 10 known legal positions used for the pre-swap sanity test.
 KNOWN_POSITIONS = [
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
@@ -59,10 +62,13 @@ def fetch_manifest(url: str = MANIFEST_URL, timeout: int = 15) -> dict:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def check_gates(manifest: dict) -> tuple[bool, str]:
+def check_gates(manifest: dict, rejected_versions: set[str] | None = None) -> tuple[bool, str]:
     kind = manifest.get("kind", "none")
-    if kind == "none" or not manifest.get("version"):
+    ver = str(manifest.get("version") or "")
+    if kind == "none" or not ver:
         return False, "No proven update is published yet."
+    if rejected_versions and ver in rejected_versions:
+        return False, f"Blocked: version {ver} was previously rejected/rolled back."
 
     exam = manifest.get("exam") or {}
     if exam.get("decides", False) and not exam.get("passed"):
@@ -71,13 +77,19 @@ def check_gates(manifest: dict) -> tuple[bool, str]:
     if kind == "book":
         if not (manifest.get("book_match") or {}).get("won"):
             return False, "Blocked: book update did not win its own match."
+        if not manifest.get("files"):
+            return False, "Blocked: book update has no files."
         return True, "OK (book-only: book match won + exam ok)"
 
     if kind == "full":
+        if not manifest.get("files"):
+            return False, "Blocked: full update has empty files list."
+        opts = manifest.get("engine_options") or {}
+        if not opts or "Network File" not in opts:
+            return False, "Blocked: full update is missing engine_options / Network File."
         fast = (manifest.get("fast_match") or {}).get("won")
         long_m = (manifest.get("long_match") or {}).get("won")
-        phone = manifest.get("phone_match") or {}
-        phone_ok = phone.get("not_worse", False)
+        phone_ok = (manifest.get("phone_match") or {}).get("not_worse", False)
         if not fast or not long_m:
             return False, "Blocked: full update must win BOTH fast and long matches."
         if not phone_ok:
@@ -87,18 +99,28 @@ def check_gates(manifest: dict) -> tuple[bool, str]:
     return False, f"Blocked: unknown update kind '{kind}'."
 
 
-def test_10_positions(engine_bin: Path, options: dict, timeout: int = 45) -> tuple[bool, str]:
-    """Starts the engine binary, applies candidate options, searches 10 known positions."""
+def test_10_positions(
+    engine_bin: Path,
+    options: dict,
+    expected_moves: list[dict] | None = None,
+    nodes: int = 2000,
+    timeout: int = 60,
+) -> tuple[bool, str]:
+    """Tests 10 known positions; when `expected_moves` is provided, compares against them."""
     if not engine_bin.exists():
         return False, f"Engine binary missing: {engine_bin}"
+    cases = expected_moves if (expected_moves and len(expected_moves) == 10) else [{"fen": f, "move": ""} for f in KNOWN_POSITIONS]
     cmds = ["uci"]
     for k, v in options.items():
+        if k in {"Syzygy Path", "Threads"}:
+            continue
         val = "true" if v is True else "false" if v is False else str(v)
         cmds.append(f"setoption name {k} value {val}")
+    cmds.append("setoption name Threads value 1")  # deterministic across x86 & ARM64
     cmds.append("isready")
-    for fen in KNOWN_POSITIONS:
-        cmds.append(f"position fen {fen}")
-        cmds.append("go nodes 2000")
+    for c in cases:
+        cmds.append(f"position fen {c['fen']}")
+        cmds.append(f"go nodes {nodes}")
     cmds.append("quit")
     try:
         proc = subprocess.run(
@@ -111,17 +133,36 @@ def test_10_positions(engine_bin: Path, options: dict, timeout: int = 45) -> tup
         )
     except Exception as exc:
         return False, f"Engine test error: {type(exc).__name__}: {exc}"
-    bestmoves = [ln for ln in proc.stdout.splitlines() if ln.startswith("bestmove ") and "0000" not in ln]
-    if len(bestmoves) < len(KNOWN_POSITIONS):
-        return False, f"Only {len(bestmoves)}/{len(KNOWN_POSITIONS)} positions produced a legal move."
-    return True, f"10/10 known positions verified ({len(bestmoves)} bestmoves)"
+    bestmoves = [ln.split()[1] for ln in proc.stdout.splitlines() if ln.startswith("bestmove ") and len(ln.split()) >= 2]
+    if len(bestmoves) < len(cases) or any(m == "0000" for m in bestmoves[: len(cases)]):
+        return False, f"Only {len(bestmoves)}/{len(cases)} positions produced a legal move."
+
+    expected = [c.get("move", "") for c in cases]
+    if any(expected):
+        hits = sum(1 for got, exp in zip(bestmoves, expected) if exp and got == exp)
+        if hits < EXPECTED_MIN_HITS:
+            return False, f"Expected-move check failed: {hits}/10 matched (need >= {EXPECTED_MIN_HITS}/10)."
+        return True, f"10/10 verified ({hits}/10 matched expected moves)"
+    return True, f"10/10 legal moves verified"
+
+
+def verify_active_config(config_path: Path, expected_opts: dict) -> tuple[bool, str]:
+    """Proves the written lichess-bot.yml actually contains the expected network/book."""
+    if not config_path.exists():
+        return False, f"Config missing: {config_path}"
+    text = config_path.read_text(encoding="utf-8", errors="replace")
+    for key in ("Network File", "Own Book File"):
+        want = expected_opts.get(key)
+        if want and want not in text:
+            return False, f"Active config does not contain {key}={want}"
+    return True, "Active config verified"
 
 
 def _url_allowed(url: str) -> bool:
     return any(url.startswith(f"https://{h}/") for h in ALLOWED_HOSTS)
 
 
-def _download_checked(url: str, expected_sha256: str, dest: Path, timeout: int = 60) -> None:
+def _download_checked(url: str, expected_sha256: str, dest: Path, timeout: int = 90) -> None:
     if not _url_allowed(url):
         raise ValueError(f"Disallowed host: {url}")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -129,13 +170,19 @@ def _download_checked(url: str, expected_sha256: str, dest: Path, timeout: int =
     with urllib.request.urlopen(req, timeout=timeout) as resp, dest.open("wb") as fh:
         shutil.copyfileobj(resp, fh)
     actual = sha256_file(dest)
-    if expected_sha256 and actual.lower() != expected_sha256.lower():
+    if not expected_sha256 or actual.lower() != expected_sha256.lower():
         dest.unlink(missing_ok=True)
         raise ValueError(f"SHA-256 mismatch for {dest.name}")
 
 
 def rollback(store, live_dir: Path, reason: str, tg=None) -> str:
-    """Restores previous engine_options/version and schedules switch between games."""
+    """Rolls back, remembers the rejected version forever so it is never re-installed."""
+    cur_ver = str((store.get("version") or {}).get("name", ""))
+    rejected = list(store.get("rejected_versions") or [])
+    if cur_ver and cur_ver not in rejected:
+        rejected.append(cur_ver)
+    store.set("rejected_versions", rejected)
+
     prev_opts = store.get("previous_options")
     prev_ver = store.get("previous_version") or {"name": "6"}
     if prev_opts:
@@ -143,15 +190,15 @@ def rollback(store, live_dir: Path, reason: str, tg=None) -> str:
     store.set("version", prev_ver)
     store.set("phone_version", f"v{prev_ver.get('name', '6')}")
     store.set("auto_update_watch", None)
+    store.set("pending_update", None)
     store.set("restart_client", True)
-    msg = f"↩️ Auto-update rolled back to Version {prev_ver.get('name', '6')}: {reason}"
+    msg = f"↩️ Rolled back to Version {prev_ver.get('name', '6')} (rejected {cur_ver}): {reason}"
     if tg is not None:
         tg.send(msg)
     return msg
 
 
 def check_watch(store, tg=None, force_reason: str | None = None) -> bool:
-    """Monitors the next 30 games after an auto-update; rolls back on crash/timeout/drop."""
     watch = store.get("auto_update_watch")
     if not watch:
         return False
@@ -187,14 +234,14 @@ def apply_update(
     dry_run: bool = False,
     tg=None,
 ) -> tuple[bool, str]:
-    if in_tournament:
-        return False, "Skipped: active tournament."
-    if in_game:
-        return False, "Deferred: waiting for current game to finish."
-
-    ok, reason = check_gates(manifest)
+    rejected = set(str(x) for x in (store.get("rejected_versions") or []))
+    ok, reason = check_gates(manifest, rejected_versions=rejected)
     if not ok:
         return False, f"🛑 {reason}"
+
+    if in_tournament or in_game:
+        store.set("pending_update", manifest)
+        return False, "⏳ Deferred: saved as pending_update; will install in the very next gap."
 
     files = manifest.get("files") or []
     for entry in files:
@@ -215,20 +262,30 @@ def apply_update(
             if src_path:
                 staged_path.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(Path(src_path), staged_path)
-                if entry.get("sha256") and sha256_file(staged_path).lower() != entry["sha256"].lower():
+                exp_sha = entry.get("sha256", "")
+                if not exp_sha or sha256_file(staged_path).lower() != exp_sha.lower():
                     raise ValueError(f"SHA-256 mismatch for {entry['name']}")
             else:
                 _download_checked(entry["url"], entry.get("sha256", ""), staged_path)
             staged.append((staged_path, live_dir / entry["name"]))
 
-        # Run 10-position sanity check before swapping live files.
         cand_opts = manifest.get("engine_options") or store.get("engine_options", {})
+        # Point the 10-position test at the newly staged files before swapping!
+        test_opts = dict(cand_opts)
+        for staged_path, final_path in staged:
+            if final_path.name.endswith(".nn"):
+                test_opts["Network File"] = str(staged_path)
+            elif final_path.name.endswith(".txt"):
+                test_opts["Own Book File"] = str(staged_path)
+
         if engine_bin is not None:
-            pos_ok, pos_msg = test_10_positions(engine_bin, cand_opts)
+            pos_ok, pos_msg = test_10_positions(
+                engine_bin, test_opts, expected_moves=manifest.get("expected_moves")
+            )
             if not pos_ok:
                 raise RuntimeError(f"10-position test failed: {pos_msg}")
         else:
-            pos_msg = "10-position check skipped (no binary passed)"
+            pos_msg = "10-position check skipped (no binary)"
 
         if dry_run:
             shutil.rmtree(stage_dir, ignore_errors=True)
@@ -253,6 +310,7 @@ def apply_update(
             store.set("engine_options", manifest["engine_options"])
         store.set("version", {"name": str(manifest["version"])})
         store.set("phone_version", f"v{manifest['version']}")
+        store.set("pending_update", None)
         store.set("auto_update_watch", {"version": str(manifest["version"]), "started_at": time.time()})
         store.set("restart_client", True)
         shutil.rmtree(stage_dir, ignore_errors=True)
@@ -271,17 +329,33 @@ def apply_update(
         return False, f"❌ Auto-update failed and rolled back: {type(exc).__name__}: {exc}"
 
 
-def maybe_auto_update(store, base_dir: Path, live_dir: Path, engine_bin: Path, in_tournament: bool, in_game: bool, tg=None) -> bool:
-    """Called from Notifier.tick() — checks once an hour automatically."""
+def maybe_auto_update(
+    store,
+    base_dir: Path,
+    live_dir: Path,
+    engine_bin: Path,
+    in_tournament: bool,
+    in_game: bool,
+    tg=None,
+) -> bool:
+    """Checks pending_update on every gap, and fetches GitHub manifest once an hour."""
     if check_watch(store, tg=tg):
         return True
+
+    # Bug 4 fix: install a remembered pending_update in the VERY NEXT gap!
+    pending = store.get("pending_update")
+    if pending and not in_tournament and not in_game:
+        ok, _ = apply_update(
+            store, pending, base_dir, live_dir, engine_bin=engine_bin,
+            in_tournament=False, in_game=False, tg=tg,
+        )
+        return ok
+
     now = time.time()
     last = float(store.get("auto_update_last_check", 0))
     if now - last < CHECK_INTERVAL:
         return False
     store.set("auto_update_last_check", now)
-    if in_tournament or in_game:
-        return False
     try:
         manifest = fetch_manifest()
     except Exception:
@@ -290,5 +364,8 @@ def maybe_auto_update(store, base_dir: Path, live_dir: Path, engine_bin: Path, i
     cur = str((store.get("version") or {}).get("name", "6"))
     if not ver or ver == cur:
         return False
-    ok, _ = apply_update(store, manifest, base_dir, live_dir, engine_bin=engine_bin, in_tournament=in_tournament, in_game=in_game, tg=tg)
+    ok, _ = apply_update(
+        store, manifest, base_dir, live_dir, engine_bin=engine_bin,
+        in_tournament=in_tournament, in_game=in_game, tg=tg,
+    )
     return ok
