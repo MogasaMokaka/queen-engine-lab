@@ -1,5 +1,5 @@
 {
-  "updated": 1798712399.635144,
+  "updated": 1798717761.6262968,
   "kind": "none",
   "version": null,
   "fingerprint": "ebb18239541c5461",
@@ -17,11 +17,11 @@
     "fingerprint": "ebb18239541c5461"
   },
   "long_match": {
-    "name": null,
-    "won": false,
-    "elo": null,
-    "margin": null,
-    "fingerprint": null
+    "name": "Z_long_v7_vs_v6_3000",
+    "won": true,
+    "elo": 13.5,
+    "margin": 8.6,
+    "fingerprint": "ebb18239541c5461"
   },
   "phone_match": {
     "name": null,
@@ -33,5 +33,5 @@
   "files": [],
   "engine_options": {},
   "expected_moves": [],
-  "note": "Version 7 (fp ebb18239541c5461) not ready: long match not won for this fingerprint; phone match missing/worse for this fingerprint; missing 10 expected_moves"
+  "note": "Version 7 (fp ebb18239541c5461) not ready: phone match missing/worse for this fingerprint; missing 10 expected_moves"
 }

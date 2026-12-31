@@ -366,6 +366,15 @@
    "elo": 14.5,
    "margin": 10.4,
    "games": 1080
+  },
+  {
+   "name": "Z_long_v7_vs_v6_3000",
+   "title": "Version 7 (cloud/final.json) vs live Version 6 (60+0.6, exact 3000 games)",
+   "time": 1798717761.4596221,
+   "part": "",
+   "elo": 13.5,
+   "margin": 8.6,
+   "games": 720
   }
  ],
  "history": [
@@ -647,6 +656,15 @@
    "elo": 14.5,
    "margin": 10.4,
    "games": 1080
+  },
+  {
+   "name": "Z_long_v7_vs_v6_3000",
+   "title": "Version 7 (cloud/final.json) vs live Version 6 (60+0.6, exact 3000 games)",
+   "time": 1798717761.4596221,
+   "part": "",
+   "elo": 13.5,
+   "margin": 8.6,
+   "games": 720
   }
  ],
  "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-5f7bc0a1580d.exe",
