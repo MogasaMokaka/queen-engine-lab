@@ -34,5 +34,50 @@
     "max_games": 1080,
     "reason": "bad plan",
     "count": 3
+  },
+  {
+    "name": "T_auto_king_threats_98",
+    "title": "Auto: king safety KING_THREATS=98 vs 90",
+    "kind": "tune",
+    "version": "7",
+    "options_a": [
+      "P KING_THREATS=98"
+    ],
+    "options_b": [
+      "P KING_THREATS=90"
+    ],
+    "tc": "10+0.1",
+    "max_games": 1080,
+    "fixed": false
+  },
+  {
+    "name": "T_auto_king_attacker_27",
+    "title": "Auto: king safety KING_ATTACKER=27 vs 23",
+    "kind": "tune",
+    "version": "7",
+    "options_a": [
+      "P KING_ATTACKER=27"
+    ],
+    "options_b": [
+      "P KING_ATTACKER=23"
+    ],
+    "tc": "10+0.1",
+    "max_games": 1080,
+    "fixed": false
+  },
+  {
+    "name": "T_auto_king_centre_58",
+    "title": "Auto: king safety KING_CENTRE=58 vs 51",
+    "kind": "tune",
+    "version": "7",
+    "options_a": [
+      "P KING_CENTRE=58"
+    ],
+    "options_b": [
+      "P KING_CENTRE=51"
+    ],
+    "tc": "10+0.1",
+    "max_games": 1080,
+    "fixed": false
   }
 ]
