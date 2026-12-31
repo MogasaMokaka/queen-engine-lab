@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 4,
- "next": "Auto phone speed: LMR_DIVISOR=234 vs 222",
- "seconds": 214216.38729906082,
- "updated": 1798744805.163251,
+ "left": 3,
+ "next": "Version 8 fast final match (fp 99e6b7)",
+ "seconds": 216574.91273403168,
+ "updated": 1798747211.0723486,
  "setups": {},
  "now": null,
  "check": {
@@ -601,6 +601,9 @@
   },
   "T_auto_phone_lmr_div_212": {
    "time": 1798744805.163154
+  },
+  "T_auto_phone_lmr_div_234": {
+   "time": 1798747211.0722501
   }
  },
  "problems": [
