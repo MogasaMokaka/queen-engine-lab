@@ -567,7 +567,7 @@ def auto_refill_queue(
     state = _load_json(state_path, {})
     done = set((state.get("done") or {}).keys())
     if matches_path.exists():
-        for row in _read_matches(matches_path):
+        for row in _load_matches(matches_path):
             if row.get("name"):
                 done.add(row["name"])
     existing_jobs = [j.name for j in jobs.JOBS if not jobs.on_laptop(j.name)]

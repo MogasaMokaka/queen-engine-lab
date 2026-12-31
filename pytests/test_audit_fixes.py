@@ -76,6 +76,7 @@ def test_auto_refill_queue_adds_non_duplicate_tests(tmp_path):
     state_p = tmp_path / "state.json"
     queued_p = tmp_path / "queued_tests.json"
     matches_p = tmp_path / "matches.csv"
+    matches_p.write_text("name,wins,draws,losses\nold_match,1,2,3\n", encoding="utf-8")
     done = {j.name: {"time": 1} for j in jobs.JOBS if not jobs.on_laptop(j.name)}
     state_p.write_text(json.dumps({"done": done}), encoding="utf-8")
     queued_p.write_text("[]", encoding="utf-8")
