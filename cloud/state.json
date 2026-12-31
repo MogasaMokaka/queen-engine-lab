@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "King safety: stronger king danger weights (from repeating mistakes)",
- "seconds": 195561.28732037544,
- "updated": 1798722164.8863516,
+ "left": 0,
+ "next": null,
+ "seconds": 196360.30917477608,
+ "updated": 1798722996.7828147,
  "setups": {},
  "now": null,
  "check": {
@@ -559,6 +559,9 @@
   },
   "D_phone_512_vs_1024_phone": {
    "time": 1798722164.8862624
+  },
+  "T_king_safety_mix": {
+   "time": 1798722996.782722
   }
  },
  "problems": [
