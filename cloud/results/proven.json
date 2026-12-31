@@ -357,6 +357,15 @@
    "elo": 9.3,
    "margin": 7.0,
    "games": 3240
+  },
+  {
+   "name": "S_phone_clock_by_work",
+   "title": "Phone speed: CLOCK_BY_WORK=1 vs off",
+   "time": 1798706668.9112382,
+   "part": "",
+   "elo": 14.5,
+   "margin": 10.4,
+   "games": 1080
   }
  ],
  "history": [
@@ -629,6 +638,15 @@
    "elo": 9.3,
    "margin": 7.0,
    "games": 3240
+  },
+  {
+   "name": "S_phone_clock_by_work",
+   "title": "Phone speed: CLOCK_BY_WORK=1 vs off",
+   "time": 1798706668.9112382,
+   "part": "",
+   "elo": 14.5,
+   "margin": 10.4,
+   "games": 1080
   }
  ],
  "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-5f7bc0a1580d.exe",

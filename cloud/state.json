@@ -3,11 +3,11 @@
   "time": 1798477705.8680303,
   "games": 10
  },
- "failures": 2,
- "left": 1,
- "next": "Phone speed: CLOCK_BY_WORK=1 vs off",
- "seconds": 183337.10131335258,
- "updated": 1798706236.9073894,
+ "failures": 0,
+ "left": 0,
+ "next": null,
+ "seconds": 183731.46274709702,
+ "updated": 1798706668.9147847,
  "setups": {},
  "now": null,
  "check": {
@@ -547,6 +547,9 @@
   },
   "D_phone_512_vs_1024": {
    "time": 1798706236.9073424
+  },
+  "S_phone_clock_by_work": {
+   "time": 1798706668.9147193
   }
  },
  "problems": [
@@ -802,6 +805,12 @@
    "live": null
   },
   "S_away_clock_by_work": {
+   "new": [
+    "P CLOCK_BY_WORK=1"
+   ],
+   "live": null
+  },
+  "S_phone_clock_by_work": {
    "new": [
     "P CLOCK_BY_WORK=1"
    ],
