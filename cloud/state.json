@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 3,
- "next": "Phone speed: CLOCK_EARLY=16 vs 10 (save more opening clock)",
- "seconds": 200832.84297800064,
- "updated": 1798731044.9316566,
+ "left": 2,
+ "next": "Phone speed: ASPIRATION=14 vs 10 (fewer re-searches)",
+ "seconds": 203608.80058526993,
+ "updated": 1798733866.031663,
  "setups": {},
  "now": null,
  "check": {
@@ -577,6 +577,9 @@
   },
   "T_v7_phone_clock_share_22": {
    "time": 1798731044.9315653
+  },
+  "T_v7_phone_clock_early_16": {
+   "time": 1798733866.0315835
   }
  },
  "problems": [
