@@ -375,6 +375,15 @@
    "elo": 13.5,
    "margin": 8.6,
    "games": 720
+  },
+  {
+   "name": "Z_phone_v7_vs_v6_2000",
+   "title": "Version 7 vs Version 6 at phone speed (684,126 nodes/move, 2000 games)",
+   "time": 1798718966.8376732,
+   "part": "",
+   "elo": 17.9,
+   "margin": 14.3,
+   "games": 720
   }
  ],
  "history": [
@@ -664,6 +673,15 @@
    "part": "",
    "elo": 13.5,
    "margin": 8.6,
+   "games": 720
+  },
+  {
+   "name": "Z_phone_v7_vs_v6_2000",
+   "title": "Version 7 vs Version 6 at phone speed (684,126 nodes/move, 2000 games)",
+   "time": 1798718966.8376732,
+   "part": "",
+   "elo": 17.9,
+   "margin": 14.3,
    "games": 720
   }
  ],
