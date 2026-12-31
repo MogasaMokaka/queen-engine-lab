@@ -638,6 +638,87 @@ def phase8_queue() -> list[Job]:
     ]
 
 
+def v7_audit_queue() -> list[Job]:
+    """Small proof fixed match (Item 1) + 6 useful non-duplicate Version 7 tests (Item 3)."""
+    v7_opts = _options_from_json(
+        "cloud/final.json",
+        {
+            "Network File": "leela-21-1024-25.nn",
+            "OwnBook": "true",
+            "Own Book File": "big_book.txt",
+            "Hash": 512,
+        },
+    )
+    v6_opts = _options_from_json(
+        "cloud/laptop.json",
+        {
+            "Network File": "leela-3-1024-10.nn",
+            "OwnBook": "true",
+            "Own Book File": "wide_book.txt",
+            "Hash": 128,
+        },
+    )
+    return [
+        # Item 1 proof: tiny fixed match (exact 40 games) proving --fixed never stops early & Side B is pure v6.
+        sprt(
+            "Z_proof_fixed_v7_vs_v6_40",
+            "Proof: exact 40 fixed games, v7 vs pure v6 (Side B isolated)",
+            v7_opts,
+            "--tc", "1+0.02",
+            "--max", "40",
+            "--fixed",
+            "--b", *v6_opts,
+        ),
+        # Smaller king safety changes (v7 base: KING_DANGER=90, KING_HOLE=16)
+        sprt(
+            "T_v7_king_danger_98",
+            "v7 king safety: small nudge KING_DANGER=98 vs 90",
+            ["P KING_DANGER=98"],
+            "--max", "1080",
+        ),
+        sprt(
+            "T_v7_king_hole_20",
+            "v7 king safety: pawn shield KING_HOLE=20 vs 16",
+            ["P KING_HOLE=20"],
+            "--max", "1080",
+        ),
+        # Clock settings at exact phone speed (684,126 nodes/move)
+        sprt(
+            "T_v7_phone_clock_share_22",
+            "Phone speed: CLOCK_SHARE=22 vs 26 (more time on hard moves)",
+            ["P CLOCK_SHARE=22"],
+            "--a-nodes", "684126",
+            "--b-nodes", "684126",
+            "--max", "1080",
+        ),
+        sprt(
+            "T_v7_phone_clock_early_16",
+            "Phone speed: CLOCK_EARLY=16 vs 10 (save more opening clock)",
+            ["P CLOCK_EARLY=16"],
+            "--a-nodes", "684126",
+            "--b-nodes", "684126",
+            "--max", "1080",
+        ),
+        # Search settings at exact phone speed (684,126 nodes/move)
+        sprt(
+            "T_v7_phone_aspiration_14",
+            "Phone speed: ASPIRATION=14 vs 10 (fewer re-searches)",
+            ["P ASPIRATION=14"],
+            "--a-nodes", "684126",
+            "--b-nodes", "684126",
+            "--max", "1080",
+        ),
+        sprt(
+            "T_v7_phone_rfp_46",
+            "Phone speed: RFP_MARGIN=46 vs 39 (safer pruning margin)",
+            ["P RFP_MARGIN=46"],
+            "--a-nodes", "684126",
+            "--b-nodes", "684126",
+            "--max", "1080",
+        ),
+    ]
+
+
 JOBS: list[Job] = [
     # 1. Fixes from the code review and quick gains, biggest likely gain first.
     *quick_gains(),
@@ -686,4 +767,6 @@ JOBS: list[Job] = [
     *phase8_queue(),
     # 9. Automatically queued real tests from repeating daily mistakes (Phase 5).
     *daily_queued_tests(),
+    # 10. Fixed-match proof + Version 7 king safety / phone-speed clock & search tests.
+    *v7_audit_queue(),
 ]

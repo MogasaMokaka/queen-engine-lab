@@ -539,10 +539,76 @@ def _find_engine_bin() -> Path | None:
     return None
 
 
+AUTO_REFILL_CATALOG = [
+    ("T_auto_king_threats_98", "Auto: king safety KING_THREATS=98 vs 90", "P KING_THREATS=98", False),
+    ("T_auto_king_attacker_27", "Auto: king safety KING_ATTACKER=27 vs 23", "P KING_ATTACKER=27", False),
+    ("T_auto_king_centre_58", "Auto: king safety KING_CENTRE=58 vs 51", "P KING_CENTRE=58", False),
+    ("T_auto_king_defender_8", "Auto: king safety KING_DEFENDER=8 vs 0", "P KING_DEFENDER=8", False),
+    ("T_auto_phone_lmr_div_212", "Auto phone speed: LMR_DIVISOR=212 vs 222", "P LMR_DIVISOR=212", True),
+    ("T_auto_phone_lmr_div_234", "Auto phone speed: LMR_DIVISOR=234 vs 222", "P LMR_DIVISOR=234", True),
+    ("T_auto_phone_futility_base_70", "Auto phone speed: FUTILITY_BASE=70 vs 81", "P FUTILITY_BASE=70", True),
+    ("T_auto_phone_futility_step_72", "Auto phone speed: FUTILITY_STEP=72 vs 65", "P FUTILITY_STEP=72", True),
+    ("T_auto_phone_see_quiet_54", "Auto phone speed: SEE_QUIET=54 vs 46", "P SEE_QUIET=54", True),
+    ("T_auto_phone_delta_220", "Auto phone speed: DELTA=220 vs 200", "P DELTA=220", True),
+    ("T_auto_phone_clock_reserve_160", "Auto phone speed: CLOCK_RESERVE=160 vs 180", "P CLOCK_RESERVE=160", True),
+    ("T_auto_phone_clock_least_65", "Auto phone speed: CLOCK_LEAST=65 vs 80", "P CLOCK_LEAST=65", True),
+]
+
+
+def auto_refill_queue(
+    batch_size: int = 3,
+    state_path: Path = STATE_JSON,
+    queued_path: Path = QUEUED_FILE,
+    matches_path: Path = MATCHES_CSV,
+) -> list[str]:
+    """When the GitHub queue runs empty, auto-add the next non-duplicate useful v7 tests."""
+    from lab import jobs
+
+    state = _load_json(state_path, {})
+    done = set((state.get("done") or {}).keys())
+    if matches_path.exists():
+        for row in _read_matches(matches_path):
+            if row.get("name"):
+                done.add(row["name"])
+    existing_jobs = [j.name for j in jobs.JOBS if not jobs.on_laptop(j.name)]
+    pending = [name for name in existing_jobs if name not in done]
+    if pending:
+        return []
+
+    queued = _load_json(queued_path, [])
+    if not isinstance(queued, list):
+        queued = []
+    known = done | set(existing_jobs) | {q.get("name") for q in queued if isinstance(q, dict)}
+    added: list[str] = []
+    for name, title, opt, phone_speed in AUTO_REFILL_CATALOG:
+        if name in known:
+            continue
+        extra = ["--a-nodes", "684126", "--b-nodes", "684126", "--max", "1080"] if phone_speed else ["--max", "1080"]
+        queued.append(
+            {
+                "name": name,
+                "title": title,
+                "module": "lab.sprt",
+                "args": [name, "../queen-tools/builds/base-5.exe", "../queen-tools/builds/base-5.exe", "--title", title, *extra, "--a", opt],
+            }
+        )
+        added.append(name)
+        known.add(name)
+        if len(added) >= batch_size:
+            break
+    if added:
+        _save_json(queued_path, queued)
+    return added
+
+
 def main() -> None:
     queued = register_and_queue_candidates()
     if queued:
         print(f"Auto-queued {len(queued)} matches for new candidate(s): {queued}")
+
+    refilled = auto_refill_queue()
+    if refilled:
+        print(f"Queue was empty; auto-refilled {len(refilled)} test(s): {refilled}")
 
     eng = _find_engine_bin()
     exp_fn = (lambda cand: generate_expected_moves(eng, cand["options"])) if eng is not None else None

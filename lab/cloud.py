@@ -157,6 +157,8 @@ def sprt_setup(job: jobs.Job) -> dict | None:
             return None
         a.a += [x for x in a.a_file.read_text(encoding="utf-8").split("\n") if x]
     proven = promote.options_for_tests()
+    full_a = any(x.startswith("Network File=") for x in a.a)
+    full_b = any(x.startswith("Network File=") for x in a.b)
     return {
         "new": a.a,
         "live": a.live,
@@ -170,8 +172,8 @@ def sprt_setup(job: jobs.Job) -> dict | None:
         "fixed": bool(a.fixed),
         "a_nodes": a.a_nodes,
         "b_nodes": a.b_nodes,
-        "a": [*sprt.PLAIN, *proven, *a.a],
-        "b": [*sprt.PLAIN, *proven, *a.b],
+        "a": [*sprt.PLAIN, *([] if full_a else proven), *a.a],
+        "b": [*sprt.PLAIN, *([] if full_b else proven), *a.b],
     }
 
 
@@ -761,7 +763,8 @@ def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
         if row["elo"] > row["margin"]:
             state["long_setup"] = long_match.setup(plan, finals.deadline(now()).timestamp())
         return True
-    if plan.get("fixed"):
+    is_fixed = bool(plan.get("fixed")) or ("--fixed" in (plan.get("args") or []))
+    if is_fixed:
         row = summarise(name, files)
         done_games = len(files) * CHUNK >= plan["max"]
         answer = (

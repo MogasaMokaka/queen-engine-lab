@@ -175,6 +175,7 @@ pytests/__init__.py
 pytests/conftest.py
 pytests/samples.py
 pytests/test_arena.py
+pytests/test_audit_fixes.py
 pytests/test_auto_update.py
 pytests/test_book_test.py
 pytests/test_bot.py

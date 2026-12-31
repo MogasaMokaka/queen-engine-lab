@@ -106,6 +106,8 @@ def draw_reason(board: chess.Board) -> str:
 
 def describe(data: dict, me: str) -> dict:
     """Turn a Lichess game export into the fields of a `games` row."""
+    if not me or not me.strip():
+        raise ValueError("LICHESS_USERNAME is empty; refusing to guess colour")
     white = data["players"]["white"]
     is_white = white.get("user", {}).get("name", "").lower() == me.lower()
     mine, other = (white, data["players"]["black"]) if is_white else (data["players"]["black"], white)
