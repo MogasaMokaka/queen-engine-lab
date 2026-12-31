@@ -4,12 +4,29 @@
   "games": 10
  },
  "failures": 0,
- "left": 0,
- "next": null,
- "seconds": 178098.96526503563,
- "updated": 1798700805.0151856,
+ "left": 3,
+ "next": "Version 7 without TRADE_EXTENSION vs with it",
+ "seconds": 180586.18443536758,
+ "updated": 1798703330.7290208,
  "setups": {},
- "now": null,
+ "now": {
+  "name": "Z_long_2026-12-31-v7",
+  "title": "Long match of the new version",
+  "games": 390,
+  "most": 600,
+  "score": [
+   34,
+   329,
+   27,
+   6.2,
+   12.7
+  ],
+  "note": {
+   "evidence": 0.0,
+   "bound": 2.94
+  },
+  "games_a_second": 0.15680185911199263
+ },
  "check": {
   "agrees": true,
   "laptop": {
