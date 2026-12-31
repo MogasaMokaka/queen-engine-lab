@@ -54,12 +54,14 @@ jobs:
         run: python -m lab.daily_fixes
       - name: Phase 6 - Build mixed training manifest (never mistakes alone)
         run: python -m lab.daily_train
+      - name: Phase 7 - Refresh auto-update manifest (only if ALL gates pass)
+        run: python -m lab.auto_manifest
       - name: Save daily learning results
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add cloud/results/daily/
+          git add cloud/results/daily/analysis.json cloud/results/daily/mistake_exam.jsonl cloud/results/daily/opening_fixes.json cloud/results/daily/play_fixes.json cloud/results/daily/queued_tests.json cloud/results/daily/seen.json cloud/results/daily/train_mix.json cloud/results/daily/update_manifest.json cloud/results/daily/book_candidate.txt 2>/dev/null || true
           git diff --cached --quiet && exit 0
-          git commit -qm "Daily learn: games, analysis, exam, fixes"
+          git commit -qm "Daily learn: analysis, exam, queued tests, manifest"
           for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
           exit 1

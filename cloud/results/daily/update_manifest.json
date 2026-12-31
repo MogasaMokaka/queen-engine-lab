@@ -1,0 +1,31 @@
+{
+  "updated": 1798709866.3042817,
+  "kind": "none",
+  "version": null,
+  "scope": "networks_books_settings_only",
+  "exam": {
+    "passed": true,
+    "decides": false,
+    "total": 24
+  },
+  "fast_match": {
+    "name": "Z_final_2026-12-31-v7",
+    "won": true,
+    "elo": 23.8,
+    "margin": 16.5
+  },
+  "long_match": {
+    "name": "Z_long_2026-12-31-v7",
+    "won": false,
+    "elo": 7.5,
+    "margin": 10.3
+  },
+  "phone_match": {
+    "name": null,
+    "not_worse": false,
+    "elo": null,
+    "margin": null
+  },
+  "files": [],
+  "note": "Waiting for version 7 to pass fast + long (3000, 60+0.6) + phone-speed (not worse) + exam."
+}

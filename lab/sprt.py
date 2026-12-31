@@ -93,6 +93,9 @@ def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--a-file", type=Path, help="more options of the new side, one a line")
     ap.add_argument("--live", nargs="*", help="options for the live bot, when the test uses smaller ones")
     ap.add_argument("--b-time", type=float, help="so many times more time for the old side")
+    ap.add_argument("--a-nodes", type=int, help="exact max nodes per move for side A")
+    ap.add_argument("--b-nodes", type=int, help="exact max nodes per move for side B")
+    ap.add_argument("--fixed", action="store_true", help="play all --max games; decide only at the end")
     ap.add_argument("--part", default="", help="what kind of games these are, when not whole games")
     ap.add_argument("--title", default="", help="with a title, a passed test is put to use")
     ap.add_argument("--concurrency", type=int, default=10)
@@ -104,6 +107,14 @@ def uneven(sides: list[str], tc: str, b_time: float) -> list[str]:
     base, inc = (float(x) for x in tc.split("+"))
     half = sides.index("-engine", 1)
     return [*sides[:half], f"tc={tc}", *sides[half:], f"tc={base * b_time:.2f}+{inc * b_time:.3f}"]
+
+
+def with_nodes(sides: list[str], a_nodes: int | None, b_nodes: int | None) -> list[str]:
+    """Per-engine fixed node limit per move (used to match phone NPS exactly)."""
+    half = sides.index("-engine", 1)
+    left = [*sides[:half], *([f"nodes={a_nodes}"] if a_nodes else [])]
+    right = [*sides[half:], *([f"nodes={b_nodes}"] if b_nodes else [])]
+    return [*left, *right]
 
 
 def main(argv: list[str] | None = None) -> dict:

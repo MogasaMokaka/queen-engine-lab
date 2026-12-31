@@ -1,39 +1,70 @@
 {
   "v6_live": {
     "label": "v6_live",
-    "time": 1798709121.142392,
+    "time": 1798709864.6013572,
+    "total": 24,
+    "decides": false,
     "normal": {
-      "avoided": 3,
-      "matched_best": 2,
-      "total": 5,
-      "pct": 60,
-      "nodes": 20000
+      "avoided": 14,
+      "matched_best": 4,
+      "total": 24,
+      "pct": 58,
+      "nodes": 20000,
+      "decides": false
     },
     "phone": {
-      "avoided": 4,
-      "matched_best": 1,
-      "total": 5,
-      "pct": 80,
-      "nodes": 8000
+      "avoided": 15,
+      "matched_best": 9,
+      "total": 24,
+      "pct": 62,
+      "nodes": 8000,
+      "decides": false
     },
     "passed": true
   },
   "v7_candidate": {
     "label": "v7_candidate",
-    "time": 1798709121.5422668,
+    "time": 1798709866.2763305,
+    "total": 24,
+    "decides": false,
     "normal": {
-      "avoided": 3,
-      "matched_best": 0,
-      "total": 5,
-      "pct": 60,
-      "nodes": 20000
+      "avoided": 15,
+      "matched_best": 6,
+      "total": 24,
+      "pct": 62,
+      "nodes": 20000,
+      "decides": false
     },
     "phone": {
-      "avoided": 3,
-      "matched_best": 0,
+      "avoided": 14,
+      "matched_best": 4,
+      "total": 24,
+      "pct": 58,
+      "nodes": 8000,
+      "decides": false
+    },
+    "passed": true
+  },
+  "short_auto_proof": {
+    "label": "short_auto_proof",
+    "time": 1798709843.0215998,
+    "total": 5,
+    "decides": false,
+    "normal": {
+      "avoided": 4,
+      "matched_best": 2,
       "total": 5,
-      "pct": 60,
-      "nodes": 8000
+      "pct": 80,
+      "nodes": 20000,
+      "decides": false
+    },
+    "phone": {
+      "avoided": 2,
+      "matched_best": 2,
+      "total": 5,
+      "pct": 40,
+      "nodes": 8000,
+      "decides": false
     },
     "passed": true
   }

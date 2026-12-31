@@ -1,0 +1,20 @@
+[
+  {
+    "name": "T_king_safety_mix",
+    "title": "King safety: stronger king danger weights (from repeating mistakes)",
+    "options_a": [
+      "P KING_DANGER=110",
+      "P KING_THREATS=110",
+      "P KING_ATTACKER=28"
+    ],
+    "options_b": [
+      "P KING_DANGER=90",
+      "P KING_THREATS=90",
+      "P KING_ATTACKER=23"
+    ],
+    "tc": "10+0.1",
+    "max_games": 1080,
+    "reason": "king safety",
+    "count": 3
+  }
+]

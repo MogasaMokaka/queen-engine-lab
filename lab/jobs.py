@@ -543,74 +543,96 @@ def exam_away_queue() -> list[Job]:
     return out
 
 
+def _options_from_json(path: str, fallback: dict) -> list[str]:
+    from pathlib import Path as _P
+    p = ROOT / path
+    data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    opts = data.get("options") or data.get("live_options") or fallback
+    out = []
+    for k, v in opts.items():
+        if k == "Network File":
+            out.append(f"Network File={(RESULTS / 'network' / _P(str(v)).name).as_posix()}")
+        elif k == "Own Book File":
+            out.append(f"Own Book File={(ROOT / 'lab' / _P(str(v)).name).as_posix()}")
+        elif k == "Syzygy Path":
+            out.append(f"Syzygy Path={TABLES}")
+        else:
+            out.append(f"{k}={v}")
+    return out
+
+
+def daily_queued_tests() -> list[Job]:
+    """Phase 5: load REAL runnable test jobs created automatically by daily_fixes.py."""
+    queued_path = RESULTS / "daily" / "queued_tests.json"
+    if not queued_path.exists():
+        return []
+    out: list[Job] = []
+    for spec in json.loads(queued_path.read_text(encoding="utf-8")):
+        out.append(
+            sprt(
+                spec["name"],
+                spec["title"],
+                spec["options_a"],
+                "--tc", spec.get("tc", "10+0.1"),
+                "--max", str(spec.get("max_games", 1080)),
+                "--b", *spec["options_b"],
+            )
+        )
+    return out
+
+
 def phase8_queue() -> list[Job]:
-    """Phase 8: v7 vs v6 (long 3000 + phone 2000) and fixed phone-speed 512 vs 1024."""
+    """Point 6: Normal long match (60+0.6, exact 3000 games, cloud/final.json vs live v6)
+    plus exact phone-speed NPS-limited matches (1,102,703 for 512 net; 684,126 for 1024 net).
+    """
     net512 = (RESULTS / "network" / "leela-1-512-10.nn").as_posix()
     net1024 = (RESULTS / "network" / "leela-3-1024-10.nn").as_posix()
-    net21 = (RESULTS / "network" / "leela-21-1024-25.nn").as_posix()
-    wide_book = (ROOT / "lab" / "wide_book.txt").as_posix()
-    big_book = (ROOT / "lab" / "big_book.txt").as_posix()
-    v7_a = [
-        f"Network File={net21}",
-        "OwnBook=true",
-        f"Own Book File={big_book}",
-        "Hash=128",
-        "P TRADE_EXTENSION=1",
-        "P HASH_FIFTY=1",
-        "P CLOCK_BY_WORK=1",
-        "P RFP_MARGIN=39",
-        "P LMR_DIVISOR=222",
-        "P LMR_BASE=100",
-        "P LMR_HISTORY=8832",
-        "P FUTILITY_BASE=81",
-        "P FUTILITY_STEP=65",
-        "P SEE_QUIET=46",
-        "P SEE_CAPTURE=97",
-        "P DELTA=200",
-        "P ASPIRATION=10",
-    ]
-    v6_b = [
-        f"Network File={net1024}",
-        "OwnBook=true",
-        f"Own Book File={wide_book}",
-        "Hash=128",
-        "P TRADE_EXTENSION=0",
-        "P HASH_FIFTY=0",
-        "P CLOCK_BY_WORK=0",
-        "P RFP_MARGIN=80",
-        "P LMR_DIVISOR=200",
-        "P LMR_BASE=100",
-        "P LMR_HISTORY=8192",
-        "P FUTILITY_BASE=80",
-        "P FUTILITY_STEP=80",
-        "P SEE_QUIET=64",
-        "P SEE_CAPTURE=64",
-        "P DELTA=200",
-        "P ASPIRATION=16",
-    ]
+    v7_opts = _options_from_json(
+        "cloud/final.json",
+        {
+            "Network File": "leela-21-1024-25.nn",
+            "OwnBook": "true",
+            "Own Book File": "big_book.txt",
+            "Hash": 512,
+        },
+    )
+    v6_opts = _options_from_json(
+        "cloud/laptop.json",
+        {
+            "Network File": "leela-3-1024-10.nn",
+            "OwnBook": "true",
+            "Own Book File": "wide_book.txt",
+            "Hash": 128,
+        },
+    )
     return [
         sprt(
             "Z_long_v7_vs_v6_3000",
-            "Version 7 vs Version 6 (long match, 3000 games)",
-            v7_a,
-            "--tc", "20+0.2",
+            "Version 7 (cloud/final.json) vs live Version 6 (60+0.6, exact 3000 games)",
+            v7_opts,
+            "--tc", "60+0.6",
             "--max", "3000",
-            "--b", *v6_b,
+            "--fixed",
+            "--b", *v6_opts,
         ),
         sprt(
             "Z_phone_v7_vs_v6_2000",
-            "Version 7 vs Version 6 (phone speed, 2000 games)",
-            v7_a,
-            "--tc", "4+0.04",
+            "Version 7 vs Version 6 at phone speed (684,126 nodes/move, 2000 games)",
+            v7_opts,
+            "--a-nodes", "684126",
+            "--b-nodes", "684126",
             "--max", "2000",
-            "--b", *v6_b,
+            "--fixed",
+            "--b", *v6_opts,
         ),
         sprt(
-            "D_phone_512_vs_1024_fixed",
-            "Phone speed: 512 network vs 1024 network (fixed)",
+            "D_phone_512_vs_1024_phone",
+            "Phone speed: 512 net (1,102,703 nps) vs 1024 net (684,126 nps), 2000 games",
             [f"Network File={net512}", "Hash=128"],
-            "--tc", "4+0.04",
-            "--max", "1080",
+            "--a-nodes", "1102703",
+            "--b-nodes", "684126",
+            "--max", "2000",
+            "--fixed",
             "--b", f"Network File={net1024}", "Hash=128",
         ),
     ]
@@ -660,6 +682,8 @@ JOBS: list[Job] = [
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
     # 7. Unattended 2-4 week exam queue (Network 21 tuning, open search retests, hard positions, Stockfish benchmarks).
     *exam_away_queue(),
-    # 8. Phase 8 queue: v7 vs v6 (long 3000 + phone 2000) and fixed phone-speed 512 vs 1024.
+    # 8. Phase 8 queue: exact 60+0.6 long match + exact phone-speed NPS matches.
     *phase8_queue(),
+    # 9. Automatically queued real tests from repeating daily mistakes (Phase 5).
+    *daily_queued_tests(),
 ]

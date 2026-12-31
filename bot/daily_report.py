@@ -47,26 +47,33 @@ def build_daily_report(
     if state is None:
         state = _fetch_json(f"{RAW_BASE}/state.json") or {}
 
-    items = [v for v in (analysis.get("games") or {}).values() if not v.get("skipped")]
-    losses = [v for v in items if v.get("result") == "loss"]
-    missed = [v for v in items if v.get("result") == "draw"]
+    mistakes = analysis.get("mistakes") or []
+    tech_losses = analysis.get("technical_losses") or []
 
     lines = ["🌅 Daily Learning Report (07:30 EAT)"]
     if games_count is not None:
-        lines.append(f"Games checked: {games_count} | Losses: {len(losses)} | Missed wins: {len(missed)}")
+        lines.append(
+            f"Games: {games_count} | Chess mistakes: {len(mistakes)} | Tech losses: {len(tech_losses)}"
+        )
     else:
-        lines.append(f"Analyzed mistakes: {len(losses)} losses, {len(missed)} missed-win draws")
+        lines.append(f"Chess mistakes: {len(mistakes)} | Technical losses: {len(tech_losses)}")
 
-    if losses:
+    if tech_losses:
         lines.append("")
-        lines.append("Losses:")
-        for x in losses[:6]:
+        lines.append("Technical problems (NOT chess mistakes):")
+        for t in tech_losses[:5]:
+            lines.append(f"• {t.get('id', '?')} vs {t.get('opponent', '?')}: {t.get('status', 'timeout')}")
+
+    if mistakes:
+        lines.append("")
+        lines.append("Chess mistakes:")
+        for x in mistakes[-6:]:
             lines.append(
-                f"• vs {x.get('opponent', '?')}: move {x.get('move_no', '?')} "
-                f"{x.get('played', '?')} → {x.get('best_move', '?')} [{x.get('reason', '?')}]"
+                f"• {x.get('id', '?')} ({x.get('result', '?')}) vs {x.get('opponent', '?')}: "
+                f"move {x.get('move_no', '?')} {x.get('played', '?')} → {x.get('best_move', '?')} [{x.get('reason', '?')}]"
             )
     else:
-        lines.append("Losses: none to report")
+        lines.append("Chess mistakes: none found")
 
     fixed_parts = []
     if openings.get("bad_lines"):

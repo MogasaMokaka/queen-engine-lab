@@ -80,7 +80,7 @@ CHECK = "check_threads_2"  # played on both, to see whether GitHub agrees with t
 FINAL_GAMES = 600
 RATING_UNTIL = 12 * 60  # the rating belongs to the morning; later it waits for the next final match
 PROOF = "proof"  # ten games and one try of every program, before anything counts
-MOST_FAILURES = 6  # in a row across jobs: stops only if GitHub itself stays broken
+MOST_FAILURES = 2  # two failures in a row stop the queue; nothing is skipped
 
 
 def read(path: Path, other=None):
@@ -167,6 +167,9 @@ def sprt_setup(job: jobs.Job) -> dict | None:
         "tc": a.tc,
         "openings": a.openings,
         "seed": 1,
+        "fixed": bool(a.fixed),
+        "a_nodes": a.a_nodes,
+        "b_nodes": a.b_nodes,
         "a": [*sprt.PLAIN, *proven, *a.a],
         "b": [*sprt.PLAIN, *proven, *a.b],
     }
@@ -464,7 +467,9 @@ def play_games(plan: dict, part: int) -> None:
                     raise SystemExit(f"{file} does not exist, nothing to test")
     sides = engine_args("A", engine, plan["a"]) + engine_args("B", engine, plan["b"])
     tc = plan["tc"]
-    if plan.get("b_time"):
+    if plan.get("a_nodes") or plan.get("b_nodes"):
+        sides, tc = sprt.with_nodes(sides, plan.get("a_nodes"), plan.get("b_nodes")), "inf"
+    elif plan.get("b_time"):
         sides, tc = sprt.uneven(sides, tc, plan["b_time"]), ""
     fens, half = openings(plan["max"] // 2, plan["seed"], plan["openings"]), CHUNK // 2
     until = time.time() + 45 * 60
@@ -756,10 +761,20 @@ def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
         if row["elo"] > row["margin"]:
             state["long_setup"] = long_match.setup(plan, finals.deadline(now()).timestamp())
         return True
-    answer, counts, value = ordered_verdict(files, plan["gain"])
-    if not answer and len(files) * CHUNK >= plan["max"]:
-        answer = "UNDECIDED"
-    row = summarise(name, files)
+    if plan.get("fixed"):
+        row = summarise(name, files)
+        done_games = len(files) * CHUNK >= plan["max"]
+        answer = (
+            ("PASSED" if row["elo"] > row["margin"] else "FAILED" if row["elo"] < -row["margin"] else "UNDECIDED")
+            if done_games
+            else ""
+        )
+        counts, value = [0] * 5, 0.0
+    else:
+        answer, counts, value = ordered_verdict(files, plan["gain"])
+        if not answer and len(files) * CHUNK >= plan["max"]:
+            answer = "UNDECIDED"
+        row = summarise(name, files)
     state["now"] = {
         "name": name,
         "title": plan["title"],
@@ -1103,11 +1118,6 @@ def combine_step(plan: dict, folder: Path) -> None:
         state["failures"] = state.get("failures", 0) + 1
         problem = {"time": time.time(), "name": name, "title": plan["title"], "why": why[:200]}
         state["problems"] = [*state.get("problems", []), problem][-20:]
-        # Skip a single flaky/broken job after 2 tries so it never blocks the rest of the queue.
-        same = sum(1 for p in state["problems"][-2:] if p.get("name") == name)
-        if same >= 2:
-            print(f"SKIPPING {name} after 2 failures so the rest of the queue continues")
-            over = True
         if state["failures"] >= MOST_FAILURES:
             state["stopped"] = f"{state['failures']} runs in a row failed: {why[:120]}"
     if over:

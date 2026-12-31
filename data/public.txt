@@ -54,6 +54,7 @@ data/book.txt
 data/book_checked.txt
 data/public.txt
 lab/__init__.py
+lab/auto_manifest.py
 lab/big_book.txt
 lab/big_book_starts.epd
 lab/book_check.py
@@ -91,6 +92,7 @@ lab/hash_test.py
 lab/heat.py
 lab/ideas_exam.py
 lab/jobs.py
+lab/kaggle_chain.py
 lab/king_defence.py
 lab/laptop_speed.py
 lab/line_trial.py

@@ -3,62 +3,212 @@
     "6bvLGz7Y": {
       "id": "6bvLGz7Y",
       "result": "draw",
-      "skipped": true
+      "mistakes": 0,
+      "technical": false
     },
     "VvstYJmR": {
       "id": "VvstYJmR",
       "result": "draw",
-      "skipped": true
+      "mistakes": 0,
+      "technical": false
     },
     "6Pxbfyc2": {
       "id": "6Pxbfyc2",
       "result": "draw",
-      "skipped": true
+      "mistakes": 0,
+      "technical": false
     },
     "CSix6PL0": {
       "id": "CSix6PL0",
       "result": "draw",
-      "skipped": true
+      "mistakes": 0,
+      "technical": false
     },
     "vF1b1qzL": {
       "id": "vF1b1qzL",
       "result": "draw",
-      "skipped": true
+      "mistakes": 0,
+      "technical": false
     },
     "Xqq4Xi9V": {
       "id": "Xqq4Xi9V",
       "result": "draw",
-      "skipped": true
+      "mistakes": 0,
+      "technical": false
     },
     "XCbjy130": {
       "id": "XCbjy130",
       "result": "draw",
-      "skipped": true
+      "mistakes": 0,
+      "technical": false
     },
     "UsnRF2kt": {
       "id": "UsnRF2kt",
-      "day_eat": "2026-12-30",
-      "result": "loss",
-      "status": "outoftime",
-      "opponent": "classical-leela",
-      "opponent_rating": 2737,
-      "clock": "30+20",
-      "us": "black",
-      "opening": "Catalan Opening",
-      "move_no": 15,
-      "played": "f5",
-      "played_uci": "f7f5",
-      "best_move": "f5",
-      "best_uci": "f7f5",
-      "fen": "r1bq1rk1/3nbp1p/2p1p3/1pPp2p1/p2P4/P1P1BNP1/2Q1PPBP/R2R2K1 b - - 1 15",
-      "before_cp": -14,
-      "after_cp": -4,
-      "drop_cp": -10,
-      "peak_cp": 0,
-      "reason": "clock",
-      "analyzed_at": 1798708948.11277
+      "technical": true,
+      "status": "outoftime"
     },
     "XKRbnekX": {
+      "id": "XKRbnekX",
+      "result": "loss",
+      "mistakes": 1,
+      "technical": false
+    },
+    "zx2UBP8R": {
+      "id": "zx2UBP8R",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "Z0Fqw9nR": {
+      "id": "Z0Fqw9nR",
+      "result": "draw",
+      "mistakes": 1,
+      "technical": false
+    },
+    "2JpWGthz": {
+      "id": "2JpWGthz",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "17Fv1Ac6": {
+      "id": "17Fv1Ac6",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "YcTy5u8K": {
+      "id": "YcTy5u8K",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "tdiL1QK0": {
+      "id": "tdiL1QK0",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "NDBdH7Ay": {
+      "id": "NDBdH7Ay",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "OwEuXLxu": {
+      "id": "OwEuXLxu",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "tRQSqtgX": {
+      "id": "tRQSqtgX",
+      "result": "draw",
+      "mistakes": 1,
+      "technical": false
+    },
+    "lnr8yP3K": {
+      "id": "lnr8yP3K",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "0hBd99YU": {
+      "id": "0hBd99YU",
+      "technical": true,
+      "status": "timeout"
+    },
+    "QMr2sgm1": {
+      "id": "QMr2sgm1",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "ZyLRCF4g": {
+      "id": "ZyLRCF4g",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "vycQbKg9": {
+      "id": "vycQbKg9",
+      "result": "win",
+      "mistakes": 1,
+      "technical": false
+    },
+    "FRJxcpZl": {
+      "id": "FRJxcpZl",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "65KaQhzK": {
+      "id": "65KaQhzK",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "mtW6TxiM": {
+      "id": "mtW6TxiM",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "aXf1tEqV": {
+      "id": "aXf1tEqV",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "qR4TKvOt": {
+      "id": "qR4TKvOt",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "8uWstcBK": {
+      "id": "8uWstcBK",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "F0Invezu": {
+      "id": "F0Invezu",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "KuIJsGUB": {
+      "id": "KuIJsGUB",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    }
+  },
+  "mistakes": [
+    {
+      "id": "vycQbKg9",
+      "day_eat": "2026-12-30",
+      "result": "win",
+      "status": "mate",
+      "opponent": "brillo-bot",
+      "opponent_rating": 2282,
+      "clock": "5+0",
+      "us": "white",
+      "opening": "Queen's Gambit Declined: Three Knights Variation",
+      "move_no": 26,
+      "played": "Rh1",
+      "played_uci": "f1h1",
+      "best_move": "Nde5",
+      "best_uci": "d3e5",
+      "fen": "r1b3k1/2q2pb1/2p1p1p1/rpPp4/1Q1P1Pn1/P2N1NP1/2B2PK1/R4R2 w - - 3 26",
+      "before_cp": 293,
+      "after_cp": 214,
+      "drop_cp": 79,
+      "reason": "king safety",
+      "analyzed_at": 1798709679.0257654
+    },
+    {
       "id": "XKRbnekX",
       "day_eat": "2026-12-31",
       "result": "loss",
@@ -68,25 +218,19 @@
       "clock": "3+2",
       "us": "black",
       "opening": "Catalan Opening",
-      "move_no": 21,
-      "played": "Qa7",
-      "played_uci": "b7a7",
-      "best_move": "Bf8",
-      "best_uci": "e7f8",
-      "fen": "r3r1k1/1q2bpp1/b1R2n1p/pp1pN3/3P1B2/P5P1/3QPPBP/R5K1 b - - 5 21",
-      "before_cp": -76,
-      "after_cp": -263,
-      "drop_cp": 187,
-      "peak_cp": 11,
+      "move_no": 30,
+      "played": "b3",
+      "played_uci": "b4b3",
+      "best_move": "Ra6",
+      "best_uci": "a8a6",
+      "fen": "r3rq2/4bNpk/2R4p/p2Q4/1p1Pp1P1/P2bB3/5P1P/R5K1 b - - 4 30",
+      "before_cp": -190,
+      "after_cp": -271,
+      "drop_cp": 81,
       "reason": "king safety",
-      "analyzed_at": 1798708960.5833712
+      "analyzed_at": 1798709698.247897
     },
-    "zx2UBP8R": {
-      "id": "zx2UBP8R",
-      "result": "draw",
-      "skipped": true
-    },
-    "Z0Fqw9nR": {
+    {
       "id": "Z0Fqw9nR",
       "day_eat": "2026-12-31",
       "result": "draw",
@@ -96,50 +240,19 @@
       "clock": "3+2",
       "us": "black",
       "opening": "Ruy Lopez: Berlin Defense, Rio Gambit Accepted",
-      "move_no": 41,
-      "played": "Bd5",
-      "played_uci": "e6d5",
-      "best_move": "b5",
-      "best_uci": "b6b5",
-      "fen": "2k4r/2p2p2/1pp1b1p1/p3P3/P2P1P1p/1PK4P/5RP1/4B3 b - - 4 41",
-      "before_cp": 182,
-      "after_cp": 93,
-      "drop_cp": 89,
-      "peak_cp": 202,
-      "reason": "bad plan",
-      "analyzed_at": 1798709002.4555984
+      "move_no": 56,
+      "played": "Bf5",
+      "played_uci": "d3f5",
+      "best_move": "Bf1",
+      "best_uci": "d3f1",
+      "fen": "8/2p2p2/1pp3p1/p2kP2r/P2P1P1p/1P1bR2P/1K4P1/4B3 b - - 34 56",
+      "before_cp": 228,
+      "after_cp": 141,
+      "drop_cp": 87,
+      "reason": "king safety",
+      "analyzed_at": 1798709741.0205355
     },
-    "2JpWGthz": {
-      "id": "2JpWGthz",
-      "result": "draw",
-      "skipped": true
-    },
-    "17Fv1Ac6": {
-      "id": "17Fv1Ac6",
-      "result": "draw",
-      "skipped": true
-    },
-    "YcTy5u8K": {
-      "id": "YcTy5u8K",
-      "result": "draw",
-      "skipped": true
-    },
-    "tdiL1QK0": {
-      "id": "tdiL1QK0",
-      "result": "draw",
-      "skipped": true
-    },
-    "NDBdH7Ay": {
-      "id": "NDBdH7Ay",
-      "result": "draw",
-      "skipped": true
-    },
-    "OwEuXLxu": {
-      "id": "OwEuXLxu",
-      "result": "draw",
-      "skipped": true
-    },
-    "tRQSqtgX": {
+    {
       "id": "tRQSqtgX",
       "day_eat": "2026-12-31",
       "result": "draw",
@@ -155,40 +268,29 @@
       "best_move": "Ra7",
       "best_uci": "a8a7",
       "fen": "r2qr1k1/6p1/1Nppn2p/p7/PPP2P2/R1PbBP1P/Q5BK/8 b - - 0 27",
-      "before_cp": 205,
-      "after_cp": 86,
-      "drop_cp": 119,
-      "peak_cp": 216,
+      "before_cp": 229,
+      "after_cp": 91,
+      "drop_cp": 138,
       "reason": "bad plan",
-      "analyzed_at": 1798709086.4428713
-    },
-    "lnr8yP3K": {
-      "id": "lnr8yP3K",
-      "result": "draw",
-      "skipped": true
-    },
-    "0hBd99YU": {
+      "analyzed_at": 1798709830.268028
+    }
+  ],
+  "technical_losses": [
+    {
       "id": "0hBd99YU",
       "day_eat": "2026-12-31",
-      "result": "loss",
-      "status": "timeout",
       "opponent": "VnamebotV1",
-      "opponent_rating": 2500,
+      "status": "timeout",
       "clock": "5+3",
-      "us": "white",
-      "opening": "Sicilian Defense: Kan Variation",
-      "move_no": 43,
-      "played": "Raa6",
-      "played_uci": "a1a6",
-      "best_move": "Ra4",
-      "best_uci": "a1a4",
-      "fen": "3r4/3r1pk1/2R3p1/3Pp2p/1bB1P3/1P4P1/5K1P/R7 w - - 11 43",
-      "before_cp": 109,
-      "after_cp": 86,
-      "drop_cp": 23,
-      "peak_cp": 136,
-      "reason": "king safety",
-      "analyzed_at": 1798709109.7569366
+      "reason": "timeout/connection"
+    },
+    {
+      "id": "UsnRF2kt",
+      "day_eat": "2026-12-30",
+      "opponent": "classical-leela",
+      "status": "outoftime",
+      "clock": "30+20",
+      "reason": "timeout/connection"
     }
-  }
+  ]
 }

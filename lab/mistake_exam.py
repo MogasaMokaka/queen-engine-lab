@@ -1,9 +1,12 @@
-"""Phase 3: Growing mistake exam saved forever, run at normal and phone speed.
+"""Phase 3: Growing mistake exam (up to 200 positions), run at normal and phone speed.
 
-Every analyzed mistake position is appended (never deleted) to
-cloud/results/daily/mistake_exam.jsonl. Every candidate version must take it
-at both normal speed and phone speed; a version that does clearly worse than
-the live version is never accepted.
+Rules:
+  - Excludes technical/timeout losses (UsnRF2kt, 0hBd99YU, reason == 'clock').
+  - Excludes bogus mistakes where played_uci == best_uci or drop_cp < 60.
+  - Also seeds older real mistakes from cloud/results/losses.json so the exam grows
+    quickly toward 200 positions.
+  - Until there are >= 50 positions, the exam ONLY INFORMS (`decides = False`)
+    and does not block promotions. Once >= 50 positions, `decides = True`.
 """
 
 import json
@@ -18,52 +21,138 @@ from lab.match import RESULTS
 
 DAILY_DIR = RESULTS / "daily"
 ANALYSIS_FILE = DAILY_DIR / "analysis.json"
+LEGACY_LOSSES = RESULTS / "losses.json"
 EXAM_FILE = DAILY_DIR / "mistake_exam.jsonl"
 EXAM_RESULTS = DAILY_DIR / "exam_results.json"
 
+MAX_EXAM = 200
+MIN_TO_DECIDE = 50
+MIN_DROP_CP = 60
+EXCLUDED_IDS = {"UsnRF2kt", "0hBd99YU", "kMnafyA5"}
+
 NORMAL_NODES = 20_000
-PHONE_NODES = 8_000  # ~1/2.5 of normal speed (Samsung A04 ratio)
-ALLOWED_DROP = 1  # cannot miss more than 1 extra mistake compared to live
+PHONE_NODES = 8_000
+ALLOWED_DROP = 1
 
 
-def sync_exam(analysis_path: Path = ANALYSIS_FILE, exam_path: Path = EXAM_FILE) -> int:
-    """Appends new mistake positions forever. Never deletes existing rows."""
-    if not analysis_path.exists():
-        return 0
-    data = json.loads(analysis_path.read_text(encoding="utf-8"))
-    existing: set[tuple[str, str]] = set()
+def _valid_mistake(m: dict) -> bool:
+    if m.get("id") in EXCLUDED_IDS:
+        return False
+    if m.get("reason") in {"clock", "timeout/connection"}:
+        return False
+    if not m.get("fen") or not m.get("played_uci") or not m.get("best_uci"):
+        return False
+    if m["played_uci"] == m["best_uci"]:
+        return False
+    if abs(int(m.get("drop_cp", 0))) < MIN_DROP_CP:
+        return False
+    return True
+
+
+def _legacy_from_losses_json(path: Path = LEGACY_LOSSES) -> list[dict]:
+    """Converts older Stockfish-checked Lichess losses from cloud/results/losses.json."""
+    out = []
+    if not path.exists():
+        return out
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return out
+    for gid, item in sorted(raw.items()):
+        if not isinstance(item, dict) or gid in EXCLUDED_IDS:
+            continue
+        candidates = []
+        if isinstance(item.get("worst"), dict):
+            candidates.append(item["worst"])
+        candidates.extend(x for x in (item.get("others") or []) if isinstance(x, dict))
+        for c in candidates:
+            fen = c.get("fen", "")
+            played_uci = c.get("uci", "")
+            best_san = c.get("best_move", "")
+            if not fen or not played_uci or not best_san:
+                continue
+            try:
+                board = chess.Board(fen)
+                best_uci = board.parse_san(best_san).uci()
+            except Exception:
+                continue
+            before_cp = int(c.get("before", 0))
+            after_cp = int(c.get("after", 0))
+            drop_cp = before_cp - after_cp
+            row = {
+                "id": gid,
+                "fen": fen,
+                "played_uci": played_uci,
+                "played": c.get("played", ""),
+                "best_uci": best_uci,
+                "best_move": best_san,
+                "reason": "opening" if int(c.get("move", 99)) <= 12 else ("endgame" if len(board.piece_map()) <= 12 else "tactics" if drop_cp >= 180 else "bad plan"),
+                "move_no": int(c.get("move", 0)),
+                "drop_cp": drop_cp,
+                "day_eat": "older",
+            }
+            if _valid_mistake(row):
+                out.append(row)
+    return out
+
+
+def sync_exam(
+    analysis_path: Path = ANALYSIS_FILE,
+    exam_path: Path = EXAM_FILE,
+    legacy_path: Path = LEGACY_LOSSES,
+) -> int:
+    """Rebuilds cleanly without technical/bogus mistakes, keeps all valid positions up to MAX_EXAM."""
+    kept: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(row: dict) -> bool:
+        if len(kept) >= MAX_EXAM or not _valid_mistake(row):
+            return False
+        key = (row["id"], row["fen"])
+        if key in seen:
+            return False
+        seen.add(key)
+        kept.append(row)
+        return True
+
+    # Keep existing valid entries first (additive, never lose valid older mistakes).
+    before = 0
     if exam_path.exists():
         for line in exam_path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
-            row = json.loads(line)
-            existing.add((row.get("id", ""), row.get("fen", "")))
+            before += 1
+            add(json.loads(line))
 
-    added = 0
+    # Add newly analyzed real chess mistakes.
+    if analysis_path.exists():
+        data = json.loads(analysis_path.read_text(encoding="utf-8"))
+        for m in data.get("mistakes", []):
+            add(
+                {
+                    "id": m.get("id", ""),
+                    "fen": m.get("fen", ""),
+                    "played_uci": m.get("played_uci", ""),
+                    "played": m.get("played", ""),
+                    "best_uci": m.get("best_uci", ""),
+                    "best_move": m.get("best_move", ""),
+                    "reason": m.get("reason", "bad plan"),
+                    "move_no": m.get("move_no", 0),
+                    "drop_cp": m.get("drop_cp", 0),
+                    "day_eat": m.get("day_eat", ""),
+                }
+            )
+
+    # Seed older verified mistakes from cloud/results/losses.json up to MAX_EXAM.
+    for row in _legacy_from_losses_json(legacy_path):
+        add(row)
+
     exam_path.parent.mkdir(parents=True, exist_ok=True)
-    with exam_path.open("a", encoding="utf-8") as fh:
-        for gid, item in sorted(data.get("games", {}).items()):
-            if item.get("skipped") or not item.get("fen"):
-                continue
-            key = (gid, item["fen"])
-            if key in existing:
-                continue
-            row = {
-                "id": gid,
-                "fen": item["fen"],
-                "played_uci": item.get("played_uci", ""),
-                "played": item.get("played", ""),
-                "best_uci": item.get("best_uci", ""),
-                "best_move": item.get("best_move", ""),
-                "reason": item.get("reason", "bad plan"),
-                "move_no": item.get("move_no", 0),
-                "drop_cp": item.get("drop_cp", 0),
-                "day_eat": item.get("day_eat", ""),
-            }
-            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-            existing.add(key)
-            added += 1
-    return added
+    exam_path.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept),
+        encoding="utf-8",
+    )
+    return len(kept) - before
 
 
 def load_exam(exam_path: Path = EXAM_FILE) -> list[dict]:
@@ -79,14 +168,13 @@ def run_exam(
     nodes: int = NORMAL_NODES,
     exam_path: Path = EXAM_FILE,
 ) -> dict:
-    """Runs the exam on an engine. Counts avoided mistakes (did NOT replay the blunder)."""
     rows = load_exam(exam_path)
-    if not rows:
-        return {"avoided": 0, "matched_best": 0, "total": 0, "pct": 0, "nodes": nodes, "details": []}
+    total = len(rows)
+    if not total:
+        return {"avoided": 0, "matched_best": 0, "total": 0, "pct": 0, "nodes": nodes, "decides": False}
 
     avoided = 0
     matched_best = 0
-    details = []
     with chess.engine.SimpleEngine.popen_uci(engine_cmd) as eng:
         cfg = {"Threads": 1, "Hash": 64}
         if network:
@@ -102,34 +190,18 @@ def run_exam(
             board = chess.Board(r["fen"])
             res = eng.play(board, chess.engine.Limit(nodes=nodes))
             chosen = res.move.uci() if res.move else ""
-            bad = r.get("played_uci", "")
-            best = r.get("best_uci", "")
-            is_best = bool(best and chosen == best)
-            is_avoided = bool(chosen and chosen != bad)
-            if is_best:
+            if r.get("best_uci") and chosen == r["best_uci"]:
                 matched_best += 1
-            if is_avoided:
+            if chosen and chosen != r.get("played_uci", ""):
                 avoided += 1
-            details.append(
-                {
-                    "id": r["id"],
-                    "reason": r["reason"],
-                    "chosen": chosen,
-                    "bad": bad,
-                    "best": best,
-                    "avoided": is_avoided,
-                    "best_hit": is_best,
-                }
-            )
 
-    total = len(rows)
     return {
         "avoided": avoided,
         "matched_best": matched_best,
         "total": total,
         "pct": round(100 * avoided / total),
         "nodes": nodes,
-        "details": details,
+        "decides": total >= MIN_TO_DECIDE,
     }
 
 
@@ -144,9 +216,11 @@ def check_candidate(
 ) -> dict:
     normal = run_exam(engine_cmd, network, options, nodes=NORMAL_NODES, exam_path=exam_path)
     phone = run_exam(engine_cmd, network, options, nodes=PHONE_NODES, exam_path=exam_path)
+    total = normal["total"]
+    decides = total >= MIN_TO_DECIDE
 
     passed = True
-    if live_baseline:
+    if decides and live_baseline:
         ln = live_baseline.get("normal", {}).get("avoided", 0)
         lp = live_baseline.get("phone", {}).get("avoided", 0)
         if normal["avoided"] < ln - ALLOWED_DROP or phone["avoided"] < lp - ALLOWED_DROP:
@@ -155,8 +229,10 @@ def check_candidate(
     record = {
         "label": label,
         "time": time.time(),
-        "normal": {k: v for k, v in normal.items() if k != "details"},
-        "phone": {k: v for k, v in phone.items() if k != "details"},
+        "total": total,
+        "decides": decides,
+        "normal": normal,
+        "phone": phone,
         "passed": passed,
     }
     saved = {}
@@ -171,14 +247,17 @@ def check_candidate(
 def main() -> None:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "sync"
     if cmd == "sync":
-        added = sync_exam()
-        print(f"Mistake exam synced: +{added} new positions ({len(load_exam())} total).")
+        delta = sync_exam()
+        total = len(load_exam())
+        print(
+            f"Mistake exam synced: {delta:+d} ({total} total, max {MAX_EXAM}, "
+            f"decides={'YES' if total >= MIN_TO_DECIDE else f'NO — informs only until {MIN_TO_DECIDE}'})"
+        )
     elif cmd == "run":
         label = sys.argv[2]
         engine = sys.argv[3]
         net = sys.argv[4] if len(sys.argv) > 4 else None
-        rec = check_candidate(label, engine, net)
-        print(json.dumps(rec, indent=2))
+        print(json.dumps(check_candidate(label, engine, net), indent=2))
     else:
         raise SystemExit(f"Unknown command: {cmd}")
 

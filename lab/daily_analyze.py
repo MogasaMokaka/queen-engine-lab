@@ -1,8 +1,14 @@
-"""Phase 2: Analyze losses and missed-win draws using Stockfish (judge only).
+"""Phase 2: Analyze EVERY real chess mistake from wins, draws, and losses using Stockfish.
 
-For every loss, and every draw where we reached a winning advantage (>= +200 cp),
-Stockfish finds the exact move where it went wrong, the better move, and classifies
-the mistake into one of: opening, tactics, king safety, bad plan, endgame, clock.
+Rules:
+  - Technical losses (outoftime / timeout / disconnect) are NOT chess mistakes.
+    They are recorded separately in `technical_losses` and NEVER enter the
+    mistake exam or training mix.
+  - Never save a "mistake" where best_move == played or the difference is tiny
+    (< MIN_DROP_CP centipawns AND < MIN_DROP_PTS expected points).
+  - Save EVERY real mistake in each game (up to MAX_PER_GAME), not only one,
+    across wins, draws, AND losses.
+  - Stockfish is used ONLY to judge, never its code or network.
 """
 
 import io
@@ -22,11 +28,15 @@ DAILY_DIR = RESULTS / "daily"
 GAMES_FILE = DAILY_DIR / "games.jsonl"
 ANALYSIS_FILE = DAILY_DIR / "analysis.json"
 
-QUICK_NODES = 120_000
-DEEP_NODES = 600_000
-WINNING_CP = 200  # draw is a "should have won" draw if our best eval reached >= +2.00
-MIN_DROP = 0.08  # expected-points drop worth reporting
-MAX_PER_RUN = 20
+QUICK_NODES = 80_000
+DEEP_NODES = 350_000
+MIN_DROP_CP = 60  # ignore tiny eval noise
+MIN_DROP_PTS = 0.06  # expected-points drop required to count as a real mistake
+MAX_PER_GAME = 5  # keep up to 5 real mistakes per game
+MAX_GAMES_PER_RUN = 40
+
+# Known technical losses (connection drop / timeout while not lost).
+TECHNICAL_IDS = {"UsnRF2kt", "0hBd99YU"}
 
 
 def find_stockfish() -> Path:
@@ -39,8 +49,12 @@ def find_stockfish() -> Path:
 
 def load_analysis(path: Path = ANALYSIS_FILE) -> dict:
     if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    return {"games": {}}
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data.setdefault("games", {})
+        data.setdefault("mistakes", [])
+        data.setdefault("technical_losses", [])
+        return data
+    return {"games": {}, "mistakes": [], "technical_losses": []}
 
 
 def save_analysis(data: dict, path: Path = ANALYSIS_FILE) -> None:
@@ -55,7 +69,6 @@ def _king_danger(board: chess.Board, us: bool) -> bool:
     if board.is_check():
         return True
     enemy = not us
-    # Enemy attackers near our king or uncastled in middlegame.
     kf, kr = chess.square_file(ksq), chess.square_rank(ksq)
     attackers = 0
     for sq in chess.SQUARES:
@@ -65,22 +78,11 @@ def _king_danger(board: chess.Board, us: bool) -> bool:
     return attackers >= 5
 
 
-def classify_reason(
-    status: str,
-    move_no: int,
-    board_before: chess.Board,
-    us: bool,
-    before_cp: int,
-    after_cp: int,
-    clock_before_cs: int | None,
-) -> str:
-    """Assigns one of the 6 exact mistake reasons."""
-    if status == "outoftime" or (clock_before_cs is not None and clock_before_cs <= 1000):
-        return "clock"
+def classify_reason(move_no: int, board_before: chess.Board, us: bool, before_cp: int, after_cp: int) -> str:
+    """Assigns one of the 5 chess mistake reasons (technical/clock handled separately)."""
     if move_no <= 12:
         return "opening"
-    pieces = len(board_before.piece_map())
-    if pieces <= 12:
+    if len(board_before.piece_map()) <= 12:
         return "endgame"
     if _king_danger(board_before, us):
         return "king safety"
@@ -88,6 +90,14 @@ def classify_reason(
     if drop_cp >= 180 or before_cp >= 2500 or after_cp <= -2500:
         return "tactics"
     return "bad plan"
+
+
+def is_technical_loss(game: dict) -> bool:
+    if game.get("id") in TECHNICAL_IDS:
+        return True
+    if game.get("result") != "loss":
+        return False
+    return game.get("status") in {"outoftime", "timeout", "cheat", "noStart"}
 
 
 def _parse_moves(game: dict) -> list[str]:
@@ -108,17 +118,30 @@ def _parse_moves(game: dict) -> list[str]:
     return out
 
 
-def analyze_game(sf: chess.engine.SimpleEngine, game: dict, quick: int = QUICK_NODES, deep: int = DEEP_NODES) -> dict | None:
-    """Returns analysis dict for a loss or missed-win draw, else None."""
-    result = game.get("result")
-    if result not in {"loss", "draw"}:
-        return None
+def analyze_game(
+    sf: chess.engine.SimpleEngine,
+    game: dict,
+    quick: int = QUICK_NODES,
+    deep: int = DEEP_NODES,
+) -> tuple[list[dict], dict | None]:
+    """Returns (list_of_real_chess_mistakes, technical_loss_or_None)."""
+    gid = game["id"]
+    if is_technical_loss(game):
+        tech = {
+            "id": gid,
+            "day_eat": game.get("day_eat", ""),
+            "opponent": game.get("opponent", ""),
+            "status": game.get("status", "timeout"),
+            "clock": game.get("clock", ""),
+            "reason": "timeout/connection",
+        }
+        return [], tech
+
     us_white = game.get("us") == "white"
     board = chess.Board()
     san_moves = _parse_moves(game)
     if not san_moves:
-        return None
-    clocks = game.get("clocks") or []  # centiseconds remaining after each ply
+        return [], None
 
     def eval_pos(b: chess.Board, nodes: int, only=None) -> tuple[int, chess.Move | None]:
         if b.is_game_over():
@@ -131,7 +154,6 @@ def analyze_game(sf: chess.engine.SimpleEngine, game: dict, quick: int = QUICK_N
         return score, best
 
     mine = []
-    peak_cp = -3000
     before_cp, _ = eval_pos(board, quick)
     for idx, san in enumerate(san_moves):
         try:
@@ -140,81 +162,68 @@ def analyze_game(sf: chess.engine.SimpleEngine, game: dict, quick: int = QUICK_N
             break
         here = board.copy()
         is_our_turn = here.turn == us_white
-        clock_cs = clocks[idx - 2] if (idx >= 2 and idx - 2 < len(clocks)) else None
         board.push(move)
         after_cp, _ = eval_pos(board, quick)
         if is_our_turn:
-            peak_cp = max(peak_cp, before_cp)
             drop_pts = points(before_cp) - points(after_cp)
-            mine.append(
-                {
-                    "ply": idx + 1,
-                    "move_no": here.fullmove_number,
-                    "played": san,
-                    "uci": move.uci(),
-                    "fen": here.fen(),
-                    "before_cp": before_cp,
-                    "after_cp": after_cp,
-                    "drop_pts": drop_pts,
-                    "clock_cs": clock_cs,
-                }
-            )
+            drop_cp = before_cp - after_cp
+            # Only consider real drops before we are already completely lost.
+            if before_cp > -350 and drop_pts >= MIN_DROP_PTS and drop_cp >= MIN_DROP_CP:
+                mine.append(
+                    {
+                        "ply": idx + 1,
+                        "move_no": here.fullmove_number,
+                        "played": san,
+                        "uci": move.uci(),
+                        "fen": here.fen(),
+                        "before_cp": before_cp,
+                        "after_cp": after_cp,
+                        "drop_pts": drop_pts,
+                    }
+                )
         before_cp = after_cp
 
-    if not mine:
-        return None
-
-    # For draws: only keep "should have won" draws where we reached >= +200 cp.
-    if result == "draw" and peak_cp < WINNING_CP:
-        return None
-
-    # Pick the largest drop before we were already hopelessly lost (>-250 cp for losses, any for draws).
-    candidates = [x for x in mine if (x["before_cp"] > -250 or result == "draw")]
-    if not candidates:
-        candidates = mine
-    candidates.sort(key=lambda x: x["drop_pts"], reverse=True)
-    worst = candidates[0]
-
-    # Deep verify the worst move and get Stockfish's best move.
-    here = chess.Board(worst["fen"])
-    d_before, best_move = eval_pos(here, deep)
-    d_after, _ = eval_pos(here, deep, only=[chess.Move.from_uci(worst["uci"])])
-    best_san = here.san(best_move) if best_move else ""
-    best_uci = best_move.uci() if best_move else ""
-
-    reason = classify_reason(
-        status=game.get("status", ""),
-        move_no=worst["move_no"],
-        board_before=here,
-        us=us_white,
-        before_cp=d_before,
-        after_cp=d_after,
-        clock_before_cs=worst.get("clock_cs"),
-    )
-
-    return {
-        "id": game["id"],
-        "day_eat": game.get("day_eat", ""),
-        "result": result,
-        "status": game.get("status", ""),
-        "opponent": game.get("opponent", ""),
-        "opponent_rating": game.get("opponent_rating"),
-        "clock": game.get("clock", ""),
-        "us": game.get("us", ""),
-        "opening": game.get("opening", ""),
-        "move_no": worst["move_no"],
-        "played": worst["played"],
-        "played_uci": worst["uci"],
-        "best_move": best_san,
-        "best_uci": best_uci,
-        "fen": worst["fen"],
-        "before_cp": d_before,
-        "after_cp": d_after,
-        "drop_cp": d_before - d_after,
-        "peak_cp": peak_cp,
-        "reason": reason,
-        "analyzed_at": time.time(),
-    }
+    mine.sort(key=lambda x: x["drop_pts"], reverse=True)
+    mistakes: list[dict] = []
+    for cand in mine[:MAX_PER_GAME]:
+        here = chess.Board(cand["fen"])
+        d_before, best_move = eval_pos(here, deep)
+        d_after, _ = eval_pos(here, deep, only=[chess.Move.from_uci(cand["uci"])])
+        if not best_move:
+            continue
+        best_san = here.san(best_move)
+        best_uci = best_move.uci()
+        drop_cp = d_before - d_after
+        drop_pts = points(d_before) - points(d_after)
+        # Never save if best move == played move or difference is tiny.
+        if best_uci == cand["uci"] or drop_cp < MIN_DROP_CP or drop_pts < MIN_DROP_PTS:
+            continue
+        reason = classify_reason(cand["move_no"], here, us_white, d_before, d_after)
+        mistakes.append(
+            {
+                "id": gid,
+                "day_eat": game.get("day_eat", ""),
+                "result": game.get("result", ""),
+                "status": game.get("status", ""),
+                "opponent": game.get("opponent", ""),
+                "opponent_rating": game.get("opponent_rating"),
+                "clock": game.get("clock", ""),
+                "us": game.get("us", ""),
+                "opening": game.get("opening", ""),
+                "move_no": cand["move_no"],
+                "played": cand["played"],
+                "played_uci": cand["uci"],
+                "best_move": best_san,
+                "best_uci": best_uci,
+                "fen": cand["fen"],
+                "before_cp": d_before,
+                "after_cp": d_after,
+                "drop_cp": drop_cp,
+                "reason": reason,
+                "analyzed_at": time.time(),
+            }
+        )
+    return mistakes, None
 
 
 def analyze_new(
@@ -222,57 +231,90 @@ def analyze_new(
     analysis_path: Path = ANALYSIS_FILE,
     quick: int = QUICK_NODES,
     deep: int = DEEP_NODES,
-    max_per_run: int = MAX_PER_RUN,
-) -> list[dict]:
+    max_games: int = MAX_GAMES_PER_RUN,
+    recheck_all: bool = False,
+) -> dict:
     if not games_path.exists():
-        return []
+        return load_analysis(analysis_path)
     data = load_analysis(analysis_path)
-    known = data.setdefault("games", {})
+    # Clean out any old technical losses (e.g., UsnRF2kt, 0hBd99YU) or bogus same-move entries.
+    data["mistakes"] = [
+        m
+        for m in data.get("mistakes", [])
+        if m.get("id") not in TECHNICAL_IDS
+        and m.get("reason") != "clock"
+        and m.get("played_uci") != m.get("best_uci")
+        and m.get("drop_cp", 0) >= MIN_DROP_CP
+    ]
+    known_games = data.setdefault("games", {})
+    tech_by_id = {t["id"]: t for t in data.setdefault("technical_losses", [])}
+
     to_check = []
     for line in games_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         g = json.loads(line)
-        if g["id"] in known:
+        gid = g["id"]
+        if not recheck_all and gid in known_games:
             continue
-        if g.get("result") in {"loss", "draw"}:
-            to_check.append(g)
+        to_check.append(g)
 
     if not to_check:
-        return []
+        data["technical_losses"] = sorted(tech_by_id.values(), key=lambda x: x["id"])
+        save_analysis(data, analysis_path)
+        return data
 
-    results = []
+    existing_keys = {(m["id"], m["fen"]) for m in data["mistakes"]}
     sf_path = find_stockfish()
     with chess.engine.SimpleEngine.popen_uci(str(sf_path)) as sf:
         sf.configure({"Threads": 2, "Hash": 256})
         if (TOOLS / "syzygy" / "wdl").exists():
             sf.configure({"SyzygyPath": ":".join(str(TOOLS / "syzygy" / k) for k in ("wdl", "dtz"))})
-        for g in to_check[:max_per_run]:
-            found = analyze_game(sf, g, quick=quick, deep=deep)
-            if found is not None:
-                known[g["id"]] = found
-                results.append(found)
+        for g in to_check[:max_games]:
+            gid = g["id"]
+            mistakes, tech = analyze_game(sf, g, quick=quick, deep=deep)
+            if tech is not None:
+                tech_by_id[gid] = tech
+                known_games[gid] = {"id": gid, "technical": True, "status": tech["status"]}
             else:
-                # Mark as checked draw (not a missed win) so we never re-analyze it.
-                known[g["id"]] = {"id": g["id"], "result": g.get("result"), "skipped": True}
+                for m in mistakes:
+                    key = (m["id"], m["fen"])
+                    if key not in existing_keys:
+                        data["mistakes"].append(m)
+                        existing_keys.add(key)
+                known_games[gid] = {
+                    "id": gid,
+                    "result": g.get("result", ""),
+                    "mistakes": len(mistakes),
+                    "technical": False,
+                }
+            data["technical_losses"] = sorted(tech_by_id.values(), key=lambda x: x["id"])
             save_analysis(data, analysis_path)
-    return results
+    return data
 
 
 def main() -> None:
-    quick, deep = QUICK_NODES, DEEP_NODES
+    quick, deep, max_g = QUICK_NODES, DEEP_NODES, MAX_GAMES_PER_RUN
+    recheck = "--recheck" in sys.argv
     args = sys.argv[1:]
     if "--quick" in args:
         quick = int(args[args.index("--quick") + 1])
     if "--deep" in args:
         deep = int(args[args.index("--deep") + 1])
-    found = analyze_new(quick=quick, deep=deep)
-    print(f"Analyzed {len(found)} new mistakes (losses / missed-win draws).")
-    for f in found:
+    if "--max-games" in args:
+        max_g = int(args[args.index("--max-games") + 1])
+    data = analyze_new(quick=quick, deep=deep, max_games=max_g, recheck_all=recheck)
+    print(
+        f"Analysis complete: {len(data['mistakes'])} real chess mistakes, "
+        f"{len(data['technical_losses'])} technical losses (excluded from exam/training)."
+    )
+    for t in data["technical_losses"]:
+        print(f"  [TECH] {t['id']} vs {t['opponent']} ({t['status']})")
+    for m in data["mistakes"][-15:]:
         print(
-            f"  {f['id']} vs {f['opponent']} ({f['result']}): "
-            f"move {f['move_no']} {f['played']} -> better {f['best_move']} "
-            f"[{f['reason']}] ({f['before_cp']:+d} -> {f['after_cp']:+d} cp)"
+            f"  [CHESS] {m['id']} ({m['result']}) vs {m['opponent']}: "
+            f"move {m['move_no']} {m['played']} -> {m['best_move']} "
+            f"[{m['reason']}] ({m['before_cp']:+d} -> {m['after_cp']:+d} cp, drop {m['drop_cp']})"
         )
 
 
