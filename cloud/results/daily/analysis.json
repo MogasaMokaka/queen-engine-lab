@@ -201,6 +201,138 @@
       "result": "win",
       "mistakes": 0,
       "technical": false
+    },
+    "i2zN400Q": {
+      "id": "i2zN400Q",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "c8QDLulb": {
+      "id": "c8QDLulb",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "ZFRoJhjb": {
+      "id": "ZFRoJhjb",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "97adQMun": {
+      "id": "97adQMun",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "9zQXNvVG": {
+      "id": "9zQXNvVG",
+      "result": "loss",
+      "mistakes": 0,
+      "technical": false
+    },
+    "ixMw82Eo": {
+      "id": "ixMw82Eo",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "Kq9SOona": {
+      "id": "Kq9SOona",
+      "result": "win",
+      "mistakes": 1,
+      "technical": false
+    },
+    "Ar5lOPkE": {
+      "id": "Ar5lOPkE",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "IpPP91Xg": {
+      "id": "IpPP91Xg",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "8y6XqysL": {
+      "id": "8y6XqysL",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "2kisyjVs": {
+      "id": "2kisyjVs",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "MvkTfSu5": {
+      "id": "MvkTfSu5",
+      "result": "draw",
+      "mistakes": 1,
+      "technical": false
+    },
+    "J0Tdcrfp": {
+      "id": "J0Tdcrfp",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "4VxZMFhx": {
+      "id": "4VxZMFhx",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "ixWJPq3q": {
+      "id": "ixWJPq3q",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "FH2s6bpH": {
+      "id": "FH2s6bpH",
+      "result": "win",
+      "mistakes": 1,
+      "technical": false
+    },
+    "xTXaBu10": {
+      "id": "xTXaBu10",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "SCFtfDz5": {
+      "id": "SCFtfDz5",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "D4QzTOUa": {
+      "id": "D4QzTOUa",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "46EDB692": {
+      "id": "46EDB692",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "ChMUuGKa": {
+      "id": "ChMUuGKa",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "4AdWntOU": {
+      "id": "4AdWntOU",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
     }
   },
   "mistakes": [
@@ -291,6 +423,72 @@
       "drop_cp": 138,
       "reason": "bad plan",
       "analyzed_at": 1798709830.268028
+    },
+    {
+      "id": "Kq9SOona",
+      "day_eat": "2026-12-31",
+      "result": "win",
+      "status": "mate",
+      "opponent": "SoloBot",
+      "opponent_rating": 2443,
+      "clock": "5+0",
+      "us": "white",
+      "opening": "Italian Game: Two Knights Defense, Modern Bishop's Opening",
+      "move_no": 38,
+      "played": "Qe3",
+      "played_uci": "g3e3",
+      "best_move": "Qc3",
+      "best_uci": "g3c3",
+      "fen": "6r1/2p2p1k/1p5q/nPP1p3/P3Pn2/6QP/2R3PK/5R2 w - - 11 38",
+      "before_cp": 147,
+      "after_cp": 49,
+      "drop_cp": 98,
+      "reason": "king safety",
+      "analyzed_at": 1798726464.7613232
+    },
+    {
+      "id": "MvkTfSu5",
+      "day_eat": "2026-12-31",
+      "result": "draw",
+      "status": "draw",
+      "opponent": "odonata-bot",
+      "opponent_rating": 2621,
+      "clock": "5+0",
+      "us": "white",
+      "opening": "Sicilian Defense: Modern Variations, Main Line",
+      "move_no": 42,
+      "played": "Rd5",
+      "played_uci": "d4d5",
+      "best_move": "Kb1",
+      "best_uci": "a2b1",
+      "fen": "5b1k/7p/2rr2p1/pp4P1/3R1P1P/1BP5/KP6/3R4 w - - 2 42",
+      "before_cp": 87,
+      "after_cp": 19,
+      "drop_cp": 68,
+      "reason": "bad plan",
+      "analyzed_at": 1798726486.9811509
+    },
+    {
+      "id": "FH2s6bpH",
+      "day_eat": "2026-12-31",
+      "result": "win",
+      "status": "mate",
+      "opponent": "pawn_git",
+      "opponent_rating": 2589,
+      "clock": "3+2",
+      "us": "black",
+      "opening": "Four Knights Game: Spanish Variation, Double Spanish",
+      "move_no": 34,
+      "played": "Rb6",
+      "played_uci": "b2b6",
+      "best_move": "a4",
+      "best_uci": "a5a4",
+      "fen": "r5k1/2p4n/3p4/p1p1pP2/7p/5P1P/1rPB2P1/2R1R2K b - - 0 34",
+      "before_cp": 286,
+      "after_cp": 180,
+      "drop_cp": 106,
+      "reason": "bad plan",
+      "analyzed_at": 1798726503.481662
     }
   ],
   "technical_losses": [

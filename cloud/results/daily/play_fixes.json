@@ -1,8 +1,8 @@
 {
-  "time": 1798712399.4195483,
+  "time": 1798726525.0302317,
   "counts": {
-    "king safety": 3,
-    "bad plan": 1
+    "king safety": 4,
+    "bad plan": 3
   },
   "min_repeats": 2,
   "proposed": [
@@ -22,9 +22,29 @@
       "tc": "10+0.1",
       "max_games": 1080,
       "reason": "king safety",
+      "count": 4
+    },
+    {
+      "name": "T_positional_mix",
+      "title": "Positional plan: lower futility & RFP aggressiveness (from repeating mistakes)",
+      "options_a": [
+        "P RFP_MARGIN=50",
+        "P FUTILITY_BASE=95",
+        "P FUTILITY_STEP=75"
+      ],
+      "options_b": [
+        "P RFP_MARGIN=39",
+        "P FUTILITY_BASE=81",
+        "P FUTILITY_STEP=65"
+      ],
+      "tc": "10+0.1",
+      "max_games": 1080,
+      "reason": "bad plan",
       "count": 3
     }
   ],
-  "newly_queued": [],
-  "total_queued": 1
+  "newly_queued": [
+    "T_positional_mix"
+  ],
+  "total_queued": 2
 }

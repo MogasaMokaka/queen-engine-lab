@@ -16,5 +16,23 @@
     "max_games": 1080,
     "reason": "king safety",
     "count": 3
+  },
+  {
+    "name": "T_positional_mix",
+    "title": "Positional plan: lower futility & RFP aggressiveness (from repeating mistakes)",
+    "options_a": [
+      "P RFP_MARGIN=50",
+      "P FUTILITY_BASE=95",
+      "P FUTILITY_STEP=75"
+    ],
+    "options_b": [
+      "P RFP_MARGIN=39",
+      "P FUTILITY_BASE=81",
+      "P FUTILITY_STEP=65"
+    ],
+    "tc": "10+0.1",
+    "max_games": 1080,
+    "reason": "bad plan",
+    "count": 3
   }
 ]
