@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 5,
- "next": "v7 king safety: pawn shield KING_HOLE=20 vs 16",
- "seconds": 197548.6925432682,
- "updated": 1798727667.099025,
+ "left": 4,
+ "next": "Phone speed: CLOCK_SHARE=22 vs 26 (more time on hard moves)",
+ "seconds": 197817.67646312714,
+ "updated": 1798727978.7136092,
  "setups": {},
  "now": null,
  "check": {
@@ -571,6 +571,9 @@
   },
   "T_v7_king_danger_98": {
    "time": 1798727667.0989368
+  },
+  "T_v7_king_hole_20": {
+   "time": 1798727978.7135324
   }
  },
  "problems": [
