@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Phone speed: ASPIRATION=14 vs 10 (fewer re-searches)",
- "seconds": 203608.80058526993,
- "updated": 1798733866.031663,
+ "left": 1,
+ "next": "Phone speed: RFP_MARGIN=46 vs 39 (safer pruning margin)",
+ "seconds": 206070.94595766068,
+ "updated": 1798736372.1701453,
  "setups": {},
  "now": null,
  "check": {
@@ -580,6 +580,9 @@
   },
   "T_v7_phone_clock_early_16": {
    "time": 1798733866.0315835
+  },
+  "T_v7_phone_aspiration_14": {
+   "time": 1798736372.170083
   }
  },
  "problems": [
