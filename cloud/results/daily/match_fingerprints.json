@@ -1,0 +1,17 @@
+{
+  "Z_final_2026-12-31-v7": {
+    "version": "7",
+    "kind": "fast",
+    "fingerprint": "ebb18239541c5461"
+  },
+  "Z_long_v7_vs_v6_3000": {
+    "version": "7",
+    "kind": "long",
+    "fingerprint": "ebb18239541c5461"
+  },
+  "Z_phone_v7_vs_v6_2000": {
+    "version": "7",
+    "kind": "phone",
+    "fingerprint": "ebb18239541c5461"
+  }
+}
