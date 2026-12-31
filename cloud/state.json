@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 7,
- "next": "Positional plan: lower futility & RFP aggressiveness (from repeating mistakes)",
- "seconds": 196551.09721279144,
- "updated": 1798726576.57102,
+ "left": 6,
+ "next": "v7 king safety: small nudge KING_DANGER=98 vs 90",
+ "seconds": 197320.48651885986,
+ "updated": 1798727397.6628122,
  "setups": {},
  "now": null,
  "check": {
@@ -565,6 +565,9 @@
   },
   "Z_proof_fixed_v7_vs_v6_40": {
    "time": 1798726576.5709305
+  },
+  "T_positional_mix": {
+   "time": 1798727397.6627278
   }
  },
  "problems": [
