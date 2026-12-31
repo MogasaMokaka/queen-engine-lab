@@ -225,8 +225,57 @@ def test_simulation_v7_wins_then_v8_appears_and_loses_one(tmp_path: Path):
         exam_path=tmp_path / "no_exam.json", out_path=out_p, results_dir=res, repo_root=repo,
         expected_moves=_ten_moves(),
     )
-    assert m8["kind"] == "none" and m8["version"] is None
-    assert "long match not won for this fingerprint" in m8["note"]
+    # Item 4: v8 failed long so v8 is NOT published; already-approved v7 stays published!
+    assert m8["kind"] == "full" and m8["version"] == "7"
+
+
+def test_checks_all_waiting_versions_so_v7_not_skipped_and_expected_matches_winner(tmp_path: Path):
+    res, repo, net, book = _write_fake_assets(tmp_path)
+    v7_opts = {"Network File": str(net), "OwnBook": "true", "Own Book File": str(book), "Hash": 128, "P KING_DANGER": 90}
+    v8_opts = dict(v7_opts, **{"P KING_DANGER": 110})
+    fp7 = auto_manifest.setup_fingerprint(v7_opts)
+    fp8 = auto_manifest.setup_fingerprint(v8_opts)
+
+    cands_p, fp_p, matches_p, out_p = tmp_path / "c.json", tmp_path / "f.json", tmp_path / "m.csv", tmp_path / "manifest.json"
+    cands_p.write_text(
+        json.dumps(
+            {
+                "approved_version": "6",
+                "candidates": {
+                    "7": {"version": "7", "fingerprint": fp7, "options": v7_opts},
+                    "8": {"version": "8", "fingerprint": fp8, "options": v8_opts},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    fp_p.write_text(
+        json.dumps(
+            {
+                "v7_fast": {"version": "7", "kind": "fast", "fingerprint": fp7},
+                "v7_long": {"version": "7", "kind": "long", "fingerprint": fp7},
+                "v7_phone": {"version": "7", "kind": "phone", "fingerprint": fp7},
+            }
+        ),
+        encoding="utf-8",
+    )
+    matches_p.write_text(
+        "\n".join([_csv_row("v7_fast", 25, 10, 600, 1), _csv_row("v7_long", 18, 7, 3000, 2), _csv_row("v7_phone", 10, 8, 2000, 3)]) + "\n",
+        encoding="utf-8",
+    )
+    called_for = []
+
+    def gen_fn(cand):
+        called_for.append(cand["version"])
+        return _ten_moves()
+
+    m = auto_manifest.build_manifest(
+        candidates_path=cands_p, matches_path=matches_p, fp_path=fp_p,
+        exam_path=tmp_path / "no_exam.json", out_path=out_p, results_dir=res, repo_root=repo,
+        expected_moves_fn=gen_fn,
+    )
+    assert m["kind"] == "full" and m["version"] == "7"
+    assert called_for == ["7"]
 
 
 def test_rollback_remembers_rejected_version_and_blocks_reinstall(tmp_path: Path):

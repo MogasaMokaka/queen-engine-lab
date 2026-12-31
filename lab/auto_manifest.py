@@ -414,43 +414,18 @@ def build_manifest(
     results_dir: Path = RESULTS,
     repo_root: Path = ROOT,
     expected_moves: list[dict] | None = None,
+    expected_moves_fn=None,
 ) -> dict:
-    """Builds update_manifest.json strictly locked to (version, exact fingerprint).
-    Refuses any `full` update unless fast + long + phone ALL match that exact
-    fingerprint, real files & phone options exist, AND 10 expected_moves are present."""
+    """Checks ALL waiting versions (> approved_version), picks the newest one that
+    passed everything (exact fingerprint for fast + long + phone + exam + real files
+    + 10 expected_moves). Keeps any already-approved full manifest published until
+    a newer version passes, so an offline phone still gets it."""
     cands = _load_json(candidates_path, {"approved_version": "6", "candidates": {}})
     by_ver: dict[str, dict] = cands.get("candidates") or {}
     approved_ver = str(cands.get("approved_version", "6"))
     fp_map = _load_json(fp_path, {})
     rows = _load_matches(matches_path)
-
-    # Pick highest-numbered candidate > approved_version (or explicit target_version)
-    if target_version is not None:
-        cand = by_ver.get(str(target_version))
-    else:
-        newer = [int(k) for k in by_ver if k.isdigit() and (not approved_ver.isdigit() or int(k) > int(approved_ver))]
-        cand = by_ver.get(str(max(newer))) if newer else None
-
-    if not cand:
-        manifest = {
-            "updated": time.time(),
-            "kind": "none",
-            "version": None,
-            "note": "No newer candidate registered.",
-            "files": [],
-            "engine_options": {},
-            "expected_moves": [],
-        }
-        _save_json(out_path, manifest)
-        return manifest
-
-    ver = str(cand["version"])
-    fp = cand["fingerprint"]
-    raw_opts = cand["options"]
-
-    fast = _find_exact_match(rows, fp_map, ver, "fast", fp)
-    long_m = _find_exact_match(rows, fp_map, ver, "long", fp)
-    phone = _find_exact_match(rows, fp_map, ver, "phone", fp)
+    existing_manifest = _load_json(out_path, {})
 
     exam_all = _load_json(exam_path, {})
     latest_exam = (
@@ -458,56 +433,100 @@ def build_manifest(
         if exam_all
         else {"passed": True, "decides": False, "total": 0}
     )
-
-    fast_won = bool(fast and fast["elo"] > fast["margin"])
-    long_won = bool(long_m and long_m["elo"] > long_m["margin"])
-    phone_ok = bool(phone and phone["elo"] >= -phone["margin"])
     exam_ok = bool(latest_exam.get("passed", True)) or int(latest_exam.get("total", 0)) < MIN_EXAM_TO_DECIDE
 
-    phone_opts = phone_options_from(raw_opts)
-    files = resolve_files(raw_opts, results_dir=results_dir, repo_root=repo_root)
-    exp_moves = expected_moves or []
-    has_expected = len(exp_moves) == len(KNOWN_POSITIONS) and all(m.get("move") for m in exp_moves)
-    complete = bool(files) and bool(phone_opts) and "Network File" in phone_opts and has_expected
-    ready = fast_won and long_won and phone_ok and exam_ok and complete
+    if target_version is not None:
+        order = [by_ver[str(target_version)]] if str(target_version) in by_ver else []
+    else:
+        nums = sorted(
+            (int(k) for k in by_ver if k.isdigit() and (not approved_ver.isdigit() or int(k) > int(approved_ver))),
+            reverse=True,
+        )
+        order = [by_ver[str(n)] for n in nums]
+
+    def evaluate(cand: dict) -> dict:
+        ver = str(cand["version"])
+        fp = cand["fingerprint"]
+        raw_opts = cand["options"]
+        fast = _find_exact_match(rows, fp_map, ver, "fast", fp)
+        long_m = _find_exact_match(rows, fp_map, ver, "long", fp)
+        phone = _find_exact_match(rows, fp_map, ver, "phone", fp)
+
+        fast_won = bool(fast and fast["elo"] > fast["margin"])
+        long_won = bool(long_m and long_m["elo"] > long_m["margin"])
+        phone_ok = bool(phone and phone["elo"] >= -phone["margin"])
+        phone_opts = phone_options_from(raw_opts)
+        files = resolve_files(raw_opts, results_dir=results_dir, repo_root=repo_root)
+
+        exp_moves = expected_moves or []
+        if fast_won and long_won and phone_ok and exam_ok and expected_moves_fn is not None:
+            exp_moves = expected_moves_fn(cand) or []
+
+        has_expected = len(exp_moves) == len(KNOWN_POSITIONS) and all(m.get("move") for m in exp_moves)
+        complete = bool(files) and bool(phone_opts) and "Network File" in phone_opts and has_expected
+        ready = fast_won and long_won and phone_ok and exam_ok and complete
+
+        manifest = {
+            "updated": time.time(),
+            "kind": "full" if ready else "none",
+            "version": ver if ready else None,
+            "fingerprint": fp,
+            "scope": "networks_books_settings_only",
+            "exam": {
+                "passed": bool(latest_exam.get("passed", True)),
+                "decides": bool(int(latest_exam.get("total", 0)) >= MIN_EXAM_TO_DECIDE),
+                "total": int(latest_exam.get("total", 0)),
+            },
+            "fast_match": {"name": fast["name"] if fast else None, "won": fast_won, "elo": fast["elo"] if fast else None, "margin": fast["margin"] if fast else None, "fingerprint": fp if fast else None},
+            "long_match": {"name": long_m["name"] if long_m else None, "won": long_won, "elo": long_m["elo"] if long_m else None, "margin": long_m["margin"] if long_m else None, "fingerprint": fp if long_m else None},
+            "phone_match": {"name": phone["name"] if phone else None, "not_worse": phone_ok, "elo": phone["elo"] if phone else None, "margin": phone["margin"] if phone else None, "fingerprint": fp if phone else None},
+            "files": files if ready else [],
+            "engine_options": phone_opts if ready else {},
+            "expected_moves": exp_moves if ready else [],
+        }
+        if not ready:
+            reasons = []
+            if not fast_won:
+                reasons.append("fast match not won for this fingerprint")
+            if not long_won:
+                reasons.append("long match not won for this fingerprint")
+            if not phone_ok:
+                reasons.append("phone match missing/worse for this fingerprint")
+            if not exam_ok:
+                reasons.append("exam failed")
+            if not has_expected:
+                reasons.append("missing 10 expected_moves")
+            if not files:
+                reasons.append("missing real network/book files")
+            manifest["note"] = f"Version {ver} (fp {fp}) not ready: " + "; ".join(reasons)
+        return manifest
+
+    # Check ALL waiting versions from newest down; approve the newest that passed everything!
+    evaluated = [evaluate(c) for c in order]
+    winner = next((m for m in evaluated if m["kind"] == "full"), None)
+    if winner is not None:
+        cands["approved_version"] = winner["version"]
+        _save_json(candidates_path, cands)
+        _save_json(out_path, winner)
+        return winner
+
+    # Item 4: keep any already-approved full update published so an offline phone still gets it!
+    if existing_manifest.get("kind") == "full" and existing_manifest.get("version"):
+        return existing_manifest
+
+    if evaluated:
+        _save_json(out_path, evaluated[0])
+        return evaluated[0]
 
     manifest = {
         "updated": time.time(),
-        "kind": "full" if ready else "none",
-        "version": ver if ready else None,
-        "fingerprint": fp,
-        "scope": "networks_books_settings_only",
-        "exam": {
-            "passed": bool(latest_exam.get("passed", True)),
-            "decides": bool(int(latest_exam.get("total", 0)) >= MIN_EXAM_TO_DECIDE),
-            "total": int(latest_exam.get("total", 0)),
-        },
-        "fast_match": {"name": fast["name"] if fast else None, "won": fast_won, "elo": fast["elo"] if fast else None, "margin": fast["margin"] if fast else None, "fingerprint": fp if fast else None},
-        "long_match": {"name": long_m["name"] if long_m else None, "won": long_won, "elo": long_m["elo"] if long_m else None, "margin": long_m["margin"] if long_m else None, "fingerprint": fp if long_m else None},
-        "phone_match": {"name": phone["name"] if phone else None, "not_worse": phone_ok, "elo": phone["elo"] if phone else None, "margin": phone["margin"] if phone else None, "fingerprint": fp if phone else None},
-        "files": files if ready else [],
-        "engine_options": phone_opts if ready else {},
-        "expected_moves": exp_moves if ready else [],
+        "kind": "none",
+        "version": None,
+        "note": "No newer candidate registered.",
+        "files": [],
+        "engine_options": {},
+        "expected_moves": [],
     }
-    if ready:
-        cands["approved_version"] = ver
-        _save_json(candidates_path, cands)
-    else:
-        reasons = []
-        if not fast_won:
-            reasons.append("fast match not won for this fingerprint")
-        if not long_won:
-            reasons.append("long match not won for this fingerprint")
-        if not phone_ok:
-            reasons.append("phone match missing/worse for this fingerprint")
-        if not exam_ok:
-            reasons.append("exam failed")
-        if not has_expected:
-            reasons.append("missing 10 expected_moves")
-        if not files:
-            reasons.append("missing real network/book files")
-        manifest["note"] = f"Version {ver} (fp {fp}) not ready: " + "; ".join(reasons)
-
     _save_json(out_path, manifest)
     return manifest
 
@@ -525,18 +544,9 @@ def main() -> None:
     if queued:
         print(f"Auto-queued {len(queued)} matches for new candidate(s): {queued}")
 
-    # Generate 10 deterministic expected_moves automatically if an engine binary exists
-    exp_moves: list[dict] = []
-    cands = _load_json(CANDIDATES_FILE, {"approved_version": "6", "candidates": {}})
-    by_ver = cands.get("candidates") or {}
-    approved = str(cands.get("approved_version", "6"))
-    newer = [int(k) for k in by_ver if k.isdigit() and (not approved.isdigit() or int(k) > int(approved))]
     eng = _find_engine_bin()
-    if newer and eng is not None:
-        cand = by_ver[str(max(newer))]
-        exp_moves = generate_expected_moves(eng, cand["options"])
-
-    m = build_manifest(expected_moves=exp_moves)
+    exp_fn = (lambda cand: generate_expected_moves(eng, cand["options"])) if eng is not None else None
+    m = build_manifest(expected_moves_fn=exp_fn)
     print(json.dumps(m, indent=2))
 
 

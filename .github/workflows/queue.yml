@@ -262,6 +262,9 @@ jobs:
           for a in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=50" --jq '.artifacts[].id'); do
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$a" || true
           done
+      - name: Refresh auto-update manifest after match
+        if: success()
+        run: python -m lab.auto_manifest
       - name: Save the results
         run: |
           git config user.name "github-actions[bot]"

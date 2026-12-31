@@ -58,10 +58,56 @@ jobs:
         run: python -m lab.auto_manifest
       - name: Save daily learning results
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add cloud/results/daily/analysis.json cloud/results/daily/mistake_exam.jsonl cloud/results/daily/opening_fixes.json cloud/results/daily/play_fixes.json cloud/results/daily/queued_tests.json cloud/results/daily/seen.json cloud/results/daily/train_mix.json cloud/results/daily/update_manifest.json cloud/results/daily/book_candidate.txt 2>/dev/null || true
-          git diff --cached --quiet && exit 0
-          git commit -qm "Daily learn: analysis, exam, queued tests, manifest"
-          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          FILES=(
+            cloud/results/daily/analysis.json
+            cloud/results/daily/mistake_exam.jsonl
+            cloud/results/daily/exam_results.json
+            cloud/results/daily/opening_fixes.json
+            cloud/results/daily/play_fixes.json
+            cloud/results/daily/queued_tests.json
+            cloud/results/daily/seen.json
+            cloud/results/daily/train_mix.json
+            cloud/results/daily/candidates.json
+            cloud/results/daily/match_fingerprints.json
+            cloud/results/daily/update_manifest.json
+            cloud/results/daily/book_candidate.txt
+          )
+          for f in "${FILES[@]}"; do
+            if [ -f "$f" ]; then
+              git add -- "$f"
+            fi
+          done
+          if git diff --cached --quiet; then
+            echo "No new daily learning changes to commit."
+            exit 0
+          fi
+          git commit -m "Daily learn: analysis, exam, candidates, fingerprints, manifest"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase && git push; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "ERROR: Failed to push daily learning results after 5 attempts." >&2
           exit 1
+      - name: Notify owner on failure (when secrets exist)
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+            echo "Daily learn FAILED (run ${{ github.run_id }}). Telegram secrets are private-repo only; GitHub Actions marks this run red."
+            exit 0
+          fi
+          python -c '
+          import json, os, urllib.request
+          url = f"https://api.telegram.org/bot{os.environ[\"TELEGRAM_BOT_TOKEN\"]}/sendMessage"
+          msg = "⚠️ Daily learn workflow FAILED on queen-engine-lab (run ${{ github.run_id }}). Check GitHub Actions."
+          data = json.dumps({"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": msg}).encode("utf-8")
+          req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+          urllib.request.urlopen(req, timeout=15)
+          '
