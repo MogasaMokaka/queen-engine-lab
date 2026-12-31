@@ -24,8 +24,9 @@ SPECIAL = {
         datetime(2026, 12, 29, 22, 30, tzinfo=TZ),
         datetime(2026, 12, 30, 3, 30, tzinfo=TZ),
     ),
+    "2026-12-31-v7": (datetime(2026, 12, 31, 9, tzinfo=TZ), datetime(2026, 12, 31, 18, tzinfo=TZ)),
 }
-AT_ONCE = {"2026-12-29-late"}  # the first win is enough
+AT_ONCE = {"2026-12-29-late", "2026-12-31-v7"}  # the first win is enough
 HURRY = 60, FROM  # minutes after midnight: now the best network so far has to do
 REASON = "N_leela"
 
