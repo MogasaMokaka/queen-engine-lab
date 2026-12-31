@@ -79,5 +79,54 @@
     "tc": "10+0.1",
     "max_games": 1080,
     "fixed": false
+  },
+  {
+    "name": "T_auto_king_defender_8",
+    "title": "Auto: king safety KING_DEFENDER=8 vs 0",
+    "kind": "tune",
+    "version": "7",
+    "options_a": [
+      "P KING_DEFENDER=8"
+    ],
+    "options_b": [
+      "P KING_DEFENDER=0"
+    ],
+    "tc": "10+0.1",
+    "max_games": 1080,
+    "fixed": false
+  },
+  {
+    "name": "T_auto_phone_lmr_div_212",
+    "title": "Auto phone speed: LMR_DIVISOR=212 vs 222",
+    "kind": "phone_tune",
+    "version": "7",
+    "options_a": [
+      "P LMR_DIVISOR=212"
+    ],
+    "options_b": [
+      "P LMR_DIVISOR=222"
+    ],
+    "tc": "10+0.1",
+    "max_games": 1080,
+    "fixed": false,
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_phone_lmr_div_234",
+    "title": "Auto phone speed: LMR_DIVISOR=234 vs 222",
+    "kind": "phone_tune",
+    "version": "7",
+    "options_a": [
+      "P LMR_DIVISOR=234"
+    ],
+    "options_b": [
+      "P LMR_DIVISOR=222"
+    ],
+    "tc": "10+0.1",
+    "max_games": 1080,
+    "fixed": false,
+    "a_nodes": 684126,
+    "b_nodes": 684126
   }
 ]

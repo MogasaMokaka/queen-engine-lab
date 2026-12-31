@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "Auto: king safety KING_CENTRE=58 vs 51",
- "seconds": 210362.80820965767,
- "updated": 1798740806.13919,
+ "left": 0,
+ "next": null,
+ "seconds": 211144.43526506424,
+ "updated": 1798741636.257419,
  "setups": {},
  "now": null,
  "check": {
@@ -592,6 +592,9 @@
   },
   "T_auto_king_attacker_27": {
    "time": 1798740806.1391165
+  },
+  "T_auto_king_centre_58": {
+   "time": 1798741636.2573576
   }
  },
  "problems": [
