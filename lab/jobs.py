@@ -543,6 +543,43 @@ def exam_away_queue() -> list[Job]:
     return out
 
 
+def post_v7_queue() -> list[Job]:
+    """Starts automatically after v7's long match ends (no restart of running jobs)."""
+    net512 = "../queen-engine-lab/cloud/results/network/leela-1-512-10.nn"
+    net1024 = "../queen-engine-lab/cloud/results/network/leela-3-1024-10.nn"
+    return [
+        sprt(
+            "S_v7_no_trade_ext",
+            "Version 7 without TRADE_EXTENSION vs with it",
+            ["P TRADE_EXTENSION=0"],
+            "--tc", "6+0.06",
+            "--max", "2160",
+            "--b", "P TRADE_EXTENSION=1",
+        ),
+        Job(
+            "D_phone_512_vs_1024",
+            "Phone speed: 512 network vs 1024 network",
+            "lab.match",
+            [
+                "D_phone_512_vs_1024",
+                "--a-cmd", BASE, "--b-cmd", BASE,
+                "--games", "600", "--tc", "4+0.04",
+                "--a", f"Network File={net512}", "Hash=128",
+                "--b", f"Network File={net1024}", "Hash=128",
+            ],
+            600,
+        ),
+        sprt(
+            "S_phone_clock_by_work",
+            "Phone speed: CLOCK_BY_WORK=1 vs off",
+            ["P CLOCK_BY_WORK=1"],
+            "--tc", "4+0.04",
+            "--max", "1080",
+            "--b", "P CLOCK_BY_WORK=0",
+        ),
+    ]
+
+
 JOBS: list[Job] = [
     # 1. Fixes from the code review and quick gains, biggest likely gain first.
     *quick_gains(),
@@ -587,4 +624,6 @@ JOBS: list[Job] = [
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
     # 7. Unattended 2-4 week exam queue (Network 21 tuning, open search retests, hard positions, Stockfish benchmarks).
     *exam_away_queue(),
+    # 8. Post-v7 follow-ups (TRADE_EXTENSION check + phone-speed 512 vs 1024 + phone clock).
+    *post_v7_queue(),
 ]
