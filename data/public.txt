@@ -9,6 +9,7 @@
 .github/workflows/look.yml
 .github/workflows/queue.yml
 .github/workflows/quick.yml
+.github/workflows/simulate-manifest.yml
 .github/workflows/study.yml
 .github/workflows/waiting.yml
 .github/workflows/windows.yml
