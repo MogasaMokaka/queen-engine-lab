@@ -3,11 +3,11 @@
   "time": 1798477705.8680303,
   "games": 10
  },
- "failures": 0,
+ "failures": 1,
  "left": 2,
  "next": "Phone speed: 512 network vs 1024 network",
- "seconds": 183179.56198954582,
- "updated": 1798705995.6645467,
+ "seconds": 183259.82403564453,
+ "updated": 1798706111.2134023,
  "setups": {},
  "now": null,
  "check": {
@@ -588,6 +588,12 @@
    "name": "hard_13",
    "title": "Weaknesses round 13: Stockfish-scored hard positions",
    "why": "SystemExit: stamp: no machine said which engine it used"
+  },
+  {
+   "time": 1798706111.2133474,
+   "name": "D_phone_512_vs_1024",
+   "title": "Phone speed: 512 network vs 1024 network",
+   "why": "SystemExit: a part is missing"
   }
  ],
  "stopped": null,
