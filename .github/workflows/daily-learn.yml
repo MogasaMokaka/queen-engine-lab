@@ -1,0 +1,65 @@
+# Daily self-learning cycle on the PUBLIC queen-engine-lab repository.
+# Runs every night at 02:00 EAT (23:00 UTC). NO secrets, NO tokens, public games only.
+name: Daily learn
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      since_hours:
+        description: "Hours back to fetch (empty = auto since last run)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: daily-learn
+  cancel-in-progress: false
+jobs:
+  learn:
+    if: github.repository == 'MogasaMokaka/queen-engine-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - name: Phase 1 - Collect new public games
+        run: |
+          ln -sfn "$HOME/queen-tools" ../queen-tools
+          EXTRA=""
+          if [ -n "${{ github.event.inputs.since_hours }}" ]; then
+            EXTRA="--since-hours ${{ github.event.inputs.since_hours }}"
+          fi
+          python -m lab.daily_collect $EXTRA
+      - name: Phase 2 - Stockfish analysis (losses + missed-win draws)
+        run: python -m lab.daily_analyze
+      - name: Phase 3 - Sync growing mistake exam
+        run: python -m lab.mistake_exam sync
+      - name: Phase 4 - Check openings and build candidate book if needed
+        run: python -m lab.daily_openings
+      - name: Phase 5 - Select systematic play fixes for repeating reasons
+        run: python -m lab.daily_fixes
+      - name: Phase 6 - Build mixed training manifest (never mistakes alone)
+        run: python -m lab.daily_train
+      - name: Save daily learning results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cloud/results/daily/
+          git diff --cached --quiet && exit 0
+          git commit -qm "Daily learn: games, analysis, exam, fixes"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1

@@ -3,6 +3,7 @@
 .github/workflows/book.yml
 .github/workflows/check.yml
 .github/workflows/clock_safety.yml
+.github/workflows/daily-learn.yml
 .github/workflows/draws.yml
 .github/workflows/exam.yml
 .github/workflows/look.yml
@@ -19,6 +20,7 @@ bot/__init__.py
 bot/arena.py
 bot/client/extra_game_handlers.py
 bot/config.py
+bot/daily_report.py
 bot/day_report.py
 bot/draws.py
 bot/games_page.py
@@ -41,6 +43,7 @@ bot/store.py
 bot/supervisor.py
 bot/telegram.py
 bot/telegram_main.py
+bot/updater.py
 bot/upgrade.py
 cloud/final.json
 cloud/input/version_6.pgn
@@ -64,6 +67,11 @@ lab/checkup.py
 lab/clock_test.py
 lab/cloud.py
 lab/convert.py
+lab/daily_analyze.py
+lab/daily_collect.py
+lab/daily_fixes.py
+lab/daily_openings.py
+lab/daily_train.py
 lab/diagnose.py
 lab/discover.py
 lab/draw_check.py
@@ -97,6 +105,7 @@ lab/match.py
 lab/mine.py
 lab/missed_wins.epd
 lab/missed_wins.py
+lab/mistake_exam.py
 lab/more_time.py
 lab/nn.py
 lab/opening_db.py

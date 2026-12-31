@@ -72,3 +72,41 @@ def test_a_dropped_connection_is_noticed_and_replaced_soon(handlers):
     from lib import lichess, lichess_bot
 
     assert callable(lichess_bot.game_stream_reopen_delay) and callable(lichess.Lichess.get_game_stream)
+
+
+def test_slow_game_does_not_inflate_following_3_0_game(handlers, monkeypatch):
+    """A slow game (>=10 s silence per move, ~500 ms delay) after a fast game (~170 ms)
+    must keep quick_median intact so the next 3+0 game does not reserve 550 ms per move."""
+    clock = [100.0]
+    monkeypatch.setattr(time, "perf_counter", lambda: clock[0])
+    timer = SimpleNamespace(time_since_reset=lambda: timedelta(0))
+
+    # Game 1: fast game, ~3 s between moves, 170 ms delay
+    fast_meter = handlers.Meter()
+    left = 180_000
+    for _ in range(12):
+        game = SimpleNamespace(id="fast", state={"wtime": left}, clock_increment=timedelta(0))
+        fast_meter.clock_seen(lambda *a: None, SimpleNamespace(turn=True), game, timer, None)
+        clock[0] += 1.0
+        fast_meter.send_move(lambda *a: None, None, "fast", None)
+        clock[0] += 2.0
+        left -= 1170
+
+    # Game 2: slow game, ~15 s between moves, 500 ms delay
+    slow_meter = handlers.Meter()
+    left = 900_000
+    for _ in range(12):
+        game = SimpleNamespace(id="slow", state={"wtime": left}, clock_increment=timedelta(seconds=10))
+        slow_meter.clock_seen(lambda *a: None, SimpleNamespace(turn=True), game, timer, None)
+        clock[0] += 5.0
+        slow_meter.send_move(lambda *a: None, None, "slow", None)
+        clock[0] += 12.0
+        left = left - 5500 + 10_000
+
+    note = json.loads(handlers.FILE.read_text())
+    assert abs(note["quick_median"] - 170) <= 2
+    assert abs(note["slow_median"] - 500) <= 2
+    # A 3+0 game right after the slow game must use the quick bucket (~187 ms), not ~550 ms.
+    assert abs(handlers.read_delay(timedelta(seconds=180)) - 187) <= 2
+    # A 15+10 game uses the slow bucket (~550 ms).
+    assert abs(handlers.read_delay(timedelta(seconds=900)) - 550) <= 2

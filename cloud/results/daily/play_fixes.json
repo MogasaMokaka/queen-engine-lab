@@ -1,0 +1,25 @@
+{
+  "time": 1798709110.8840315,
+  "counts": {
+    "clock": 1,
+    "king safety": 2,
+    "bad plan": 2
+  },
+  "min_repeats": 2,
+  "proposed": [
+    {
+      "reason": "king safety",
+      "count": 2,
+      "area": "eval/training",
+      "action": "Include king-danger mistakes + similar positions in mixed Kaggle training data.",
+      "job_hint": "T_king_safety_mix"
+    },
+    {
+      "reason": "bad plan",
+      "count": 2,
+      "area": "training",
+      "action": "Mix middlegame positional mistakes with main Leela dataset (never alone).",
+      "job_hint": "T_positional_mix"
+    }
+  ]
+}

@@ -439,3 +439,51 @@ def test_only_two_classical_games_a_day(client):
         c.store.add_game(name, "x", opponent_is_bot=1, computer=0, clock="30+0", speed="classical")
     assert c.hooks.played_today() == {"classical": 2}
     assert not c.hooks.speed_open("classical", 1800, 20)
+
+
+def test_only_blitz_until_blocks_non_blitz(client):
+    import time
+
+    c = client
+    c.store.set("only_blitz_until", time.time() + 3600)
+    assert c.hooks.speed_open("blitz", 300, 0)
+    assert c.hooks.speed_open("blitz", 180, 2)
+    assert not c.hooks.speed_open("rapid", 600, 5)
+    assert not c.hooks.speed_open("classical", 900, 10)
+    assert not c.hooks.speed_open("bullet", 60, 1)
+    assert c.hooks.due() == "blitz"
+
+
+def test_pre_arena_window_only_5_0_and_3_2_then_cutoff(client):
+    import time
+
+    c = client
+    now = time.time()
+    c.store.set(
+        "pre_arena_window",
+        {"until": now + 3600, "cutoff": now + 1800, "clocks": [[300, 0], [180, 2]], "keep_games": 15},
+    )
+    assert c.hooks.speed_open("blitz", 300, 0)
+    assert c.hooks.speed_open("blitz", 180, 2)
+    assert not c.hooks.speed_open("blitz", 300, 3)
+    assert not c.hooks.speed_open("blitz", 180, 0)
+    assert not c.hooks.speed_open("rapid", 600, 0)
+    assert not c.hooks.speed_open("rapid", 600, 5)
+    assert not c.hooks.speed_open("classical", 900, 10)
+    assert not c.hooks.speed_open("bullet", 60, 1)
+    assert c.hooks.due() == "blitz"
+    # After cutoff (12:35), accept and start nothing.
+    c.store.set(
+        "pre_arena_window",
+        {"until": now + 3600, "cutoff": now - 10, "clocks": [[300, 0], [180, 2]], "keep_games": 15},
+    )
+    assert not c.hooks.speed_open("blitz", 300, 0)
+    assert c.hooks.blocked_for_us() == "tournament soon"
+    # After until (13:00), normal rules return automatically.
+    c.store.set(
+        "pre_arena_window",
+        {"until": now - 1, "cutoff": now - 10, "clocks": [[300, 0], [180, 2]], "keep_games": 15},
+    )
+    assert c.hooks.speed_open("blitz", 300, 3)
+    assert c.hooks.speed_open("rapid", 600, 5)
+    assert c.hooks.blocked_for_us() != "tournament soon"

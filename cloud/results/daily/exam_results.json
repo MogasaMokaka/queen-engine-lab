@@ -1,0 +1,40 @@
+{
+  "v6_live": {
+    "label": "v6_live",
+    "time": 1798709121.142392,
+    "normal": {
+      "avoided": 3,
+      "matched_best": 2,
+      "total": 5,
+      "pct": 60,
+      "nodes": 20000
+    },
+    "phone": {
+      "avoided": 4,
+      "matched_best": 1,
+      "total": 5,
+      "pct": 80,
+      "nodes": 8000
+    },
+    "passed": true
+  },
+  "v7_candidate": {
+    "label": "v7_candidate",
+    "time": 1798709121.5422668,
+    "normal": {
+      "avoided": 3,
+      "matched_best": 0,
+      "total": 5,
+      "pct": 60,
+      "nodes": 20000
+    },
+    "phone": {
+      "avoided": 3,
+      "matched_best": 0,
+      "total": 5,
+      "pct": 60,
+      "nodes": 8000
+    },
+    "passed": true
+  }
+}

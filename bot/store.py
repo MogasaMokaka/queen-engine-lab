@@ -227,6 +227,11 @@ def tally(rows: list[sqlite3.Row]) -> Tally:
     )
 
 
-def best_win(rows: list[sqlite3.Row]) -> sqlite3.Row | None:
-    wins = [r for r in rows if r["result"] == "win"]
+def best_win(rows: list[sqlite3.Row], self_name: str = "jaqcusbot") -> sqlite3.Row | None:
+    low = self_name.lower()
+    wins = [
+        r
+        for r in rows
+        if r["result"] == "win" and (r["opponent"] or "").lower() != low
+    ]
     return max(wins, key=lambda r: r["opponent_rating"] or 0, default=None)

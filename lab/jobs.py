@@ -543,39 +543,75 @@ def exam_away_queue() -> list[Job]:
     return out
 
 
-def post_v7_queue() -> list[Job]:
-    """Starts automatically after v7's long match ends (no restart of running jobs)."""
-    net512 = "../queen-engine-lab/cloud/results/network/leela-1-512-10.nn"
-    net1024 = "../queen-engine-lab/cloud/results/network/leela-3-1024-10.nn"
+def phase8_queue() -> list[Job]:
+    """Phase 8: v7 vs v6 (long 3000 + phone 2000) and fixed phone-speed 512 vs 1024."""
+    net512 = (RESULTS / "network" / "leela-1-512-10.nn").as_posix()
+    net1024 = (RESULTS / "network" / "leela-3-1024-10.nn").as_posix()
+    net21 = (RESULTS / "network" / "leela-21-1024-25.nn").as_posix()
+    wide_book = (ROOT / "lab" / "wide_book.txt").as_posix()
+    big_book = (ROOT / "lab" / "big_book.txt").as_posix()
+    v7_a = [
+        f"Network File={net21}",
+        "OwnBook=true",
+        f"Own Book File={big_book}",
+        "Hash=128",
+        "P TRADE_EXTENSION=1",
+        "P HASH_FIFTY=1",
+        "P CLOCK_BY_WORK=1",
+        "P RFP_MARGIN=39",
+        "P LMR_DIVISOR=222",
+        "P LMR_BASE=100",
+        "P LMR_HISTORY=8832",
+        "P FUTILITY_BASE=81",
+        "P FUTILITY_STEP=65",
+        "P SEE_QUIET=46",
+        "P SEE_CAPTURE=97",
+        "P DELTA=200",
+        "P ASPIRATION=10",
+    ]
+    v6_b = [
+        f"Network File={net1024}",
+        "OwnBook=true",
+        f"Own Book File={wide_book}",
+        "Hash=128",
+        "P TRADE_EXTENSION=0",
+        "P HASH_FIFTY=0",
+        "P CLOCK_BY_WORK=0",
+        "P RFP_MARGIN=80",
+        "P LMR_DIVISOR=200",
+        "P LMR_BASE=100",
+        "P LMR_HISTORY=8192",
+        "P FUTILITY_BASE=80",
+        "P FUTILITY_STEP=80",
+        "P SEE_QUIET=64",
+        "P SEE_CAPTURE=64",
+        "P DELTA=200",
+        "P ASPIRATION=16",
+    ]
     return [
         sprt(
-            "S_v7_no_trade_ext",
-            "Version 7 without TRADE_EXTENSION vs with it",
-            ["P TRADE_EXTENSION=0"],
-            "--tc", "6+0.06",
-            "--max", "2160",
-            "--b", "P TRADE_EXTENSION=1",
-        ),
-        Job(
-            "D_phone_512_vs_1024",
-            "Phone speed: 512 network vs 1024 network",
-            "lab.match",
-            [
-                "D_phone_512_vs_1024",
-                "--a-cmd", BASE, "--b-cmd", BASE,
-                "--games", "600", "--tc", "4+0.04",
-                "--a", f"Network File={net512}", "Hash=128",
-                "--b", f"Network File={net1024}", "Hash=128",
-            ],
-            600,
+            "Z_long_v7_vs_v6_3000",
+            "Version 7 vs Version 6 (long match, 3000 games)",
+            v7_a,
+            "--tc", "20+0.2",
+            "--max", "3000",
+            "--b", *v6_b,
         ),
         sprt(
-            "S_phone_clock_by_work",
-            "Phone speed: CLOCK_BY_WORK=1 vs off",
-            ["P CLOCK_BY_WORK=1"],
+            "Z_phone_v7_vs_v6_2000",
+            "Version 7 vs Version 6 (phone speed, 2000 games)",
+            v7_a,
+            "--tc", "4+0.04",
+            "--max", "2000",
+            "--b", *v6_b,
+        ),
+        sprt(
+            "D_phone_512_vs_1024_fixed",
+            "Phone speed: 512 network vs 1024 network (fixed)",
+            [f"Network File={net512}", "Hash=128"],
             "--tc", "4+0.04",
             "--max", "1080",
-            "--b", "P CLOCK_BY_WORK=0",
+            "--b", f"Network File={net1024}", "Hash=128",
         ),
     ]
 
@@ -624,6 +660,6 @@ JOBS: list[Job] = [
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
     # 7. Unattended 2-4 week exam queue (Network 21 tuning, open search retests, hard positions, Stockfish benchmarks).
     *exam_away_queue(),
-    # 8. Post-v7 follow-ups (TRADE_EXTENSION check + phone-speed 512 vs 1024 + phone clock).
-    *post_v7_queue(),
+    # 8. Phase 8 queue: v7 vs v6 (long 3000 + phone 2000) and fixed phone-speed 512 vs 1024.
+    *phase8_queue(),
 ]

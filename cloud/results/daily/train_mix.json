@@ -1,0 +1,34 @@
+{
+  "time": 1798709111.2259352,
+  "mistake_positions": 5,
+  "similar_pools": [
+    "worst-1.txt.gz",
+    "worst-10.txt.gz",
+    "worst-2.txt.gz",
+    "worst-3.txt.gz",
+    "worst-4.txt.gz",
+    "worst-5.txt.gz",
+    "worst-6.txt.gz",
+    "worst-7.txt.gz",
+    "worst-8.txt.gz",
+    "worst-9.txt.gz",
+    "worst-wide-4.txt.gz"
+  ],
+  "main_data_share": 0.85,
+  "mistake_and_similar_share": 0.15,
+  "never_train_alone": true,
+  "recipe": {
+    "base": "leela-21-1024-25.nn (on8p25)",
+    "power": 2.5,
+    "width": 1024,
+    "result_weight": 0.25,
+    "scale": 300
+  },
+  "chain": [
+    "train_kaggle_free",
+    "convert",
+    "mistake_exam",
+    "fast_match",
+    "long_match"
+  ]
+}

@@ -24,13 +24,28 @@ SEARCHES = ROOT / "logs" / "searches.jsonl"  # one line for each move we thought
 STREAM_WAIT = (3, 10)  # seconds to connect, and of silence; Lichess sends a sign of life every 7
 LONGEST_PAUSE = 2  # seconds before the next try to get back into a game
 FIRST_GUESS = 450  # milliseconds, measured in our first game
+SLOW_SILENCE_MS = 10_000  # Lichess route goes idle after ~10 s without contact
+FAST_GAME_MAX_SEC = 300  # games up to 5 min base use the quick-move delay bucket
 
 
-def read_delay() -> int:
-    """Milliseconds to allow for each move: a tenth above the usual delay. The engine keeps
-    this much for every move of a long game, so slow single moves are covered as well."""
+def _clamp_overhead(ms: float) -> int:
+    return max(100, min(1500, int(1.1 * ms)))
+
+
+def read_delay(clock_initial: timedelta | None = None) -> int:
+    """Milliseconds to allow for each move: a tenth above the usual delay.
+
+    Tracks quick moves (<10 s silence) and slow moves (>=10 s silence) separately so a
+    slow rapid/classical game never inflates the safety margin of a following 3+0 game.
+    """
     try:
-        return max(100, min(1500, int(1.1 * json.loads(FILE.read_text(encoding="utf-8"))["median"])))
+        data = json.loads(FILE.read_text(encoding="utf-8"))
+        is_slow = clock_initial is not None and clock_initial.total_seconds() > FAST_GAME_MAX_SEC
+        if is_slow and "slow_median" in data:
+            return _clamp_overhead(data["slow_median"])
+        if not is_slow and "quick_median" in data:
+            return _clamp_overhead(data["quick_median"])
+        return _clamp_overhead(data["median"])
     except (OSError, ValueError, KeyError, TypeError):
         return FIRST_GUESS
 
@@ -42,9 +57,12 @@ def already_played(error: Exception) -> bool:
 
 class Meter:
     def __init__(self) -> None:
-        self.last: tuple[str, int, float] | None = None  # game, our clock, moment the move was ready
+        self.last: tuple[str, int, float, int | None] | None = None  # game, clock, thought ms, silence ms
         self.asked = 0.0
+        self.last_sent: float | None = None
         self.costs: list[int] = []
+        self.quick_costs: list[int] = []
+        self.slow_costs: list[int] = []
         self.sending: list[int] = []
 
     def clock_seen(self, original, board, game, setup_timer, move_overhead):
@@ -54,19 +72,27 @@ class Meter:
         ours = int(ours.total_seconds() * 1000) if isinstance(ours, timedelta) else int(ours)
         waited = int(setup_timer.time_since_reset().total_seconds() * 1000)
         if self.last and self.last[0] == game.id:
-            _, before, thought = self.last
+            _, before, thought, silence = self.last
             increment = int(game.clock_increment.total_seconds() * 1000)
             cost = before + increment - ours - int(thought)
             if -200 < cost < 10_000:
                 self.costs.append(cost)
+                if silence is not None:
+                    if silence >= SLOW_SILENCE_MS:
+                        self.slow_costs.append(cost)
+                    else:
+                        self.quick_costs.append(cost)
+        else:
+            self.last_sent = None
         self.asked = now - waited / 1000
-        self.last = (game.id, ours, 0.0)
+        self.last = (game.id, ours, 0.0, None)
         return original(board, game, setup_timer, move_overhead)
 
     def send_move(self, original, li, game_id, move):
         ready = time.perf_counter()
+        silence = int((ready - self.last_sent) * 1000) if self.last_sent is not None else None
         if self.last and self.last[0] == game_id:
-            self.last = (game_id, self.last[1], (ready - self.asked) * 1000)
+            self.last = (game_id, self.last[1], (ready - self.asked) * 1000, silence)
         try:
             result = original(li, game_id, move)
         except Exception as e:
@@ -76,13 +102,19 @@ class Meter:
             # The open game stream goes on; connecting again would cost many seconds.
             log.warning("The move had arrived already: %s", game_id)
             result = None
-        self.sending.append(int((time.perf_counter() - ready) * 1000))
+        self.last_sent = time.perf_counter()
+        self.sending.append(int((self.last_sent - ready) * 1000))
         if len(self.costs) >= 10 and len(self.costs) % 10 == 0:
             self.save()
         return result
 
     def save(self) -> None:
         recent = sorted(self.costs[-200:])
+        existing: dict = {}
+        try:
+            existing = json.loads(FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            pass
         note = {
             "median": int(statistics.median(recent)),
             "p90": recent[int(0.9 * (len(recent) - 1))],
@@ -91,6 +123,24 @@ class Meter:
             "moves": len(recent),
             "time": time.time(),
         }
+        if self.quick_costs:
+            q = sorted(self.quick_costs[-200:])
+            note["quick_median"] = int(statistics.median(q))
+            note["quick_p90"] = q[int(0.9 * (len(q) - 1))]
+            note["quick_moves"] = len(q)
+        elif "quick_median" in existing:
+            for k in ("quick_median", "quick_p90", "quick_moves"):
+                if k in existing:
+                    note[k] = existing[k]
+        if self.slow_costs:
+            s = sorted(self.slow_costs[-200:])
+            note["slow_median"] = int(statistics.median(s))
+            note["slow_p90"] = s[int(0.9 * (len(s) - 1))]
+            note["slow_moves"] = len(s)
+        elif "slow_median" in existing:
+            for k in ("slow_median", "slow_p90", "slow_moves"):
+                if k in existing:
+                    note[k] = existing[k]
         fresh = FILE.with_suffix(f".{os.getpid()}")
         fresh.write_text(json.dumps(note), encoding="utf-8")
         os.replace(fresh, FILE)
@@ -177,7 +227,7 @@ def live_engine() -> str:
 
 def game_specific_options(game) -> dict:
     install()
-    options = {"Move Overhead": read_delay()}
+    options = {"Move Overhead": read_delay(getattr(game, "clock_initial", None))}
     # The first engine version needs a fixed limit; later ones plan the whole game themselves.
     if live_engine() == "queen-engine.exe":
         options["Max Move Time"] = 500 if game.clock_initial <= timedelta(seconds=60) else 1000

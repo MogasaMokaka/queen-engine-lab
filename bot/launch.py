@@ -84,9 +84,17 @@ class Hooks:
             schedule.training(store),
         )
 
+    def pre_window(self, now: float | None = None) -> dict | None:
+        now = time.time() if now is None else now
+        win = self.store.get("pre_arena_window")
+        return win if win and now < float(win.get("until", 0)) else None
+
     def blocked_for_us(self, store: Store | None = None) -> str:
         """For games we ask for ourselves: a few casual ones may be allowed during a pause."""
         store = store or self.store
+        win = store.get("pre_arena_window")
+        if win and float(win.get("cutoff", 0)) <= time.time() < float(win.get("until", 0)):
+            return "tournament soon"
         why = self.blocked(store)
         return "" if why in {"paused", "training hours"} and schedule.casual(store) else why
 
@@ -250,7 +258,10 @@ class Hooks:
 
     def bot_games_left(self) -> int:
         """Today's games against bots, without those kept for tournaments."""
-        used = self.store.bot_games_last_day() + arena.reserved(self.store)
+        keep = arena.reserved(self.store)
+        if win := self.pre_window():
+            keep = max(keep, int(win.get("keep_games", 0)))
+        used = self.store.bot_games_last_day() + keep
         return max(0, BOT_GAMES_PER_DAY - used)
 
     def bots_possible(self) -> bool:
@@ -272,7 +283,8 @@ class Hooks:
     def next_opponent(self, original, matchmaker, active_games, queue, max_bot_games):
         """Runs on every pass of the client's loop: maybe the computer, otherwise a bot."""
         playing = [g for g in active_games.game_ids() if g != matchmaker.challenge_id]
-        if playing or self.waiting or self.blocked() or arena.minutes_free(self.store) < 10:
+        quiet_win = bool((win := self.pre_window()) and time.time() >= float(win.get("cutoff", 0)))
+        if playing or self.waiting or self.blocked() or quiet_win or arena.minutes_free(self.store) < 10:
             self.idle_since = None  # a computer game takes up to 10 minutes
             self.looking_since, self.weaker = None, False
         elif self.idle_since is None:
@@ -357,6 +369,13 @@ class Hooks:
 
     def speed_open(self, speed: str, base: int, increment: int) -> bool:
         """For challenges of others: is this speed fine now?"""
+        if win := self.pre_window():
+            if time.time() >= float(win.get("cutoff", 0)):
+                return False
+            allowed = {tuple(c) for c in win.get("clocks", [])}
+            return (base, increment) in allowed
+        if time.time() < float(self.store.get("only_blitz_until") or 0) and speed != "blitz":
+            return False
         if speed == "bullet":
             return self.bullet_safe()
         if speed == "classical":
@@ -366,6 +385,10 @@ class Hooks:
 
     def due(self) -> str:
         """The speed to ask for now."""
+        if self.pre_window():
+            return "blitz"
+        if time.time() < float(self.store.get("only_blitz_until") or 0):
+            return "blitz"
         if time.monotonic() - (self.looking_since or time.monotonic()) > SECONDS_FOR_A_SPEED:
             return "blitz"
         now = datetime.now(TZ)
@@ -404,10 +427,17 @@ class Hooks:
         skip |= {b["username"].lower() for b in self.bots if matchmaker.in_block_list(b["username"])}
         trial = self.store.get("trial_clock") or {}  # {"clock": [180, 0], "until": time}
         only = tuple(trial["clock"]) if now < trial.get("until", 0) else None
+        win = self.pre_window(now)
+        if win and (clocks := win.get("clocks")):
+            # Mostly the first clock (5+0, 3 of 4 tries), occasionally the second (3+2).
+            only = tuple(clocks[0]) if len(clocks) == 1 or self.dice.random() < 0.75 else tuple(clocks[1])
         casual = bool(self.blocked())  # we ask all the same: these are the casual games of a pause
         found, speed = [], "blitz" if only or casual else self.due()
         safe = {c for s, some in matching.CLOCKS.items() if s != "bullet" or self.bullet_safe() for c in some}
         safe |= {(180, 0)}
+        if win and (clocks := win.get("clocks")):
+            allowed_win = {tuple(c) for c in clocks}
+            safe = allowed_win
         # Rated games of the speed that is due, then the usual blitz clocks, then any game.
         for kind in dict.fromkeys([speed, "blitz", ""]):
             first = bool(kind)
