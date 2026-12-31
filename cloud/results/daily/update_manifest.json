@@ -1,9 +1,9 @@
 {
-  "updated": 1798710999.2585883,
-  "kind": "full",
-  "version": "7",
+  "updated": 1798711255.9840803,
+  "kind": "none",
+  "version": null,
   "scope": "networks_books_settings_only",
-  "is_test": true,
+  "is_test": false,
   "exam": {
     "passed": true,
     "decides": false,
@@ -17,117 +17,18 @@
   },
   "long_match": {
     "name": "Z_long_2026-12-31-v7",
-    "won": true,
+    "won": false,
     "elo": 7.5,
     "margin": 10.3
   },
   "phone_match": {
     "name": null,
-    "not_worse": true,
+    "not_worse": false,
     "elo": null,
     "margin": null
   },
-  "files": [
-    {
-      "name": "leela-21-1024-25.nn",
-      "kind": "network",
-      "url": "https://raw.githubusercontent.com/MogasaMokaka/queen-engine-lab/main/cloud/results/network/leela-21-1024-25.nn",
-      "sha256": "d901d2a764315c0a830c7ab052be72579077bca0bb2f4e1b95556386813d798e",
-      "size": 12617780
-    },
-    {
-      "name": "big_book.txt",
-      "kind": "book",
-      "url": "https://raw.githubusercontent.com/MogasaMokaka/queen-engine-lab/main/lab/big_book.txt",
-      "sha256": "1c1bc457830c5199c6a821cb9c79146c9342599a2057d72226fbce37264bb944",
-      "size": 222412
-    }
-  ],
-  "engine_options": {
-    "Threads": 8,
-    "P KING_THREATS": 90,
-    "P KING_CENTRE": 51,
-    "P KING_DANGER": 90,
-    "P KING_DANGER_MOST": 184,
-    "P KING_BY_KNIGHT": 66,
-    "P KING_BY_BISHOP": 69,
-    "P KING_BY_ROOK": 85,
-    "P KING_BY_QUEEN": 67,
-    "P KING_ATTACKER": 23,
-    "P KING_HOLE": 16,
-    "P KING_HOLE_ALONE": 6,
-    "P KING_DEFENDER": 0,
-    "P WEAK_SQUARE": 24,
-    "P CHECK_KNIGHT": 90,
-    "P CHECK_BISHOP": 19,
-    "P CHECK_ROOK": 90,
-    "P CHECK_QUEEN": 67,
-    "P KING_THREATS_MOST": 198,
-    "Network File": "/data/data/com.termux/files/home/jaqcusbot/live/leela-21-1024-25.nn",
-    "P SINGULAR": 1,
-    "P CORRECTION": 1,
-    "P HISTORY_PRUNING": 1,
-    "P LMR_TAKE": 1,
-    "P LESS_AFTER_BEST": 1,
-    "P NET_MATERIAL": 1,
-    "P HINDSIGHT": 1,
-    "OwnBook": true,
-    "Own Book File": "/data/data/com.termux/files/home/jaqcusbot/live/big_book.txt",
-    "P TRADE_EXTENSION": 1,
-    "Hash": 128,
-    "P HASH_FIFTY": 1,
-    "P RFP_MARGIN": 39,
-    "P LMR_DIVISOR": 222,
-    "P LMR_BASE": 100,
-    "P LMR_HISTORY": 8832,
-    "P FUTILITY_BASE": 81,
-    "P FUTILITY_STEP": 65,
-    "P SEE_QUIET": 46,
-    "P SEE_CAPTURE": 97,
-    "P DELTA": 200,
-    "P ASPIRATION": 10,
-    "P CLOCK_BY_WORK": 1
-  },
-  "expected_moves": [
-    {
-      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-      "move": "e2e4"
-    },
-    {
-      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
-      "move": "d7d5"
-    },
-    {
-      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
-      "move": "d2d4"
-    },
-    {
-      "fen": "rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 0 4",
-      "move": "d1a4"
-    },
-    {
-      "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 4 5",
-      "move": "c2c3"
-    },
-    {
-      "fen": "r2q1rk1/ppp2ppp/2n1bn2/3pp3/4P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 2 8",
-      "move": "c1g5"
-    },
-    {
-      "fen": "4r1k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 30",
-      "move": "e1e8"
-    },
-    {
-      "fen": "8/5pk1/6p1/8/3P4/6P1/5PK1/8 w - - 0 40",
-      "move": "g2f3"
-    },
-    {
-      "fen": "r3k2r/ppp2ppp/2n5/3q4/3P4/5N2/PPP2PPP/R2QR1K1 w kq - 0 12",
-      "move": "g2f3"
-    },
-    {
-      "fen": "6k1/5ppp/4p3/8/3b4/4P3/5PPP/6K1 w - - 0 35",
-      "move": "e3d4"
-    }
-  ]
+  "files": [],
+  "engine_options": {},
+  "expected_moves": [],
+  "note": "Waiting for version 7 to win fast + long (3000, 60+0.6) + phone-speed (not worse) + exam."
 }
