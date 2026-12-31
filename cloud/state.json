@@ -3,11 +3,11 @@
   "time": 1798477705.8680303,
   "games": 10
  },
- "failures": 1,
- "left": 2,
- "next": "Phone speed: 512 network vs 1024 network",
- "seconds": 183259.82403564453,
- "updated": 1798706111.2134023,
+ "failures": 2,
+ "left": 1,
+ "next": "Phone speed: CLOCK_BY_WORK=1 vs off",
+ "seconds": 183337.10131335258,
+ "updated": 1798706236.9073894,
  "setups": {},
  "now": null,
  "check": {
@@ -544,6 +544,9 @@
   },
   "S_v7_no_trade_ext": {
    "time": 1798705995.6644528
+  },
+  "D_phone_512_vs_1024": {
+   "time": 1798706236.9073424
   }
  },
  "problems": [
@@ -591,6 +594,12 @@
   },
   {
    "time": 1798706111.2133474,
+   "name": "D_phone_512_vs_1024",
+   "title": "Phone speed: 512 network vs 1024 network",
+   "why": "SystemExit: a part is missing"
+  },
+  {
+   "time": 1798706236.9073322,
    "name": "D_phone_512_vs_1024",
    "title": "Phone speed: 512 network vs 1024 network",
    "why": "SystemExit: a part is missing"
