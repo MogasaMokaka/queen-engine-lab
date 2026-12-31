@@ -561,23 +561,58 @@ def _options_from_json(path: str, fallback: dict) -> list[str]:
     return out
 
 
-def daily_queued_tests() -> list[Job]:
-    """Phase 5: load REAL runnable test jobs created automatically by daily_fixes.py."""
-    queued_path = RESULTS / "daily" / "queued_tests.json"
-    if not queued_path.exists():
+def daily_queued_tests(queued_path=None) -> list[Job]:
+    """Phase 5: load REAL runnable test jobs from queued_tests.json.
+
+    Uses one canonical format (`name`, `title`, `options_a`, `options_b`, `tc`,
+    `max_games`, optional `fixed`, `a_nodes`, `b_nodes`). Bad entries are skipped
+    with a warning so one malformed item can never break the queue or daily-learn.
+    """
+    import sys
+
+    path = queued_path if queued_path is not None else (RESULTS / "daily" / "queued_tests.json")
+    if not path.exists():
         return []
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"WARNING: could not read {path}: {exc}", file=sys.stderr)
+        return []
+    if not isinstance(raw, list):
+        print(f"WARNING: {path} is not a list; skipping queued tests", file=sys.stderr)
+        return []
+
     out: list[Job] = []
-    for spec in json.loads(queued_path.read_text(encoding="utf-8")):
-        out.append(
-            sprt(
-                spec["name"],
-                spec["title"],
-                spec["options_a"],
-                "--tc", spec.get("tc", "10+0.1"),
-                "--max", str(spec.get("max_games", 1080)),
-                "--b", *spec["options_b"],
+    for idx, spec in enumerate(raw):
+        if not isinstance(spec, dict):
+            print(f"WARNING: skipping bad queued_tests.json entry #{idx} (not an object)", file=sys.stderr)
+            continue
+        missing = [k for k in ("name", "title", "options_a", "options_b") if k not in spec]
+        if missing:
+            print(
+                f"WARNING: skipping bad queued_tests.json entry #{idx} ({spec.get('name', '?')}): missing {missing}",
+                file=sys.stderr,
             )
-        )
+            continue
+        opts_a, opts_b = spec["options_a"], spec["options_b"]
+        if not isinstance(opts_a, list) or not isinstance(opts_b, list):
+            print(
+                f"WARNING: skipping bad queued_tests.json entry #{idx} ({spec['name']}): options_a/options_b must be lists",
+                file=sys.stderr,
+            )
+            continue
+        extra: list[str] = [
+            "--tc", str(spec.get("tc", "10+0.1")),
+            "--max", str(spec.get("max_games", 1080)),
+        ]
+        if spec.get("fixed"):
+            extra.append("--fixed")
+        if spec.get("a_nodes") is not None:
+            extra.extend(["--a-nodes", str(spec["a_nodes"])])
+        if spec.get("b_nodes") is not None:
+            extra.extend(["--b-nodes", str(spec["b_nodes"])])
+        extra.extend(["--b", *[str(x) for x in opts_b]])
+        out.append(sprt(str(spec["name"]), str(spec["title"]), [str(x) for x in opts_a], *extra))
     return out
 
 

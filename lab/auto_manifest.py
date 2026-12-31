@@ -540,19 +540,99 @@ def _find_engine_bin() -> Path | None:
 
 
 AUTO_REFILL_CATALOG = [
-    ("T_auto_king_threats_98", "Auto: king safety KING_THREATS=98 vs 90", "P KING_THREATS=98", False),
-    ("T_auto_king_attacker_27", "Auto: king safety KING_ATTACKER=27 vs 23", "P KING_ATTACKER=27", False),
-    ("T_auto_king_centre_58", "Auto: king safety KING_CENTRE=58 vs 51", "P KING_CENTRE=58", False),
-    ("T_auto_king_defender_8", "Auto: king safety KING_DEFENDER=8 vs 0", "P KING_DEFENDER=8", False),
-    ("T_auto_phone_lmr_div_212", "Auto phone speed: LMR_DIVISOR=212 vs 222", "P LMR_DIVISOR=212", True),
-    ("T_auto_phone_lmr_div_234", "Auto phone speed: LMR_DIVISOR=234 vs 222", "P LMR_DIVISOR=234", True),
-    ("T_auto_phone_futility_base_70", "Auto phone speed: FUTILITY_BASE=70 vs 81", "P FUTILITY_BASE=70", True),
-    ("T_auto_phone_futility_step_72", "Auto phone speed: FUTILITY_STEP=72 vs 65", "P FUTILITY_STEP=72", True),
-    ("T_auto_phone_see_quiet_54", "Auto phone speed: SEE_QUIET=54 vs 46", "P SEE_QUIET=54", True),
-    ("T_auto_phone_delta_220", "Auto phone speed: DELTA=220 vs 200", "P DELTA=220", True),
-    ("T_auto_phone_clock_reserve_160", "Auto phone speed: CLOCK_RESERVE=160 vs 180", "P CLOCK_RESERVE=160", True),
-    ("T_auto_phone_clock_least_65", "Auto phone speed: CLOCK_LEAST=65 vs 80", "P CLOCK_LEAST=65", True),
+    ("T_auto_king_threats_98", "Auto: king safety KING_THREATS=98 vs 90", "KING_THREATS", 98, 90, False),
+    ("T_auto_king_attacker_27", "Auto: king safety KING_ATTACKER=27 vs 23", "KING_ATTACKER", 27, 23, False),
+    ("T_auto_king_centre_58", "Auto: king safety KING_CENTRE=58 vs 51", "KING_CENTRE", 58, 51, False),
+    ("T_auto_king_defender_8", "Auto: king safety KING_DEFENDER=8 vs 0", "KING_DEFENDER", 8, 0, False),
+    ("T_auto_phone_lmr_div_212", "Auto phone speed: LMR_DIVISOR=212 vs 222", "LMR_DIVISOR", 212, 222, True),
+    ("T_auto_phone_lmr_div_234", "Auto phone speed: LMR_DIVISOR=234 vs 222", "LMR_DIVISOR", 234, 222, True),
+    ("T_auto_phone_futility_base_70", "Auto phone speed: FUTILITY_BASE=70 vs 81", "FUTILITY_BASE", 70, 81, True),
+    ("T_auto_phone_futility_step_72", "Auto phone speed: FUTILITY_STEP=72 vs 65", "FUTILITY_STEP", 72, 65, True),
+    ("T_auto_phone_see_quiet_54", "Auto phone speed: SEE_QUIET=54 vs 46", "SEE_QUIET", 54, 46, True),
+    ("T_auto_phone_delta_220", "Auto phone speed: DELTA=220 vs 200", "DELTA", 220, 200, True),
+    ("T_auto_phone_clock_reserve_160", "Auto phone speed: CLOCK_RESERVE=160 vs 180", "CLOCK_RESERVE", 160, 180, True),
+    ("T_auto_phone_clock_least_65", "Auto phone speed: CLOCK_LEAST=65 vs 80", "CLOCK_LEAST", 65, 80, True),
 ]
+
+# Tunable parameters & step sizes for infinite non-repeating small changes near the best approved version.
+TUNABLE_STEPS: list[tuple[str, int, bool]] = [
+    ("KING_DANGER", 6, False),
+    ("KING_THREATS", 6, False),
+    ("KING_HOLE", 3, False),
+    ("KING_ATTACKER", 3, False),
+    ("KING_CENTRE", 5, False),
+    ("KING_DEFENDER", 5, False),
+    ("LMR_DIVISOR", 8, True),
+    ("LMR_BASE", 10, True),
+    ("LMR_HISTORY", 400, True),
+    ("RFP_MARGIN", 5, True),
+    ("FUTILITY_BASE", 8, True),
+    ("FUTILITY_STEP", 6, True),
+    ("SEE_QUIET", 6, True),
+    ("SEE_CAPTURE", 8, True),
+    ("DELTA", 15, True),
+    ("ASPIRATION", 3, True),
+    ("CLOCK_SHARE", 3, True),
+    ("CLOCK_EARLY", 4, True),
+    ("CLOCK_RESERVE", 15, True),
+    ("CLOCK_LEAST", 10, True),
+]
+
+
+def _param_bounds(params_rs: Path = ROOT / "src" / "params.rs") -> dict[str, tuple[int, int, int]]:
+    """Parses `NAME = default in min..max;` from src/params.rs."""
+    bounds: dict[str, tuple[int, int, int]] = {}
+    if not params_rs.exists():
+        return bounds
+    text = params_rs.read_text(encoding="utf-8", errors="replace")
+    for m in re.finditer(r"\b([A-Z0-9_]+)\s*=\s*(-?\d+)\s+in\s+(-?\d+)\.\.(-?\d+)\s*;", text):
+        bounds[m.group(1)] = (int(m.group(2)), int(m.group(3)), int(m.group(4)))
+    return bounds
+
+
+def _approved_base_options(
+    candidates_path: Path = CANDIDATES_FILE,
+    final_path: Path = FINAL_JSON,
+    laptop_path: Path = LAPTOP_JSON,
+) -> tuple[str, dict]:
+    """Returns (version_label, options_dict) for the newest approved version."""
+    cands = _load_json(candidates_path, {})
+    approved = str(cands.get("approved_version") or "")
+    entries = cands.get("candidates") or {}
+    if approved and approved in entries and isinstance(entries[approved].get("options"), dict):
+        return approved, dict(entries[approved]["options"])
+    for p in (final_path, laptop_path):
+        data = _load_json(p, {})
+        opts = data.get("options") or data.get("live_options")
+        if isinstance(opts, dict) and opts:
+            return approved or "live", dict(opts)
+    return approved or "live", {}
+
+
+def _make_refill_spec(
+    name: str,
+    title: str,
+    param: str,
+    val_a: int,
+    val_b: int,
+    phone_speed: bool,
+    version: str,
+) -> dict:
+    spec: dict = {
+        "name": name,
+        "title": title,
+        "kind": "phone_tune" if phone_speed else "tune",
+        "version": version,
+        "options_a": [f"P {param}={val_a}"],
+        "options_b": [f"P {param}={val_b}"],
+        "tc": "10+0.1",
+        "max_games": 1080,
+        "fixed": False,
+    }
+    if phone_speed:
+        spec["a_nodes"] = 684126
+        spec["b_nodes"] = 684126
+    return spec
 
 
 def auto_refill_queue(
@@ -560,8 +640,16 @@ def auto_refill_queue(
     state_path: Path = STATE_JSON,
     queued_path: Path = QUEUED_FILE,
     matches_path: Path = MATCHES_CSV,
+    candidates_path: Path = CANDIDATES_FILE,
+    final_path: Path = FINAL_JSON,
+    laptop_path: Path = LAPTOP_JSON,
 ) -> list[str]:
-    """When the GitHub queue runs empty, auto-add the next non-duplicate useful v7 tests."""
+    """When the GitHub queue runs empty, auto-add the next non-duplicate useful tests
+    using the single canonical queued_tests.json format (`options_a` / `options_b`).
+
+    When the curated catalog is exhausted, generates new small perturbations near the
+    newest approved version's best settings without repeating any previous test name.
+    """
     from lab import jobs
 
     state = _load_json(state_path, {})
@@ -579,23 +667,54 @@ def auto_refill_queue(
     if not isinstance(queued, list):
         queued = []
     known = done | set(existing_jobs) | {q.get("name") for q in queued if isinstance(q, dict)}
+    ver, base_opts = _approved_base_options(candidates_path, final_path, laptop_path)
+
+    def current_val(param: str, default: int) -> int:
+        raw = base_opts.get(f"P {param}")
+        if raw is None:
+            return default
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            return default
+
     added: list[str] = []
-    for name, title, opt, phone_speed in AUTO_REFILL_CATALOG:
+    for name, title, param, val_a, val_b, phone_speed in AUTO_REFILL_CATALOG:
         if name in known:
             continue
-        extra = ["--a-nodes", "684126", "--b-nodes", "684126", "--max", "1080"] if phone_speed else ["--max", "1080"]
-        queued.append(
-            {
-                "name": name,
-                "title": title,
-                "module": "lab.sprt",
-                "args": [name, "../queen-tools/builds/base-5.exe", "../queen-tools/builds/base-5.exe", "--title", title, *extra, "--a", opt],
-            }
-        )
+        queued.append(_make_refill_spec(name, title, param, val_a, val_b, phone_speed, ver))
         added.append(name)
         known.add(name)
         if len(added) >= batch_size:
             break
+
+    # If the curated catalog is used up, generate small perturbations around the newest approved version.
+    if len(added) < batch_size:
+        bounds = _param_bounds()
+        for ring in range(1, 20):
+            for param, step, phone_speed in TUNABLE_STEPS:
+                if len(added) >= batch_size:
+                    break
+                default, lo, hi = bounds.get(param, (0, -999999, 999999))
+                base = current_val(param, default)
+                for sign in (1, -1):
+                    if len(added) >= batch_size:
+                        break
+                    cand = max(lo, min(hi, base + sign * ring * step))
+                    if cand == base:
+                        continue
+                    tag = "phone_" if phone_speed else ""
+                    name = f"T_auto_v{ver}_{tag}{param.lower()}_{cand}"
+                    if name in known:
+                        continue
+                    label = "phone speed" if phone_speed else "standard"
+                    title = f"Auto v{ver} ({label}): {param}={cand} vs {base}"
+                    queued.append(_make_refill_spec(name, title, param, cand, base, phone_speed, ver))
+                    added.append(name)
+                    known.add(name)
+            if len(added) >= batch_size:
+                break
+
     if added:
         _save_json(queued_path, queued)
     return added
