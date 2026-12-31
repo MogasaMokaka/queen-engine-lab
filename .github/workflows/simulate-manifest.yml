@@ -22,4 +22,4 @@ jobs:
       - name: Run fingerprint & v7/v8 simulation tests on GitHub
         env:
           PYTHONPATH: "."
-        run: pytest pytests/test_auto_update.py -v
+        run: pytest pytests/test_auto_update.py pytests/test_audit_fixes.py -v
