@@ -1,6 +1,6 @@
 {
- "day": "2026-12-30",
- "time": 1798591959.3476932,
+ "day": "2026-12-31-v7",
+ "time": 1798700805.0086756,
  "options": {
   "Threads": 4,
   "Syzygy Path": "/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
@@ -22,7 +22,7 @@
   "P CHECK_ROOK": 90,
   "P CHECK_QUEEN": 67,
   "P KING_THREATS_MOST": 198,
-  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-8-1024-25.nn",
+  "Network File": "/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-21-1024-25.nn",
   "P SINGULAR": 1,
   "P CORRECTION": 1,
   "P HISTORY_PRUNING": 1,
@@ -31,30 +31,51 @@
   "P NET_MATERIAL": 1,
   "P HINDSIGHT": 1,
   "OwnBook": "true",
-  "Own Book File": "/home/runner/work/queen-engine-lab/queen-engine-lab/lab/wide_book.txt"
+  "Own Book File": "/home/runner/work/queen-engine-lab/queen-engine-lab/lab/big_book.txt",
+  "P TRADE_EXTENSION": 1,
+  "Hash": 512,
+  "P HASH_FIFTY": 1,
+  "P RFP_MARGIN": 39,
+  "P LMR_DIVISOR": 222,
+  "P LMR_BASE": 100,
+  "P LMR_HISTORY": 8832,
+  "P FUTILITY_BASE": 81,
+  "P FUTILITY_STEP": 65,
+  "P SEE_QUIET": 46,
+  "P SEE_CAPTURE": 97,
+  "P DELTA": 200,
+  "P ASPIRATION": 10,
+  "P CLOCK_BY_WORK": 1
  },
  "waiting": [
-  "N_leela_8"
+  "N_leela_8",
+  "S_trade_extension",
+  "N_leela_21",
+  "H_hash_choice",
+  "B_big_book",
+  "S_hash_fifty",
+  "S_numbers_net21_r1",
+  "S_away_clock_by_work"
  ],
- "source": "2c7c3a5b9a093db2",
- "network": "294d7f430d967f0d",
- "elo": 13.3,
- "margin": 16.2,
+ "source": "d4fc6b657d1bff17",
+ "network": "d901d2a764315c0a",
+ "elo": 23.8,
+ "margin": 16.5,
  "games": 600,
- "wins": 119,
- "draws": 385,
- "losses": 96,
+ "wins": 132,
+ "draws": 377,
+ "losses": 91,
  "played_by": {
   "a": {
    "engine": "Queen Engine 0.1.0",
-   "source": "2c7c3a5b9a093db2",
+   "source": "d4fc6b657d1bff17",
    "bench": 860754,
-   "network": "leela-8-1024-25.nn",
-   "network_id": "294d7f430d967f0d"
+   "network": "leela-21-1024-25.nn",
+   "network_id": "d901d2a764315c0a"
   },
   "b": {
    "engine": "Queen Engine 0.1.0",
-   "source": "2c7c3a5b9a093db2",
+   "source": "d4fc6b657d1bff17",
    "bench": 860754,
    "network": "leela-3-1024-10.nn",
    "network_id": "c88f0eb306c04f13"
