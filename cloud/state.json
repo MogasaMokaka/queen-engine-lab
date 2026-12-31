@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Auto phone speed: LMR_DIVISOR=212 vs 222",
- "seconds": 212013.21919822693,
- "updated": 1798742551.432245,
+ "left": 4,
+ "next": "Auto phone speed: LMR_DIVISOR=234 vs 222",
+ "seconds": 214216.38729906082,
+ "updated": 1798744805.163251,
  "setups": {},
  "now": null,
  "check": {
@@ -598,6 +598,9 @@
   },
   "T_auto_king_defender_8": {
    "time": 1798742551.4321966
+  },
+  "T_auto_phone_lmr_div_212": {
+   "time": 1798744805.163154
   }
  },
  "problems": [
