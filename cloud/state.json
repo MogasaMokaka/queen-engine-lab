@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 6,
- "next": "v7 king safety: small nudge KING_DANGER=98 vs 90",
- "seconds": 197320.48651885986,
- "updated": 1798727397.6628122,
+ "left": 5,
+ "next": "v7 king safety: pawn shield KING_HOLE=20 vs 16",
+ "seconds": 197548.6925432682,
+ "updated": 1798727667.099025,
  "setups": {},
  "now": null,
  "check": {
@@ -568,6 +568,9 @@
   },
   "T_positional_mix": {
    "time": 1798727397.6627278
+  },
+  "T_v7_king_danger_98": {
+   "time": 1798727667.0989368
   }
  },
  "problems": [
