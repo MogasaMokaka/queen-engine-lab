@@ -1,9 +1,9 @@
 {
-  "updated": 1798711255.9840803,
+  "updated": 1798712260.7913928,
   "kind": "none",
   "version": null,
+  "fingerprint": "ebb18239541c5461",
   "scope": "networks_books_settings_only",
-  "is_test": false,
   "exam": {
     "passed": true,
     "decides": false,
@@ -13,22 +13,25 @@
     "name": "Z_final_2026-12-31-v7",
     "won": true,
     "elo": 23.8,
-    "margin": 16.5
+    "margin": 16.5,
+    "fingerprint": "ebb18239541c5461"
   },
   "long_match": {
-    "name": "Z_long_2026-12-31-v7",
+    "name": null,
     "won": false,
-    "elo": 7.5,
-    "margin": 10.3
+    "elo": null,
+    "margin": null,
+    "fingerprint": null
   },
   "phone_match": {
     "name": null,
     "not_worse": false,
     "elo": null,
-    "margin": null
+    "margin": null,
+    "fingerprint": null
   },
   "files": [],
   "engine_options": {},
   "expected_moves": [],
-  "note": "Waiting for version 7 to win fast + long (3000, 60+0.6) + phone-speed (not worse) + exam."
+  "note": "Version 7 (fp ebb18239541c5461) not ready: long match not won for this fingerprint; phone match missing/worse for this fingerprint; missing 10 expected_moves"
 }

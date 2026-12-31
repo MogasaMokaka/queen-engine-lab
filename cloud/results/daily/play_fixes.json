@@ -1,5 +1,5 @@
 {
-  "time": 1798709845.7858655,
+  "time": 1798712260.485149,
   "counts": {
     "king safety": 3,
     "bad plan": 1
@@ -25,8 +25,6 @@
       "count": 3
     }
   ],
-  "newly_queued": [
-    "T_king_safety_mix"
-  ],
+  "newly_queued": [],
   "total_queued": 1
 }
