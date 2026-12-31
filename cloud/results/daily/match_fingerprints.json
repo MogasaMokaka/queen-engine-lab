@@ -13,5 +13,20 @@
     "version": "7",
     "kind": "phone",
     "fingerprint": "ebb18239541c5461"
+  },
+  "Z_final_v8_99e6b7": {
+    "version": "8",
+    "kind": "fast",
+    "fingerprint": "99e6b778d23f5787"
+  },
+  "Z_long_v8_99e6b7_3000": {
+    "version": "8",
+    "kind": "long",
+    "fingerprint": "99e6b778d23f5787"
+  },
+  "Z_phone_v8_99e6b7_2000": {
+    "version": "8",
+    "kind": "phone",
+    "fingerprint": "99e6b778d23f5787"
   }
 }

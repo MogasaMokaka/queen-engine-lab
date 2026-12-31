@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 0,
- "next": null,
- "seconds": 211144.43526506424,
- "updated": 1798741636.257419,
+ "left": 2,
+ "next": "Auto phone speed: LMR_DIVISOR=212 vs 222",
+ "seconds": 212013.21919822693,
+ "updated": 1798742551.432245,
  "setups": {},
  "now": null,
  "check": {
@@ -595,6 +595,9 @@
   },
   "T_auto_king_centre_58": {
    "time": 1798741636.2573576
+  },
+  "T_auto_king_defender_8": {
+   "time": 1798742551.4321966
   }
  },
  "problems": [
@@ -956,6 +959,12 @@
     "P DELTA=200",
     "P ASPIRATION=10",
     "P CLOCK_BY_WORK=1"
+   ],
+   "live": null
+  },
+  "T_auto_king_defender_8": {
+   "new": [
+    "P KING_DEFENDER=8"
    ],
    "live": null
   }

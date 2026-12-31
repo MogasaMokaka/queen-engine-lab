@@ -12,7 +12,7 @@
   "P KING_ATTACKER": 23,
   "P KING_HOLE": 16,
   "P KING_HOLE_ALONE": 6,
-  "P KING_DEFENDER": 0,
+  "P KING_DEFENDER": 8,
   "P WEAK_SQUARE": 24,
   "P CHECK_KNIGHT": 90,
   "P CHECK_BISHOP": 19,
@@ -55,7 +55,7 @@
   "P KING_ATTACKER": 23,
   "P KING_HOLE": 16,
   "P KING_HOLE_ALONE": 6,
-  "P KING_DEFENDER": 0,
+  "P KING_DEFENDER": 8,
   "P WEAK_SQUARE": 24,
   "P CHECK_KNIGHT": 90,
   "P CHECK_BISHOP": 19,
@@ -384,6 +384,15 @@
    "elo": 17.9,
    "margin": 14.3,
    "games": 720
+  },
+  {
+   "name": "T_auto_king_defender_8",
+   "title": "Auto: king safety KING_DEFENDER=8 vs 0",
+   "time": 1798742551.4284382,
+   "part": "",
+   "elo": 9.7,
+   "margin": 8.8,
+   "games": 1080
   }
  ],
  "history": [
@@ -683,6 +692,15 @@
    "elo": 17.9,
    "margin": 14.3,
    "games": 720
+  },
+  {
+   "name": "T_auto_king_defender_8",
+   "title": "Auto: king safety KING_DEFENDER=8 vs 0",
+   "time": 1798742551.4284382,
+   "part": "",
+   "elo": 9.7,
+   "margin": 8.8,
+   "games": 1080
   }
  ],
  "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-5f7bc0a1580d.exe",
