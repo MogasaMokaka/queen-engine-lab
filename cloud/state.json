@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 3,
- "next": "Version 7 without TRADE_EXTENSION vs with it",
- "seconds": 182682.91798329353,
- "updated": 1798705463.1828282,
+ "left": 2,
+ "next": "Phone speed: 512 network vs 1024 network",
+ "seconds": 183179.56198954582,
+ "updated": 1798705995.6645467,
  "setups": {},
  "now": null,
  "check": {
@@ -541,6 +541,9 @@
   },
   "weekly_2027-04": {
    "time": 1798672204.7867086
+  },
+  "S_v7_no_trade_ext": {
+   "time": 1798705995.6644528
   }
  },
  "problems": [
