@@ -170,7 +170,15 @@
         "P NULL_BASE": 4
       },
       "frozen": true,
-      "created_at": 1798786233.3147955
+      "created_at": 1798786233.3147955,
+      "rejected": {
+        "time": 1798789264.767483,
+        "name": "Z_final_v9_ced2a1",
+        "kind": "fast",
+        "elo": 0.6,
+        "margin": 11.7,
+        "games": 600
+      }
     }
   }
 }

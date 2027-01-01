@@ -867,5 +867,56 @@
     "b_nodes": 684126,
     "max_games": 2000,
     "fixed": true
+  },
+  {
+    "name": "T_auto_rfp_30",
+    "title": "Search: trust a clear lead sooner",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P RFP_MARGIN=30"
+    ],
+    "options_b": [
+      "P RFP_MARGIN=39"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_probcut",
+    "title": "Search: trust very good captures sooner",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P PROBCUT=1"
+    ],
+    "options_b": [
+      "P PROBCUT=0"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_clock_reserve_130",
+    "title": "Clock 5+0: smaller reserve for long endgames",
+    "kind": "clock_no_increment",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_RESERVE=130",
+      "P CLOCK_LEAST=60"
+    ],
+    "options_b": [
+      "P CLOCK_RESERVE=180",
+      "P CLOCK_LEAST=80"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "25+0"
   }
 ]
