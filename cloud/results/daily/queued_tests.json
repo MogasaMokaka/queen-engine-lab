@@ -467,5 +467,54 @@
     "b_nodes": 684126,
     "reason": "bad plan",
     "count": 4
+  },
+  {
+    "name": "T_auto_clock_share_21",
+    "title": "Clock 3+2: more time for each move",
+    "kind": "clock",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_SHARE=21"
+    ],
+    "options_b": [
+      "P CLOCK_SHARE=26"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "15+0.17"
+  },
+  {
+    "name": "T_auto_futility_wide",
+    "title": "Search: skip fewer quiet moves when behind",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P FUTILITY_BASE=115",
+      "P FUTILITY_STEP=85"
+    ],
+    "options_b": [
+      "P FUTILITY_BASE=81",
+      "P FUTILITY_STEP=65"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_net_full_endgame",
+    "title": "Network counts fully in endgames too",
+    "kind": "fast",
+    "version": "7",
+    "options_a": [
+      "P NET_MATERIAL=0"
+    ],
+    "options_b": [
+      "P NET_MATERIAL=1"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1"
   }
 ]
