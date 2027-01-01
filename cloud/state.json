@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Auto v7 (phone): RFP_MARGIN=48 vs 39",
- "seconds": 281397.83743715286,
- "updated": 1798814955.609378,
+ "left": 1,
+ "next": "Auto v7 (phone): RFP_MARGIN=30 vs 39",
+ "seconds": 283839.4816253185,
+ "updated": 1798817414.4187815,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -825,6 +825,9 @@
   },
   "T_auto_v7_phone_futility_base_61": {
    "time": 1798814892.3519814
+  },
+  "T_auto_v7_phone_rfp_margin_48": {
+   "time": 1798817391.75467
   }
  },
  "problems": [
@@ -1205,6 +1208,12 @@
    "new": [
     "P CLOCK_RESERVE=130",
     "P CLOCK_LEAST=60"
+   ],
+   "live": null
+  },
+  "T_auto_v7_phone_rfp_margin_48": {
+   "new": [
+    "P RFP_MARGIN=48"
    ],
    "live": null
   }

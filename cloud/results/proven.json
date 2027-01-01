@@ -29,7 +29,7 @@
   "P HINDSIGHT": 1,
   "P TRADE_EXTENSION": 1,
   "P HASH_FIFTY": 1,
-  "P RFP_MARGIN": 39,
+  "P RFP_MARGIN": 48,
   "P LMR_DIVISOR": 222,
   "P LMR_BASE": 100,
   "P LMR_HISTORY": 8832,
@@ -78,7 +78,7 @@
   "P TRADE_EXTENSION": 1,
   "Hash": 512,
   "P HASH_FIFTY": 1,
-  "P RFP_MARGIN": 39,
+  "P RFP_MARGIN": 48,
   "P LMR_DIVISOR": 222,
   "P LMR_BASE": 100,
   "P LMR_HISTORY": 8832,
@@ -417,6 +417,15 @@
    "elo": 10.0,
    "margin": 8.6,
    "games": 1080
+  },
+  {
+   "name": "T_auto_v7_phone_rfp_margin_48",
+   "title": "Auto v7 (phone): RFP_MARGIN=48 vs 39",
+   "time": 1798817391.7488737,
+   "part": "",
+   "elo": 6.1,
+   "margin": 8.6,
+   "games": 1080
   }
  ],
  "history": [
@@ -741,6 +750,15 @@
    "time": 1798797056.7012455,
    "part": "",
    "elo": 10.0,
+   "margin": 8.6,
+   "games": 1080
+  },
+  {
+   "name": "T_auto_v7_phone_rfp_margin_48",
+   "title": "Auto v7 (phone): RFP_MARGIN=48 vs 39",
+   "time": 1798817391.7488737,
+   "part": "",
+   "elo": 6.1,
    "margin": 8.6,
    "games": 1080
   }
