@@ -28,5 +28,20 @@
     "version": "8",
     "kind": "phone",
     "fingerprint": "99e6b778d23f5787"
+  },
+  "Z_final_v9_ced2a1": {
+    "version": "9",
+    "kind": "fast",
+    "fingerprint": "ced2a197c3c4b6e2"
+  },
+  "Z_long_v9_ced2a1_3000": {
+    "version": "9",
+    "kind": "long",
+    "fingerprint": "ced2a197c3c4b6e2"
+  },
+  "Z_phone_v9_ced2a1_2000": {
+    "version": "9",
+    "kind": "phone",
+    "fingerprint": "ced2a197c3c4b6e2"
   }
 }
