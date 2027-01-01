@@ -1,0 +1,98 @@
+{
+ "leela-10-512-10.nn": {
+  "sha256": "fcc3b2fad490b0ae5b9e3fc9e7ea2a11c8f279a426b4814485a42c47b201e229",
+  "size": 6308916,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-11-1024-10.nn": {
+  "sha256": "7ec9ad64901b98e1e4a7b3721ee5e7ff6438da4c018c99473a38640fd1f71d5b",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-12-1024-10.nn": {
+  "sha256": "a7a54d2fc0e1457d1fc82d346d67fbfe64e66449500d641798f391e6eacfd017",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-13-1024-10.nn": {
+  "sha256": "f6529cf0b0443e468f6d935da1141bacf542cc8270d420195fdce4b9a80b4710",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-14-1024-10.nn": {
+  "sha256": "8bc829f2eb7529ec2a1a3bd17a3c5cddbead072cc091c7ba595afeaf27aa13aa",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-15-1024-10.nn": {
+  "sha256": "60d573cf0341110ae575bd1f5633c1b3a223f06e58edbbc5d7e8961eac8ec136",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-16-1024-0.nn": {
+  "sha256": "5373c23783f7eea5286b4e7341449cfe075623567bddbd9559444f5c52f74c9c",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-17-1024-10.nn": {
+  "sha256": "30d6a5b6914c485fa03519fe6ff6da5b11188c8cfe81c4a387a6c8efe0e3927a",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-18-1024-10.nn": {
+  "sha256": "1b9fb1a9acaacdc92ad191d7599bdafb20b413d454bf28c4fa2b2872812d3011",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-19-1024-10.nn": {
+  "sha256": "9b9b3f862ce21b76405599b958bb56f9405c2bf500c0820711090362225cfee3",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-2-512-25.nn": {
+  "sha256": "2ce45d503378d27c11827047f40a338de5e429003a114f1dedd7814bbe0c588a",
+  "size": 6308916,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-4-1024-25.nn": {
+  "sha256": "7839dd0ebc336e89e0e54755e6de1d405e4a6342601cad32c348b83597baed3f",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-5-512-10.nn": {
+  "sha256": "d83bab3443912c02745f7fee5e5feef59a931f774d199f007e231bf1b843d222",
+  "size": 6308916,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-6-512-25.nn": {
+  "sha256": "8b1d32d1832cdfbbb43f7986e322520c5783365e5f49abb4958e68fd3dee2cc1",
+  "size": 6308916,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-7-1024-10.nn": {
+  "sha256": "8d444f3ecbb74e72b442953498b8637d31752877a6b2cb226b6a6593bafeb7df",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ },
+ "leela-9-1024-10.nn": {
+  "sha256": "c818246f139502b7c03325163d81ff13fab57065ed05fb7b5fd5a68d0521ec67",
+  "size": 12617780,
+  "commit": "bae93efd699013a4cde7124124585fb504547cb2",
+  "when": 1798808762
+ }
+}
