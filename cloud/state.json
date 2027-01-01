@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 4,
+ "left": 3,
  "next": "Version 11 fast final match (fp e01774)",
- "seconds": 286392.99631381035,
- "updated": 1798819985.3535185,
+ "seconds": 287151.88163113594,
+ "updated": 1798820761.648244,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -162,134 +162,9 @@
     "P ASPIRATION=10",
     "P CLOCK_BY_WORK=1"
    ]
-  },
-  "T_auto_v7_phone_rfp_margin_30": {
-   "new": [
-    "P RFP_MARGIN=30"
-   ],
-   "live": null,
-   "title": "Auto v7 (phone): RFP_MARGIN=30 vs 39",
-   "part": "",
-   "gain": [
-    0,
-    12
-   ],
-   "max": 3000,
-   "tc": "10+0.1",
-   "openings": "varied.epd",
-   "seed": 1,
-   "a": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-21-1024-25.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1",
-    "P HINDSIGHT=1",
-    "P TRADE_EXTENSION=1",
-    "P HASH_FIFTY=1",
-    "P RFP_MARGIN=39",
-    "P LMR_DIVISOR=222",
-    "P LMR_BASE=100",
-    "P LMR_HISTORY=8832",
-    "P FUTILITY_BASE=81",
-    "P FUTILITY_STEP=65",
-    "P SEE_QUIET=46",
-    "P SEE_CAPTURE=97",
-    "P DELTA=200",
-    "P ASPIRATION=10",
-    "P CLOCK_BY_WORK=1",
-    "P RFP_MARGIN=30"
-   ],
-   "b": [
-    "Hash=16",
-    "QueenStyle=0",
-    "OwnBook=false",
-    "Syzygy Path=/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
-    "P KING_THREATS=90",
-    "P KING_CENTRE=51",
-    "P KING_DANGER=90",
-    "P KING_DANGER_MOST=184",
-    "P KING_BY_KNIGHT=66",
-    "P KING_BY_BISHOP=69",
-    "P KING_BY_ROOK=85",
-    "P KING_BY_QUEEN=67",
-    "P KING_ATTACKER=23",
-    "P KING_HOLE=16",
-    "P KING_HOLE_ALONE=6",
-    "P KING_DEFENDER=0",
-    "P WEAK_SQUARE=24",
-    "P CHECK_KNIGHT=90",
-    "P CHECK_BISHOP=19",
-    "P CHECK_ROOK=90",
-    "P CHECK_QUEEN=67",
-    "P KING_THREATS_MOST=198",
-    "Network File=/home/runner/work/queen-engine-lab/queen-engine-lab/cloud/results/network/leela-21-1024-25.nn",
-    "P SINGULAR=1",
-    "P CORRECTION=1",
-    "P HISTORY_PRUNING=1",
-    "P LMR_TAKE=1",
-    "P LESS_AFTER_BEST=1",
-    "P NET_MATERIAL=1",
-    "P HINDSIGHT=1",
-    "P TRADE_EXTENSION=1",
-    "P HASH_FIFTY=1",
-    "P RFP_MARGIN=39",
-    "P LMR_DIVISOR=222",
-    "P LMR_BASE=100",
-    "P LMR_HISTORY=8832",
-    "P FUTILITY_BASE=81",
-    "P FUTILITY_STEP=65",
-    "P SEE_QUIET=46",
-    "P SEE_CAPTURE=97",
-    "P DELTA=200",
-    "P ASPIRATION=10",
-    "P CLOCK_BY_WORK=1",
-    "P RFP_MARGIN=39"
-   ]
   }
  },
- "now": {
-  "name": "T_auto_v7_phone_rfp_margin_30",
-  "title": "Auto v7 (phone): RFP_MARGIN=30 vs 39",
-  "games": 1080,
-  "most": 3000,
-  "score": [
-   124,
-   836,
-   120,
-   1.3,
-   8.8
-  ],
-  "note": {
-   "evidence": -2.77,
-   "bound": 2.94
-  },
-  "games_a_second": 0.42380149997208544
- },
+ "now": null,
  "check": {
   "agrees": true,
   "laptop": {
@@ -953,6 +828,9 @@
   },
   "T_auto_v7_phone_rfp_margin_48": {
    "time": 1798817391.75467
+  },
+  "T_auto_v7_phone_rfp_margin_30": {
+   "time": 1798820757.89508
   }
  },
  "problems": [
