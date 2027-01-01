@@ -5,9 +5,9 @@
  },
  "failures": 0,
  "left": 2,
- "next": "Version 11 long match (60+0.6, exact 3000 games, fp e01774)",
- "seconds": 288632.44761657715,
- "updated": 1798822282.1171613,
+ "next": "Auto v7 (phone): LMR_HISTORY=7032 vs 8832",
+ "seconds": 291010.31099176407,
+ "updated": 1798824683.372905,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -834,6 +834,9 @@
   },
   "Z_final_v11_e01774": {
    "time": 1798822279.9567175
+  },
+  "T_auto_v7_phone_lmr_history_10632": {
+   "time": 1798824677.6390524
   }
  },
  "problems": [
