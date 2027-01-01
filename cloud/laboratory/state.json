@@ -2,8 +2,10 @@
  "ideas": {
   "A": {
    "state": "open",
-   "attempt": 1,
-   "failed": []
+   "attempt": 2,
+   "failed": [
+    "L_A1_fast4"
+   ]
   },
   "B": {
    "state": "open",
@@ -12,6 +14,6 @@
   }
  },
  "played": {
-  "A": 1798820418.9911854
+  "A": 1798822212.3126113
  }
 }
