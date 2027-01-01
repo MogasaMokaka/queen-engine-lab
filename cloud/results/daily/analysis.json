@@ -333,6 +333,210 @@
       "result": "win",
       "mistakes": 0,
       "technical": false
+    },
+    "mTyKLOEE": {
+      "id": "mTyKLOEE",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "8UAnHnUI": {
+      "id": "8UAnHnUI",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "9amQlfde": {
+      "id": "9amQlfde",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "wu7jqUjx": {
+      "id": "wu7jqUjx",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "2ojUW1gp": {
+      "id": "2ojUW1gp",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "NRcQsq3s": {
+      "id": "NRcQsq3s",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "eGSJVzQL": {
+      "id": "eGSJVzQL",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "skVConCg": {
+      "id": "skVConCg",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "5W9HAb6f": {
+      "id": "5W9HAb6f",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "0Ojvo6cn": {
+      "id": "0Ojvo6cn",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "fVz1NKME": {
+      "id": "fVz1NKME",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "WYXPcVvV": {
+      "id": "WYXPcVvV",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "BmzlMO7Q": {
+      "id": "BmzlMO7Q",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "g8gQ4xER": {
+      "id": "g8gQ4xER",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "9FynAML5": {
+      "id": "9FynAML5",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "6hHwDdZS": {
+      "id": "6hHwDdZS",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "SWxeZYz3": {
+      "id": "SWxeZYz3",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "nRaN6D3x": {
+      "id": "nRaN6D3x",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "dQDFCEWZ": {
+      "id": "dQDFCEWZ",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "9ddjCW5L": {
+      "id": "9ddjCW5L",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "y5z0KBxU": {
+      "id": "y5z0KBxU",
+      "result": "win",
+      "mistakes": 1,
+      "technical": false
+    },
+    "5efXvFht": {
+      "id": "5efXvFht",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "MrzsqLs9": {
+      "id": "MrzsqLs9",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "HeDZAahN": {
+      "id": "HeDZAahN",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "jsQjUuup": {
+      "id": "jsQjUuup",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "fY3Ph8U7": {
+      "id": "fY3Ph8U7",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "wPj00zvo": {
+      "id": "wPj00zvo",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "c3V5UOVP": {
+      "id": "c3V5UOVP",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "DSOr9MrA": {
+      "id": "DSOr9MrA",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "EY0VlnIp": {
+      "id": "EY0VlnIp",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "1pVxhXK7": {
+      "id": "1pVxhXK7",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
+    },
+    "nRb4PFVp": {
+      "id": "nRb4PFVp",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "vPURhO8D": {
+      "id": "vPURhO8D",
+      "result": "win",
+      "mistakes": 0,
+      "technical": false
+    },
+    "QSAA7Q55": {
+      "id": "QSAA7Q55",
+      "result": "draw",
+      "mistakes": 0,
+      "technical": false
     }
   },
   "mistakes": [
@@ -489,6 +693,28 @@
       "drop_cp": 106,
       "reason": "bad plan",
       "analyzed_at": 1798726503.481662
+    },
+    {
+      "id": "y5z0KBxU",
+      "day_eat": "2026-12-31",
+      "result": "win",
+      "status": "outoftime",
+      "opponent": "AggressiveStockfish",
+      "opponent_rating": 2459,
+      "clock": "5+3",
+      "us": "white",
+      "opening": "French Defense: Classical Variation, Steinitz Variation",
+      "move_no": 22,
+      "played": "Kh1",
+      "played_uci": "g1h1",
+      "best_move": "Qg4",
+      "best_uci": "d1g4",
+      "fen": "2r2rk1/p4ppp/1q6/2ppPR2/3p4/1N6/P5PP/2RQ2K1 w - - 1 22",
+      "before_cp": 103,
+      "after_cp": 28,
+      "drop_cp": 75,
+      "reason": "bad plan",
+      "analyzed_at": 1798772000.0694041
     }
   ],
   "technical_losses": [

@@ -25,3 +25,4 @@
 {"id": "Kq9SOona", "fen": "6r1/2p2p1k/1p5q/nPP1p3/P3Pn2/6QP/2R3PK/5R2 w - - 11 38", "played_uci": "g3e3", "played": "Qe3", "best_uci": "g3c3", "best_move": "Qc3", "reason": "king safety", "move_no": 38, "drop_cp": 98, "day_eat": "2026-12-31"}
 {"id": "MvkTfSu5", "fen": "5b1k/7p/2rr2p1/pp4P1/3R1P1P/1BP5/KP6/3R4 w - - 2 42", "played_uci": "d4d5", "played": "Rd5", "best_uci": "a2b1", "best_move": "Kb1", "reason": "bad plan", "move_no": 42, "drop_cp": 68, "day_eat": "2026-12-31"}
 {"id": "FH2s6bpH", "fen": "r5k1/2p4n/3p4/p1p1pP2/7p/5P1P/1rPB2P1/2R1R2K b - - 0 34", "played_uci": "b2b6", "played": "Rb6", "best_uci": "a5a4", "best_move": "a4", "reason": "bad plan", "move_no": 34, "drop_cp": 106, "day_eat": "2026-12-31"}
+{"id": "y5z0KBxU", "fen": "2r2rk1/p4ppp/1q6/2ppPR2/3p4/1N6/P5PP/2RQ2K1 w - - 1 22", "played_uci": "g1h1", "played": "Kh1", "best_uci": "d1g4", "best_move": "Qg4", "reason": "bad plan", "move_no": 22, "drop_cp": 75, "day_eat": "2026-12-31"}
