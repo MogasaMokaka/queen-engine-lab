@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 0,
- "next": null,
- "seconds": 273466.0743546486,
- "updated": 1798806848.4566288,
+ "left": 2,
+ "next": "Auto v7 (clock): CLOCK_SHARE=21 vs 26",
+ "seconds": 274661.24418592453,
+ "updated": 1798808093.015851,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -813,6 +813,9 @@
   },
   "T_auto_v7_phone_lmr_divisor_200": {
    "time": 1798806848.4562948
+  },
+  "T_auto_v7_clock_clock_share_31": {
+   "time": 1798808093.0155692
   }
  },
  "problems": [
