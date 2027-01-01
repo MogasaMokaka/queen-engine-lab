@@ -23,7 +23,8 @@
       "a_nodes": 684126,
       "b_nodes": 684126,
       "reason": "king safety",
-      "count": 4
+      "count": 4,
+      "job_hint": "Search: look a little deeper at late moves"
     },
     {
       "name": "T_auto_see_quiet_62",
@@ -42,7 +43,8 @@
       "a_nodes": 684126,
       "b_nodes": 684126,
       "reason": "bad plan",
-      "count": 4
+      "count": 4,
+      "job_hint": "Search: skip fewer quiet moves that lose material"
     }
   ],
   "newly_queued": [],
