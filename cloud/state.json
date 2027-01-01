@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "Auto v7 (phone): DELTA=245 vs 200",
- "seconds": 307206.5237467289,
- "updated": 1798841050.3674567,
+ "left": 0,
+ "next": null,
+ "seconds": 309304.6217839718,
+ "updated": 1798843167.46523,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -858,6 +858,9 @@
   },
   "T_auto_v7_phone_see_capture_77": {
    "time": 1798841047.673755
+  },
+  "T_auto_v7_phone_delta_245": {
+   "time": 1798843164.9664156
   }
  },
  "problems": [
