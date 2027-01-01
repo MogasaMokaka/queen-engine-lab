@@ -90,10 +90,7 @@ def play(fen: str, white: str, setups: dict, a: argparse.Namespace, seed: int) -
             thought = time.perf_counter() - begun
             lost = setup.get("cost", cost)  # a side may have a delay of its own
             if board.fullmove_number > 1:
-                if setup.get("two_speed"):
-                    delay_s = lost(dice, thought * a.speed)
-                else:
-                    delay_s = lost(dice)
+                delay_s = lost(dice, thought * a.speed) if setup.get("two_speed") else lost(dice)
                 clock[me] -= thought + delay_s / a.speed
             else:
                 clock[me] -= thought

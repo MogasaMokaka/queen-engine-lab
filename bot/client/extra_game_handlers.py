@@ -4,6 +4,7 @@ Sets the engine options for a game, and measures what every move really costs on
 clock beyond our own thinking. That number becomes the engine's safety margin.
 """
 
+import contextlib
 import functools
 import json
 import logging
@@ -111,10 +112,8 @@ class Meter:
     def save(self) -> None:
         recent = sorted(self.costs[-200:])
         existing: dict = {}
-        try:
+        with contextlib.suppress(OSError, ValueError, TypeError):
             existing = json.loads(FILE.read_text(encoding="utf-8"))
-        except (OSError, ValueError, TypeError):
-            pass
         note = {
             "median": int(statistics.median(recent)),
             "p90": recent[int(0.9 * (len(recent) - 1))],

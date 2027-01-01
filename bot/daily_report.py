@@ -70,7 +70,8 @@ def build_daily_report(
         for x in mistakes[-6:]:
             lines.append(
                 f"• {x.get('id', '?')} ({x.get('result', '?')}) vs {x.get('opponent', '?')}: "
-                f"move {x.get('move_no', '?')} {x.get('played', '?')} → {x.get('best_move', '?')} [{x.get('reason', '?')}]"
+                f"move {x.get('move_no', '?')} {x.get('played', '?')} → {x.get('best_move', '?')} "
+                f"[{x.get('reason', '?')}]"
             )
     else:
         lines.append("Chess mistakes: none found")

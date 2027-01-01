@@ -24,28 +24,22 @@ BASE_BOOK = ROOT / "lab" / "big_book.txt"
 BAD_EVAL_CP = -120
 
 
-def _epd_key(fen: str) -> str:
-    return " ".join(fen.split()[:4])
+def our_moves(line: str) -> dict[str, str]:
+    """Our move in every position of one book line: "white Nf3 Nc6 d4 ..."."""
+    side, *words = line.split()
+    board, out = chess.Board(), {}
+    for word in words:
+        move = board.parse_san(word)
+        if board.turn == (side == "white"):
+            out[board.epd()] = move.uci()
+        board.push(move)
+    return out
 
 
-def load_book(path: Path) -> dict[str, str]:
-    entries: dict[str, str] = {}
-    if not path.exists():
-        return entries
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split("\t") if "\t" in line else line.split(";")
-        if len(parts) >= 2:
-            entries[_epd_key(parts[0])] = parts[1].strip()
-    return entries
-
-
-def save_book(entries: dict[str, str], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    lines = [f"{k}\t{v}" for k, v in sorted(entries.items())]
-    path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+def load_book(path: Path) -> list[str]:
+    """The lines of a book as the engine reads it: our side and the moves."""
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    return [x for x in lines if x.split()[:1] in (["white"], ["black"])]
 
 
 def analyze_openings(
@@ -61,60 +55,36 @@ def analyze_openings(
         return report
 
     data = json.loads(analysis_path.read_text(encoding="utf-8"))
-    book = load_book(base_book_path)
-    candidate = dict(book)
-    bad_lines = []
-    early_exits = []
+    book = [(line, our_moves(line)) for line in load_book(base_book_path)]
+    bad_lines, early_exits, added = [], [], []
 
-    for gid, item in sorted(data.get("games", {}).items()):
-        if item.get("skipped") or not item.get("fen"):
+    for item in data.get("mistakes", []):
+        if item.get("reason") != "opening" or item.get("after_cp", 0) > BAD_EVAL_CP:
             continue
-        if item.get("reason") != "opening" and item.get("move_no", 99) > 12:
+        board, side = chess.Board(item["fen"]), item.get("us", "white")
+        played, best = item.get("played_uci", ""), item.get("best_uci", "")
+        if not best or chess.Move.from_uci(best) not in board.legal_moves:
             continue
-        if item.get("after_cp", 0) > BAD_EVAL_CP:
-            continue
+        entry = {
+            "game_id": item.get("id"),
+            "opening": item.get("opening", ""),
+            "move_no": item.get("move_no"),
+            "better": item.get("best_move", ""),
+            "after_cp": item.get("after_cp"),
+        }
+        kept = [(x, m) for x, m in book if not (x.startswith(side) and m.get(board.epd()) == played)]
+        if len(kept) < len(book):
+            bad_lines.append(entry | {"removed_move": played, "lines_removed": len(book) - len(kept)})
+            book = kept
+        else:
+            early_exits.append(entry | {"added_move": best})
+        if item.get("line"):  # how the position was reached; older entries do not have it
+            added.append(f"{side} {item['line']} {item['best_move'].rstrip('!?')}")
 
-        key = _epd_key(item["fen"])
-        best_uci = item.get("best_uci", "")
-        played_uci = item.get("played_uci", "")
-        if key in book and book[key] == played_uci:
-            bad_lines.append(
-                {
-                    "game_id": gid,
-                    "opening": item.get("opening", ""),
-                    "move_no": item.get("move_no"),
-                    "removed_move": played_uci,
-                    "replaced_with": best_uci,
-                    "after_cp": item.get("after_cp"),
-                }
-            )
-            if best_uci:
-                candidate[key] = best_uci
-            else:
-                candidate.pop(key, None)
-        elif best_uci:
-            # Verify move legality before adding as a candidate answer.
-            board = chess.Board(item["fen"])
-            try:
-                mv = chess.Move.from_uci(best_uci)
-                if mv in board.legal_moves:
-                    early_exits.append(
-                        {
-                            "game_id": gid,
-                            "opening": item.get("opening", ""),
-                            "move_no": item.get("move_no"),
-                            "added_move": best_uci,
-                            "best_san": item.get("best_move", ""),
-                            "after_cp": item.get("after_cp"),
-                        }
-                    )
-                    candidate[key] = best_uci
-            except ValueError:
-                pass
-
-    changed = bool(bad_lines or early_exits)
+    changed = bool(bad_lines or added)
     if changed and base_book_path.exists():
-        save_book(candidate, candidate_book_path)
+        lines = list(dict.fromkeys([x for x, _ in book] + added))
+        candidate_book_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     report = {
         "time": time.time(),
@@ -122,7 +92,7 @@ def analyze_openings(
         "bad_lines": bad_lines,
         "early_exits": early_exits,
         "needs_book_match": changed,
-        "candidate_book": str(candidate_book_path) if changed else None,
+        "candidate_book": candidate_book_path.name if changed else None,
     }
     out_report.parent.mkdir(parents=True, exist_ok=True)
     out_report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

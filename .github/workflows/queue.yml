@@ -262,18 +262,16 @@ jobs:
           for a in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=50" --jq '.artifacts[].id'); do
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$a" || true
           done
-      - name: Refresh auto-update manifest after match
-        if: success()
-        run: python -m lab.auto_manifest
       - name: Save the results
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add cloud
-          git commit -qm "Results: ${{ fromJson(needs.plan.outputs.plan).name }}"
-          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
-          exit 1
+        env:
+          NAME: ${{ fromJson(needs.plan.outputs.plan).name }}
+        run: bash scripts/save-results.sh "$NAME"
       - name: Start the next run
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run queue.yml --ref main
+      - name: Start the nightly learning if its own start was dropped
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(python -m lab.daily_due --wait 25)" = false ] || gh workflow run daily-learn.yml --ref main -f only_if_due=true

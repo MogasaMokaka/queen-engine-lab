@@ -43,7 +43,7 @@ KNOWN_POSITIONS = [
     "r2q1rk1/ppp2ppp/2n1bn2/3pp3/4P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 2 8",
     "4r1k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 30",
     "8/5pk1/6p1/8/3P4/6P1/5PK1/8 w - - 0 40",
-    "r3k2r/ppp2ppp/2n5/3q4/3P4/5N2/PPP2PPP/R2QR1K1 w kq - 0 12",
+    "r3k2r/ppp2ppp/2n5/3q4/3P4/5N2/PPP2PPP/R2Q1RK1 w kq - 0 12",
     "6k1/5ppp/4p3/8/3b4/4P3/5PPP/6K1 w - - 0 35",
 ]
 
@@ -109,7 +109,11 @@ def test_10_positions(
     """Tests 10 known positions; when `expected_moves` is provided, compares against them."""
     if not engine_bin.exists():
         return False, f"Engine binary missing: {engine_bin}"
-    cases = expected_moves if (expected_moves and len(expected_moves) == 10) else [{"fen": f, "move": ""} for f in KNOWN_POSITIONS]
+    cases = (
+        expected_moves
+        if (expected_moves and len(expected_moves) == 10)
+        else [{"fen": f, "move": ""} for f in KNOWN_POSITIONS]
+    )
     cmds = ["uci"]
     for k, v in options.items():
         if k in {"Syzygy Path", "Threads"}:
@@ -133,17 +137,21 @@ def test_10_positions(
         )
     except Exception as exc:
         return False, f"Engine test error: {type(exc).__name__}: {exc}"
-    bestmoves = [ln.split()[1] for ln in proc.stdout.splitlines() if ln.startswith("bestmove ") and len(ln.split()) >= 2]
+    bestmoves = [
+        ln.split()[1]
+        for ln in proc.stdout.splitlines()
+        if ln.startswith("bestmove ") and len(ln.split()) >= 2
+    ]
     if len(bestmoves) < len(cases) or any(m == "0000" for m in bestmoves[: len(cases)]):
         return False, f"Only {len(bestmoves)}/{len(cases)} positions produced a legal move."
 
     expected = [c.get("move", "") for c in cases]
     if any(expected):
-        hits = sum(1 for got, exp in zip(bestmoves, expected) if exp and got == exp)
+        hits = sum(1 for got, exp in zip(bestmoves, expected, strict=False) if exp and got == exp)
         if hits < EXPECTED_MIN_HITS:
             return False, f"Expected-move check failed: {hits}/10 matched (need >= {EXPECTED_MIN_HITS}/10)."
         return True, f"10/10 verified ({hits}/10 matched expected moves)"
-    return True, f"10/10 legal moves verified"
+    return True, "10/10 legal moves verified"
 
 
 def verify_active_config(config_path: Path, expected_opts: dict) -> tuple[bool, str]:
@@ -219,7 +227,10 @@ def check_watch(store, tg=None, force_reason: str | None = None) -> bool:
             return True
         store.set("auto_update_watch", None)
         if tg is not None:
-            tg.send(f"✅ Auto-update Version {watch.get('version')} confirmed stable after {WATCH_GAMES} games ({wins}W/{losses}L).")
+            tg.send(
+                f"✅ Auto-update Version {watch.get('version')} confirmed stable "
+                f"after {WATCH_GAMES} games ({wins}W/{losses}L)."
+            )
     return False
 
 
@@ -314,7 +325,10 @@ def apply_update(
         store.set("auto_update_watch", {"version": str(manifest["version"]), "started_at": time.time()})
         store.set("restart_client", True)
         shutil.rmtree(stage_dir, ignore_errors=True)
-        msg = f"🔄 Auto-updated to Version {manifest['version']} ({reason}; {pos_msg}). Watching next {WATCH_GAMES} games."
+        msg = (
+            f"🔄 Auto-updated to Version {manifest['version']} ({reason}; {pos_msg}). "
+            f"Watching next {WATCH_GAMES} games."
+        )
         if tg is not None:
             tg.send(msg)
         return True, msg
@@ -346,8 +360,14 @@ def maybe_auto_update(
     pending = store.get("pending_update")
     if pending and not in_tournament and not in_game:
         ok, _ = apply_update(
-            store, pending, base_dir, live_dir, engine_bin=engine_bin,
-            in_tournament=False, in_game=False, tg=tg,
+            store,
+            pending,
+            base_dir,
+            live_dir,
+            engine_bin=engine_bin,
+            in_tournament=False,
+            in_game=False,
+            tg=tg,
         )
         return ok
 
@@ -365,7 +385,13 @@ def maybe_auto_update(
     if not ver or ver == cur:
         return False
     ok, _ = apply_update(
-        store, manifest, base_dir, live_dir, engine_bin=engine_bin,
-        in_tournament=in_tournament, in_game=in_game, tg=tg,
+        store,
+        manifest,
+        base_dir,
+        live_dir,
+        engine_bin=engine_bin,
+        in_tournament=in_tournament,
+        in_game=in_game,
+        tg=tg,
     )
     return ok

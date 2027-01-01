@@ -205,12 +205,11 @@ def test_a_failed_update_is_tried_again_after_a_minute(world, monkeypatch):
         tried.append(1)
         raise ImportError("a file was being changed")
 
-    monkeypatch.setattr(nr, "text", broken)
-    for t in range(290, 350, 3):  # the next one is due at T0 + 290
-        report.tick(T0 + t)
+    with monkeypatch.context() as m:  # undo() would also take away the lock against real messages
+        m.setattr(nr, "text", broken)
+        for t in range(290, 350, 3):  # the next one is due at T0 + 290
+            report.tick(T0 + t)
     assert len(tried) == 1
-    monkeypatch.undo()
-    monkeypatch.setattr(nr, "battery", lambda _=None: (False, 99))
     sent = len(tg.outbox)
     report.tick(T0 + 351)
     assert len(tg.outbox) == sent + 1 and store.get("report_shown")["time"] == T0 + 351

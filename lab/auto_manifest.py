@@ -51,7 +51,7 @@ KNOWN_POSITIONS = [
     "r2q1rk1/ppp2ppp/2n1bn2/3pp3/4P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 2 8",
     "4r1k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 30",
     "8/5pk1/6p1/8/3P4/6P1/5PK1/8 w - - 0 40",
-    "r3k2r/ppp2ppp/2n5/3q4/3P4/5N2/PPP2PPP/R2QR1K1 w kq - 0 12",
+    "r3k2r/ppp2ppp/2n5/3q4/3P4/5N2/PPP2PPP/R2Q1RK1 w kq - 0 12",
     "6k1/5ppp/4p3/8/3b4/4P3/5PPP/6K1 w - - 0 35",
 ]
 
@@ -91,9 +91,7 @@ def phone_options_from(raw_opts: dict) -> dict:
     for k, v in raw_opts.items():
         if k == "Syzygy Path":
             continue
-        if k == "Network File":
-            out[k] = f"{PHONE_LIVE}/{Path(str(v)).name}"
-        elif k == "Own Book File":
+        if k == "Network File" or k == "Own Book File":
             out[k] = f"{PHONE_LIVE}/{Path(str(v)).name}"
         elif k == "OwnBook":
             out[k] = str(v).lower() in {"true", "1", "yes"}
@@ -178,10 +176,14 @@ def generate_expected_moves(
         timeout=timeout,
         check=False,
     )
-    moves = [ln.split()[1] for ln in proc.stdout.splitlines() if ln.startswith("bestmove ") and len(ln.split()) >= 2]
+    moves = [
+        ln.split()[1]
+        for ln in proc.stdout.splitlines()
+        if ln.startswith("bestmove ") and len(ln.split()) >= 2
+    ]
     if len(moves) != len(KNOWN_POSITIONS) or any(m == "0000" for m in moves):
         return []
-    return [{"fen": f, "move": m} for f, m in zip(KNOWN_POSITIONS, moves)]
+    return [{"fen": f, "move": m} for f, m in zip(KNOWN_POSITIONS, moves, strict=True)]
 
 
 def _load_json(path: Path, default):
@@ -232,6 +234,7 @@ def queue_candidate_matches(
 ) -> list[str]:
     """Queues fast, long (60+0.6, 3000 games, fixed), and phone (2000 games, fixed) matches
     and records the exact fingerprint for all three matches."""
+
     def fmt(opts: dict) -> list[str]:
         out = []
         for k, v in opts.items():
@@ -301,6 +304,99 @@ def queue_candidate_matches(
     return added
 
 
+FILES_AND_BOOK = {"Network File", "OwnBook", "Own Book File"}
+CHANGES = ("T_auto", "T_v7", "T_king", "T_positional", "T_tactics", "T_endgame", "S_", "N_", "K_", "B_")
+
+
+def approved_entry(candidates_path: Path | None = None) -> dict:
+    """The newest approved version: every new match is played against exactly this one."""
+    cands = _load_json(candidates_path or CANDIDATES_FILE, {})
+    return (cands.get("candidates") or {}).get(str(cands.get("approved_version")), {})
+
+
+def test_base(candidates_path: Path | None = None) -> dict:
+    """What both sides of a test have switched on: the approved version, without what would only make
+    tests slower. A change of a rejected version is not in it."""
+    leave = {"Threads", "Hash", "OwnBook", "Own Book File"}
+    options = approved_entry(candidates_path).get("options") or {}
+    return {k: v for k, v in options.items() if k not in leave}
+
+
+def lost_match(cand: dict, rows: list[dict], fp_map: dict) -> dict | None:
+    """The first finished match that this version did not pass. Matches are saved when they are over."""
+    for kind in ("fast", "long", "phone"):
+        m = _find_exact_match(rows, fp_map, str(cand["version"]), kind, cand["fingerprint"])
+        if m and (m["elo"] < -m["margin"] if kind == "phone" else m["elo"] <= m["margin"]):
+            return m | {"kind": kind}
+    return None
+
+
+def reject_failed(
+    candidates_path: Path = CANDIDATES_FILE,
+    matches_path: Path = MATCHES_CSV,
+    fp_path: Path = FINGERPRINTS_FILE,
+) -> list[str]:
+    """One match not passed is enough: the version is rejected for good and its other matches stop."""
+    cands = _load_json(candidates_path, {})
+    approved, rows, fp_map = (
+        str(cands.get("approved_version")),
+        _load_matches(matches_path),
+        _load_json(fp_path, {}),
+    )
+    out = []
+    for ver, c in (cands.get("candidates") or {}).items():
+        if c.get("rejected") or not ver.isdigit() or approved.isdigit() and int(ver) <= int(approved):
+            continue
+        if m := lost_match(c, rows, fp_map):
+            c["rejected"] = {
+                "time": time.time(),
+                **{k: m[k] for k in ("name", "kind", "elo", "margin", "games")},
+            }
+            out.append(ver)
+    if out:
+        _save_json(candidates_path, cands)
+    return out
+
+
+def waiting_versions(cands: dict) -> list[str]:
+    """Still in the race: newer than the approved version, tested against it, and not rejected."""
+    approved = str(cands.get("approved_version"))
+    return [
+        ver
+        for ver, c in (cands.get("candidates") or {}).items()
+        if ver.isdigit()
+        and not (approved.isdigit() and int(ver) <= int(approved))
+        and not c.get("rejected")
+        and str(c.get("against_version", approved)) == approved
+    ]
+
+
+def stopped_matches(candidates_path: Path | None = None, fp_path: Path | None = None) -> set[str]:
+    """Matches nobody needs any more: of a rejected version, or against a version that is not the
+    newest approved one."""
+    cands = _load_json(candidates_path or CANDIDATES_FILE, {})
+    if not cands.get("candidates"):
+        return set()
+    alive, known = set(waiting_versions(cands)), cands["candidates"]
+    fp_map = _load_json(fp_path or FINGERPRINTS_FILE, {})
+    return {
+        n for n, x in fp_map.items() if str(x.get("version")) in known and str(x.get("version")) not in alive
+    }
+
+
+def new_changes(state: dict, approved: dict) -> dict[str, dict]:
+    """Proven after the approved version was put together, oldest first: {name: options}."""
+    done, since = state.get("done") or {}, approved.get("created_at", 0)
+    found = []
+    for name, info in (state.get("passed") or {}).items():
+        when = (done.get(name) or {}).get("time", time.time())
+        if name.startswith(CHANGES) and when > since:
+            pairs = [x.split("=", 1) for x in (info.get("live") or info.get("new") or []) if "=" in x]
+            pairs = [(k, v) for k, v in pairs if k in FILES_AND_BOOK or k.startswith("P ") and has_effect(k)]
+            found.append((when, name, {k: int(v) if v.lstrip("-").isdigit() else v for k, v in pairs}))
+    return {name: options for _, name, options in sorted(found, key=lambda x: x[:2])}
+
+
 def register_and_queue_candidates(
     candidates_path: Path = CANDIDATES_FILE,
     final_path: Path = FINAL_JSON,
@@ -348,28 +444,27 @@ def register_and_queue_candidates(
             known_fps.add(fp)
             newly_queued += queue_candidate_matches(ver, f_opts, base_opts, fp, queued_path, fp_path)
 
-    # 2. Check state.json for newly passed T_*/S_*/N_* changes not yet in base_opts
-    state_data = _load_json(state_path, {})
-    passed = state_data.get("passed") or {}
-    merged = dict(base_opts)
-    changed_keys: list[str] = []
-    for name, info in sorted(passed.items()):
-        if not name.startswith(("T_",)):  # auto-test newly passed T_* fixes against newest approved
-            continue
-        for opt_str in (info.get("new") or []):
-            if "=" in opt_str:
-                k, v = opt_str.split("=", 1)
-                if str(merged.get(k)) != str(v):
-                    merged[k] = int(v) if v.isdigit() else v
-                    changed_keys.append(name)
-    if changed_keys:
-        fp = setup_fingerprint(merged)
-        if fp not in known_fps:
+    # 2. Everything proven since the approved version, networks too, as one new version. One version at a
+    # time: what is proven meanwhile joins the next one. A setup that was played is never played again.
+    # After a version with several changes was rejected, each of them gets a chance alone.
+    changes = new_changes(_load_json(state_path, {}), by_ver.get(approved_ver) or {})
+    alone = {n: setup_fingerprint(base_opts | o) for n, o in changes.items()}
+    base_fp = setup_fingerprint(base_opts)
+    fresh = [n for n in changes if alone[n] != base_fp and alone[n] not in known_fps]
+    if fresh and not waiting_versions(cands):
+        networks_first = sorted(fresh, key=lambda n: not n.startswith("N_"))
+        for group in (fresh, *([n] for n in networks_first)):
+            merged = dict(base_opts)
+            for n in group:
+                merged |= changes[n]
+            fp = setup_fingerprint(merged)
+            if fp in known_fps or fp == base_fp:
+                continue
             ver = next_ver()
             by_ver[ver] = {
                 "version": ver,
                 "fingerprint": fp,
-                "source": f"passed:{','.join(sorted(set(changed_keys)))}",
+                "source": f"passed:{','.join(sorted(group))}",
                 "against_version": approved_ver,
                 "options": merged,
                 "frozen": True,
@@ -377,6 +472,7 @@ def register_and_queue_candidates(
             }
             known_fps.add(fp)
             newly_queued += queue_candidate_matches(ver, merged, base_opts, fp, queued_path, fp_path)
+            break
 
     _save_json(candidates_path, cands)
     return newly_queued
@@ -415,6 +511,7 @@ def build_manifest(
     repo_root: Path = ROOT,
     expected_moves: list[dict] | None = None,
     expected_moves_fn=None,
+    exam_size: int = 0,
 ) -> dict:
     """Checks ALL waiting versions (> approved_version), picks the newest one that
     passed everything (exact fingerprint for fast + long + phone + exam + real files
@@ -422,32 +519,28 @@ def build_manifest(
     a newer version passes, so an offline phone still gets it."""
     cands = _load_json(candidates_path, {"approved_version": "6", "candidates": {}})
     by_ver: dict[str, dict] = cands.get("candidates") or {}
-    approved_ver = str(cands.get("approved_version", "6"))
     fp_map = _load_json(fp_path, {})
     rows = _load_matches(matches_path)
     existing_manifest = _load_json(out_path, {})
 
     exam_all = _load_json(exam_path, {})
-    latest_exam = (
-        sorted(exam_all.values(), key=lambda r: r.get("time", 0))[-1]
-        if exam_all
-        else {"passed": True, "decides": False, "total": 0}
-    )
-    exam_ok = bool(latest_exam.get("passed", True)) or int(latest_exam.get("total", 0)) < MIN_EXAM_TO_DECIDE
 
     if target_version is not None:
         order = [by_ver[str(target_version)]] if str(target_version) in by_ver else []
     else:
-        nums = sorted(
-            (int(k) for k in by_ver if k.isdigit() and (not approved_ver.isdigit() or int(k) > int(approved_ver))),
-            reverse=True,
-        )
-        order = [by_ver[str(n)] for n in nums]
+        order = [by_ver[v] for v in sorted(waiting_versions(cands), key=int, reverse=True)]
 
     def evaluate(cand: dict) -> dict:
         ver = str(cand["version"])
         fp = cand["fingerprint"]
         raw_opts = cand["options"]
+        # Only the exam of this very version counts, never the newest one of some other version.
+        exam = exam_all.get(exam_label(cand)) or {
+            "passed": exam_size < MIN_EXAM_TO_DECIDE,
+            "total": exam_size,
+        }
+        exam_total = int(exam.get("total", 0))
+        exam_ok = bool(exam.get("passed", True)) or exam_total < MIN_EXAM_TO_DECIDE
         fast = _find_exact_match(rows, fp_map, ver, "fast", fp)
         long_m = _find_exact_match(rows, fp_map, ver, "long", fp)
         phone = _find_exact_match(rows, fp_map, ver, "phone", fp)
@@ -473,13 +566,31 @@ def build_manifest(
             "fingerprint": fp,
             "scope": "networks_books_settings_only",
             "exam": {
-                "passed": bool(latest_exam.get("passed", True)),
-                "decides": bool(int(latest_exam.get("total", 0)) >= MIN_EXAM_TO_DECIDE),
-                "total": int(latest_exam.get("total", 0)),
+                "passed": bool(exam.get("passed", True)),
+                "decides": exam_total >= MIN_EXAM_TO_DECIDE,
+                "total": exam_total,
             },
-            "fast_match": {"name": fast["name"] if fast else None, "won": fast_won, "elo": fast["elo"] if fast else None, "margin": fast["margin"] if fast else None, "fingerprint": fp if fast else None},
-            "long_match": {"name": long_m["name"] if long_m else None, "won": long_won, "elo": long_m["elo"] if long_m else None, "margin": long_m["margin"] if long_m else None, "fingerprint": fp if long_m else None},
-            "phone_match": {"name": phone["name"] if phone else None, "not_worse": phone_ok, "elo": phone["elo"] if phone else None, "margin": phone["margin"] if phone else None, "fingerprint": fp if phone else None},
+            "fast_match": {
+                "name": fast["name"] if fast else None,
+                "won": fast_won,
+                "elo": fast["elo"] if fast else None,
+                "margin": fast["margin"] if fast else None,
+                "fingerprint": fp if fast else None,
+            },
+            "long_match": {
+                "name": long_m["name"] if long_m else None,
+                "won": long_won,
+                "elo": long_m["elo"] if long_m else None,
+                "margin": long_m["margin"] if long_m else None,
+                "fingerprint": fp if long_m else None,
+            },
+            "phone_match": {
+                "name": phone["name"] if phone else None,
+                "not_worse": phone_ok,
+                "elo": phone["elo"] if phone else None,
+                "margin": phone["margin"] if phone else None,
+                "fingerprint": fp if phone else None,
+            },
             "files": files if ready else [],
             "engine_options": phone_opts if ready else {},
             "expected_moves": exp_moves if ready else [],
@@ -539,43 +650,88 @@ def _find_engine_bin() -> Path | None:
     return None
 
 
-AUTO_REFILL_CATALOG = [
-    ("T_auto_king_threats_98", "Auto: king safety KING_THREATS=98 vs 90", "KING_THREATS", 98, 90, False),
-    ("T_auto_king_attacker_27", "Auto: king safety KING_ATTACKER=27 vs 23", "KING_ATTACKER", 27, 23, False),
-    ("T_auto_king_centre_58", "Auto: king safety KING_CENTRE=58 vs 51", "KING_CENTRE", 58, 51, False),
-    ("T_auto_king_defender_8", "Auto: king safety KING_DEFENDER=8 vs 0", "KING_DEFENDER", 8, 0, False),
-    ("T_auto_phone_lmr_div_212", "Auto phone speed: LMR_DIVISOR=212 vs 222", "LMR_DIVISOR", 212, 222, True),
-    ("T_auto_phone_lmr_div_234", "Auto phone speed: LMR_DIVISOR=234 vs 222", "LMR_DIVISOR", 234, 222, True),
-    ("T_auto_phone_futility_base_70", "Auto phone speed: FUTILITY_BASE=70 vs 81", "FUTILITY_BASE", 70, 81, True),
-    ("T_auto_phone_futility_step_72", "Auto phone speed: FUTILITY_STEP=72 vs 65", "FUTILITY_STEP", 72, 65, True),
-    ("T_auto_phone_see_quiet_54", "Auto phone speed: SEE_QUIET=54 vs 46", "SEE_QUIET", 54, 46, True),
-    ("T_auto_phone_delta_220", "Auto phone speed: DELTA=220 vs 200", "DELTA", 220, 200, True),
-    ("T_auto_phone_clock_reserve_160", "Auto phone speed: CLOCK_RESERVE=160 vs 180", "CLOCK_RESERVE", 160, 180, True),
-    ("T_auto_phone_clock_least_65", "Auto phone speed: CLOCK_LEAST=65 vs 80", "CLOCK_LEAST", 65, 80, True),
+# How a test is played. A clock setting has no effect at all when every move gets a fixed number of positions
+# (both sides then play the same games: exactly 0.0), and the reserve is used only without an increment.
+# The engine allows 30 ms a move, about a twelfth of the phone's 350, so the clocks are a twelfth as well.
+PLAYED = {
+    "fast": {"tc": "10+0.1"},
+    "phone": {"tc": "10+0.1", "a_nodes": 684126, "b_nodes": 684126},
+    "clock": {"tc": "15+0.17"},  # 3+2
+    "clock_no_increment": {"tc": "25+0"},  # 5+0
+}
+NO_INCREMENT = {
+    "CLOCK_RESERVE",
+    "CLOCK_LEAST",
+    "CLOCK_FLOOR",
+    "CLOCK_BY_PIECES",
+    "CLOCK_BASE",
+    "CLOCK_ENDING",
+}
+# The network's score takes the place of the hand-written king rules (src/eval.rs, evaluate_net), and a few
+# endgame rules need a position without pieces or Style. Measured on 1 January 2027 with network 21: each
+# of these gives the same moves and the same number of positions. Version 8 was one of them: it played
+# exactly like version 7.
+NO_EFFECT = ("KING_", "CHECK_", "WEAK_SQUARE", "TRAP", "DRAW_", "KPK", "RUNNER", "BUCKETS", "NO_GOING_BACK")
+EFFECT = {"KING_CARE", "KING_PAWNS", "CHECK_EXTENSION"}  # these belong to the search
+MOST_GAMES = 3000  # with 1,080 a gain below 9 Elo can never be told from luck
+
+
+def has_effect(option: str) -> bool:
+    """False for a setting that changes nothing once the network gives the score."""
+    name = option.removeprefix("P ")
+    return name in EFFECT or not name.startswith(NO_EFFECT)
+
+
+def played_as(param: str, phone_speed: bool = False) -> str:
+    if param in NO_INCREMENT:
+        return "clock_no_increment"
+    return "clock" if param.startswith("CLOCK_") else "phone" if phone_speed else "fast"
+
+
+# Each of these could bring a real gain: large steps in the search numbers that matter most, or a part of
+# the clock that was never tested with a real clock. Settings of the new side only; the other
+# side is the approved version.
+AUTO_REFILL_CATALOG: list[tuple[str, str, dict[str, int], str]] = [
+    ("T_auto_clock_share_21", "Clock 3+2: more time for each move", {"CLOCK_SHARE": 21}, "clock"),
+    (
+        "T_auto_futility_wide",
+        "Search: skip fewer quiet moves when behind",
+        {"FUTILITY_BASE": 115, "FUTILITY_STEP": 85},
+        "phone",
+    ),
+    ("T_auto_net_full_endgame", "Network counts fully in endgames too", {"NET_MATERIAL": 0}, "fast"),
+    ("T_auto_clock_early_22", "Clock 3+2: save more time in the opening", {"CLOCK_EARLY": 22}, "clock"),
+    ("T_auto_null_base_4", "Search: pass with less depth", {"NULL_BASE": 4}, "phone"),
+    ("T_auto_clock_share_32", "Clock 3+2: keep more time for later", {"CLOCK_SHARE": 32}, "clock"),
+    ("T_auto_rfp_30", "Search: trust a clear lead sooner", {"RFP_MARGIN": 30}, "phone"),
+    ("T_auto_probcut", "Search: trust very good captures sooner", {"PROBCUT": 1}, "phone"),
+    (
+        "T_auto_clock_reserve_130",
+        "Clock 5+0: smaller reserve for long endgames",
+        {"CLOCK_RESERVE": 130, "CLOCK_LEAST": 60},
+        "clock_no_increment",
+    ),
+    ("T_auto_lmr_base_80", "Search: look a little deeper at late moves", {"LMR_BASE": 80}, "phone"),
+    ("T_auto_lmr_base_125", "Search: look less deep at late moves", {"LMR_BASE": 125}, "phone"),
+    ("T_auto_see_quiet_62", "Search: skip fewer quiet moves that lose material", {"SEE_QUIET": 62}, "phone"),
 ]
 
-# Tunable parameters & step sizes for infinite non-repeating small changes near the best approved version.
+# After the list: single numbers of the approved version, changed enough (about a fifth) to be measurable.
 TUNABLE_STEPS: list[tuple[str, int, bool]] = [
-    ("KING_DANGER", 6, False),
-    ("KING_THREATS", 6, False),
-    ("KING_HOLE", 3, False),
-    ("KING_ATTACKER", 3, False),
-    ("KING_CENTRE", 5, False),
-    ("KING_DEFENDER", 5, False),
-    ("LMR_DIVISOR", 8, True),
-    ("LMR_BASE", 10, True),
-    ("LMR_HISTORY", 400, True),
-    ("RFP_MARGIN", 5, True),
-    ("FUTILITY_BASE", 8, True),
-    ("FUTILITY_STEP", 6, True),
-    ("SEE_QUIET", 6, True),
-    ("SEE_CAPTURE", 8, True),
-    ("DELTA", 15, True),
-    ("ASPIRATION", 3, True),
-    ("CLOCK_SHARE", 3, True),
-    ("CLOCK_EARLY", 4, True),
-    ("CLOCK_RESERVE", 15, True),
-    ("CLOCK_LEAST", 10, True),
+    ("LMR_DIVISOR", 22, True),
+    ("CLOCK_SHARE", 5, False),
+    ("FUTILITY_BASE", 20, True),
+    ("RFP_MARGIN", 9, True),
+    ("LMR_HISTORY", 1800, True),
+    ("CLOCK_EARLY", 8, False),
+    ("FUTILITY_STEP", 14, True),
+    ("SEE_CAPTURE", 20, True),
+    ("DELTA", 45, True),
+    ("SEE_QUIET", 12, True),
+    ("ASPIRATION", 5, True),
+    ("CLOCK_RESERVE", 40, False),
+    ("LMR_BASE", 20, True),
+    ("CLOCK_LEAST", 20, False),
 ]
 
 
@@ -609,30 +765,33 @@ def _approved_base_options(
     return approved or "live", {}
 
 
-def _make_refill_spec(
-    name: str,
-    title: str,
-    param: str,
-    val_a: int,
-    val_b: int,
-    phone_speed: bool,
-    version: str,
-) -> dict:
-    spec: dict = {
+def _make_refill_spec(name: str, title: str, new: dict, old: dict, played: str, version: str) -> dict:
+    return {
         "name": name,
         "title": title,
-        "kind": "phone_tune" if phone_speed else "tune",
+        "kind": played,
         "version": version,
-        "options_a": [f"P {param}={val_a}"],
-        "options_b": [f"P {param}={val_b}"],
-        "tc": "10+0.1",
-        "max_games": 1080,
+        "options_a": [f"P {k}={v}" for k, v in new.items()],
+        "options_b": [f"P {k}={v}" for k, v in old.items()],
+        "max_games": MOST_GAMES,
         "fixed": False,
+        **PLAYED[played],
     }
-    if phone_speed:
-        spec["a_nodes"] = 684126
-        spec["b_nodes"] = 684126
-    return spec
+
+
+def _catalog_spec(name: str, version: str, base: dict) -> dict | None:
+    """One test of the list against the approved version; None when that version already plays so."""
+    bounds = _param_bounds()
+    for known, title, new, played in AUTO_REFILL_CATALOG:
+        if known == name:
+            old = {p: int(base.get(f"P {p}", bounds.get(p, (0, 0, 0))[0])) for p in new}
+            return None if old == new else _make_refill_spec(name, title, new, old, played, version)
+    return None
+
+
+def catalog_spec(name: str, candidates_path: Path = CANDIDATES_FILE) -> dict | None:
+    version, base = _approved_base_options(candidates_path, FINAL_JSON, LAPTOP_JSON)
+    return _catalog_spec(name, version, base)
 
 
 def auto_refill_queue(
@@ -643,6 +802,7 @@ def auto_refill_queue(
     candidates_path: Path = CANDIDATES_FILE,
     final_path: Path = FINAL_JSON,
     laptop_path: Path = LAPTOP_JSON,
+    fp_path: Path = FINGERPRINTS_FILE,
 ) -> list[str]:
     """When the GitHub queue runs empty, auto-add the next non-duplicate useful tests
     using the single canonical queued_tests.json format (`options_a` / `options_b`).
@@ -658,31 +818,28 @@ def auto_refill_queue(
         for row in _load_matches(matches_path):
             if row.get("name"):
                 done.add(row["name"])
-    existing_jobs = [j.name for j in jobs.JOBS if not jobs.on_laptop(j.name)]
-    pending = [name for name in existing_jobs if name not in done]
-    if pending:
-        return []
-
     queued = _load_json(queued_path, [])
     if not isinstance(queued, list):
         queued = []
+    # Also what was added a moment ago, and without the matches that nobody needs any more.
+    existing_jobs = [j.name for j in jobs.JOBS if not jobs.on_laptop(j.name)]
+    existing_jobs += [q["name"] for q in queued if isinstance(q, dict) and q.get("name")]
+    stopped = stopped_matches(candidates_path, fp_path)
+    if any(name not in done and name not in stopped for name in existing_jobs):
+        return []
     known = done | set(existing_jobs) | {q.get("name") for q in queued if isinstance(q, dict)}
     ver, base_opts = _approved_base_options(candidates_path, final_path, laptop_path)
 
     def current_val(param: str, default: int) -> int:
-        raw = base_opts.get(f"P {param}")
-        if raw is None:
-            return default
-        try:
-            return int(raw)
-        except (TypeError, ValueError):
-            return default
+        return int(base_opts.get(f"P {param}", default))
 
+    bounds = _param_bounds()
     added: list[str] = []
-    for name, title, param, val_a, val_b, phone_speed in AUTO_REFILL_CATALOG:
-        if name in known:
+    for name, *_ in AUTO_REFILL_CATALOG:
+        spec = None if name in known else _catalog_spec(name, ver, base_opts)
+        if spec is None:
             continue
-        queued.append(_make_refill_spec(name, title, param, val_a, val_b, phone_speed, ver))
+        queued.append(spec)
         added.append(name)
         known.add(name)
         if len(added) >= batch_size:
@@ -690,7 +847,6 @@ def auto_refill_queue(
 
     # If the curated catalog is used up, generate small perturbations around the newest approved version.
     if len(added) < batch_size:
-        bounds = _param_bounds()
         for ring in range(1, 20):
             for param, step, phone_speed in TUNABLE_STEPS:
                 if len(added) >= batch_size:
@@ -703,13 +859,13 @@ def auto_refill_queue(
                     cand = max(lo, min(hi, base + sign * ring * step))
                     if cand == base:
                         continue
-                    tag = "phone_" if phone_speed else ""
+                    played = played_as(param, phone_speed)
+                    tag = "" if played == "fast" else f"{played}_"
                     name = f"T_auto_v{ver}_{tag}{param.lower()}_{cand}"
                     if name in known:
                         continue
-                    label = "phone speed" if phone_speed else "standard"
-                    title = f"Auto v{ver} ({label}): {param}={cand} vs {base}"
-                    queued.append(_make_refill_spec(name, title, param, cand, base, phone_speed, ver))
+                    title = f"Auto v{ver} ({played.replace('_', ' ')}): {param}={cand} vs {base}"
+                    queued.append(_make_refill_spec(name, title, {param: cand}, {param: base}, played, ver))
                     added.append(name)
                     known.add(name)
             if len(added) >= batch_size:
@@ -720,7 +876,41 @@ def auto_refill_queue(
     return added
 
 
+def exam_label(cand: dict) -> str:
+    return f"v{cand['version']}_{cand['fingerprint'][:6]}"
+
+
+def take_exams(engine: Path, candidates_path: Path = CANDIDATES_FILE) -> int:
+    """Every waiting version takes the mistake exam, measured against the approved one. Returns the
+    number of positions. Again when the exam has grown."""
+    from lab import mistake_exam
+
+    size = len(mistake_exam.load_exam())
+    cands, saved = _load_json(candidates_path, {}), _load_json(EXAM_RESULTS, {})
+    todo = [cands["candidates"][v] for v in waiting_versions(cands)]
+    todo = [c for c in todo if (saved.get(exam_label(c)) or {}).get("total") != size]
+    approved = approved_entry(candidates_path)
+    if not size or not todo or not approved:
+        return size
+
+    def marks(cand: dict, live: dict | None) -> dict:
+        options = {k: v for k, v in cand["options"].items() if k.startswith("P ")}
+        network = RESULTS / "network" / Path(str(cand["options"].get("Network File", ""))).name
+        if not network.is_file():  # the engine would silently play without it
+            raise FileNotFoundError(network.name)
+        return mistake_exam.check_candidate(
+            exam_label(cand), str(engine), network.as_posix(), {**options, "OwnBook": False}, live
+        )
+
+    live = marks(approved, None)
+    for c in todo:
+        marks(c, live)
+    return size
+
+
 def main() -> None:
+    if rejected := reject_failed():
+        print(f"Rejected for good, its other matches stop: version {', '.join(rejected)}")
     queued = register_and_queue_candidates()
     if queued:
         print(f"Auto-queued {len(queued)} matches for new candidate(s): {queued}")
@@ -731,7 +921,8 @@ def main() -> None:
 
     eng = _find_engine_bin()
     exp_fn = (lambda cand: generate_expected_moves(eng, cand["options"])) if eng is not None else None
-    m = build_manifest(expected_moves_fn=exp_fn)
+    size = take_exams(eng) if eng is not None else 0
+    m = build_manifest(expected_moves_fn=exp_fn, exam_size=size)
     print(json.dumps(m, indent=2))
 
 

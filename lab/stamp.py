@@ -83,7 +83,10 @@ def live(options: dict) -> dict:
 
     note = cloud.read(cloud.LAPTOP)
     found = engine(options)
-    wanted = Path(note["live_options"]["Network File"]).name, note.get("live_network_id")
+    # The newest approved version; the saved number belongs to the network the laptop played with.
+    name = Path(cloud.live_options()["Network File"]).name
+    same = name == Path(note.get("live_options", {}).get("Network File", "")).name
+    wanted = name, note.get("live_network_id") if same else None
     if found["network"] != wanted[0] or wanted[1] and found["network_id"] != wanted[1]:
         raise SystemExit(f"stamp: {found['network']} is not the live network {wanted[0]}")
     return {"live_version": note.get("live_version", "")} | found

@@ -84,7 +84,12 @@ def test_fingerprint_mismatch_and_frozen_v7_with_new_final_json(tmp_path: Path):
 
     # Freeze v7
     cands_p.write_text(
-        json.dumps({"approved_version": "7", "candidates": {"7": {"version": "7", "fingerprint": fp7, "options": v7_opts, "frozen": True}}}),
+        json.dumps(
+            {
+                "approved_version": "7",
+                "candidates": {"7": {"version": "7", "fingerprint": fp7, "options": v7_opts, "frozen": True}},
+            }
+        ),
         encoding="utf-8",
     )
     fp_p.write_text(
@@ -146,7 +151,15 @@ def test_refuses_full_update_without_10_expected_moves(tmp_path: Path):
     opts = {"Network File": str(net), "OwnBook": "true", "Own Book File": str(book), "Hash": 128}
     fp = auto_manifest.setup_fingerprint(opts)
     cands_p, fp_p, matches_p = tmp_path / "c.json", tmp_path / "f.json", tmp_path / "m.csv"
-    cands_p.write_text(json.dumps({"approved_version": "6", "candidates": {"7": {"version": "7", "fingerprint": fp, "options": opts}}}), encoding="utf-8")
+    cands_p.write_text(
+        json.dumps(
+            {
+                "approved_version": "6",
+                "candidates": {"7": {"version": "7", "fingerprint": fp, "options": opts}},
+            }
+        ),
+        encoding="utf-8",
+    )
     fp_p.write_text(
         json.dumps(
             {
@@ -177,13 +190,27 @@ def test_refuses_full_update_without_10_expected_moves(tmp_path: Path):
 def test_simulation_v7_wins_then_v8_appears_and_loses_one(tmp_path: Path):
     """Exact item 4 simulation: v7 wins -> v8 appears -> gets 3 matches -> loses long -> NOT published."""
     res, repo, net, book = _write_fake_assets(tmp_path)
-    v7_opts = {"Network File": str(net), "OwnBook": "true", "Own Book File": str(book), "Hash": 128, "P KING_DANGER": 90}
+    v7_opts = {
+        "Network File": str(net),
+        "OwnBook": "true",
+        "Own Book File": str(book),
+        "Hash": 128,
+        "P KING_DANGER": 90,
+    }
     fp7 = auto_manifest.setup_fingerprint(v7_opts)
     cands_p, fp_p, queued_p = tmp_path / "c.json", tmp_path / "f.json", tmp_path / "q.json"
     final_p, laptop_p, state_p = tmp_path / "final.json", tmp_path / "laptop.json", tmp_path / "state.json"
     matches_p, out_p = tmp_path / "m.csv", tmp_path / "manifest.json"
 
-    cands_p.write_text(json.dumps({"approved_version": "6", "candidates": {"7": {"version": "7", "fingerprint": fp7, "options": v7_opts, "frozen": True}}}), encoding="utf-8")
+    cands_p.write_text(
+        json.dumps(
+            {
+                "approved_version": "6",
+                "candidates": {"7": {"version": "7", "fingerprint": fp7, "options": v7_opts, "frozen": True}},
+            }
+        ),
+        encoding="utf-8",
+    )
     fp_p.write_text(
         json.dumps(
             {
@@ -195,21 +222,35 @@ def test_simulation_v7_wins_then_v8_appears_and_loses_one(tmp_path: Path):
         encoding="utf-8",
     )
     matches_p.write_text(
-        "\n".join([_csv_row("v7_fast", 25, 10, 600, 1), _csv_row("v7_long", 18, 7, 3000, 2), _csv_row("v7_phone", 10, 8, 2000, 3)]) + "\n",
+        "\n".join(
+            [
+                _csv_row("v7_fast", 25, 10, 600, 1),
+                _csv_row("v7_long", 18, 7, 3000, 2),
+                _csv_row("v7_phone", 10, 8, 2000, 3),
+            ]
+        )
+        + "\n",
         encoding="utf-8",
     )
     m7 = auto_manifest.build_manifest(
-        candidates_path=cands_p, matches_path=matches_p, fp_path=fp_p,
-        exam_path=tmp_path / "no_exam.json", out_path=out_p, results_dir=res, repo_root=repo,
+        candidates_path=cands_p,
+        matches_path=matches_p,
+        fp_path=fp_p,
+        exam_path=tmp_path / "no_exam.json",
+        out_path=out_p,
+        results_dir=res,
+        repo_root=repo,
         expected_moves=_ten_moves(),
     )
     assert m7["kind"] == "full" and m7["version"] == "7"
     assert len(m7["files"]) == 2 and len(m7["expected_moves"]) == 10
 
-    # Now T_king_safety_mix passes -> v8 appears against approved v7!
+    # Now T_positional_mix passes -> v8 appears against approved v7!
     final_p.write_text(json.dumps({"day": "2026-12-31-v7", "options": v7_opts}), encoding="utf-8")
     laptop_p.write_text(json.dumps({"live_version": "6", "live_options": v7_opts}), encoding="utf-8")
-    state_p.write_text(json.dumps({"passed": {"T_king_safety_mix": {"new": ["P KING_DANGER=110"]}}}), encoding="utf-8")
+    state_p.write_text(
+        json.dumps({"passed": {"T_positional_mix": {"new": ["P RFP_MARGIN=50"]}}}), encoding="utf-8"
+    )
     added = auto_manifest.register_and_queue_candidates(cands_p, final_p, laptop_p, state_p, queued_p, fp_p)
     assert len(added) == 3
     fast8, long8, phone8 = added
@@ -221,8 +262,13 @@ def test_simulation_v7_wins_then_v8_appears_and_loses_one(tmp_path: Path):
         fh.write(_csv_row(phone8, 6, 8, 2000, 12) + "\n")
 
     m8 = auto_manifest.build_manifest(
-        candidates_path=cands_p, matches_path=matches_p, fp_path=fp_p,
-        exam_path=tmp_path / "no_exam.json", out_path=out_p, results_dir=res, repo_root=repo,
+        candidates_path=cands_p,
+        matches_path=matches_p,
+        fp_path=fp_p,
+        exam_path=tmp_path / "no_exam.json",
+        out_path=out_p,
+        results_dir=res,
+        repo_root=repo,
         expected_moves=_ten_moves(),
     )
     # Item 4: v8 failed long so v8 is NOT published; already-approved v7 stays published!
@@ -231,12 +277,23 @@ def test_simulation_v7_wins_then_v8_appears_and_loses_one(tmp_path: Path):
 
 def test_checks_all_waiting_versions_so_v7_not_skipped_and_expected_matches_winner(tmp_path: Path):
     res, repo, net, book = _write_fake_assets(tmp_path)
-    v7_opts = {"Network File": str(net), "OwnBook": "true", "Own Book File": str(book), "Hash": 128, "P KING_DANGER": 90}
+    v7_opts = {
+        "Network File": str(net),
+        "OwnBook": "true",
+        "Own Book File": str(book),
+        "Hash": 128,
+        "P KING_DANGER": 90,
+    }
     v8_opts = dict(v7_opts, **{"P KING_DANGER": 110})
     fp7 = auto_manifest.setup_fingerprint(v7_opts)
     fp8 = auto_manifest.setup_fingerprint(v8_opts)
 
-    cands_p, fp_p, matches_p, out_p = tmp_path / "c.json", tmp_path / "f.json", tmp_path / "m.csv", tmp_path / "manifest.json"
+    cands_p, fp_p, matches_p, out_p = (
+        tmp_path / "c.json",
+        tmp_path / "f.json",
+        tmp_path / "m.csv",
+        tmp_path / "manifest.json",
+    )
     cands_p.write_text(
         json.dumps(
             {
@@ -260,7 +317,14 @@ def test_checks_all_waiting_versions_so_v7_not_skipped_and_expected_matches_winn
         encoding="utf-8",
     )
     matches_p.write_text(
-        "\n".join([_csv_row("v7_fast", 25, 10, 600, 1), _csv_row("v7_long", 18, 7, 3000, 2), _csv_row("v7_phone", 10, 8, 2000, 3)]) + "\n",
+        "\n".join(
+            [
+                _csv_row("v7_fast", 25, 10, 600, 1),
+                _csv_row("v7_long", 18, 7, 3000, 2),
+                _csv_row("v7_phone", 10, 8, 2000, 3),
+            ]
+        )
+        + "\n",
         encoding="utf-8",
     )
     called_for = []
@@ -270,8 +334,13 @@ def test_checks_all_waiting_versions_so_v7_not_skipped_and_expected_matches_winn
         return _ten_moves()
 
     m = auto_manifest.build_manifest(
-        candidates_path=cands_p, matches_path=matches_p, fp_path=fp_p,
-        exam_path=tmp_path / "no_exam.json", out_path=out_p, results_dir=res, repo_root=repo,
+        candidates_path=cands_p,
+        matches_path=matches_p,
+        fp_path=fp_p,
+        exam_path=tmp_path / "no_exam.json",
+        out_path=out_p,
+        results_dir=res,
+        repo_root=repo,
         expected_moves_fn=gen_fn,
     )
     assert m["kind"] == "full" and m["version"] == "7"
@@ -322,7 +391,10 @@ def test_deferred_update_installs_in_next_gap_not_one_hour_later(tmp_path: Path)
     assert st.get("pending_update")["version"] == "7-book"
 
     st.set("auto_update_last_check", time.time())
-    assert updater.maybe_auto_update(st, tmp_path, live, engine_bin=None, in_tournament=False, in_game=False) is True
+    assert (
+        updater.maybe_auto_update(st, tmp_path, live, engine_bin=None, in_tournament=False, in_game=False)
+        is True
+    )
     assert st.get("version")["name"] == "7-book"
     assert st.get("pending_update") is None
 
@@ -335,7 +407,11 @@ def test_10_position_expected_moves_rejects_mismatch(tmp_path: Path, monkeypatch
         stdout = "\n".join("bestmove a2a3" for _ in range(10)) + "\n"
 
     monkeypatch.setattr(updater.subprocess, "run", lambda *a, **kw: FakeProc())
-    ok, msg = updater.test_10_positions(fake_bin, {}, expected_moves=[{"fen": f, "move": "e2e4"} for f in updater.KNOWN_POSITIONS])
+    ok, msg = updater.test_10_positions(
+        fake_bin, {}, expected_moves=[{"fen": f, "move": "e2e4"} for f in updater.KNOWN_POSITIONS]
+    )
     assert not ok and "0/10 matched" in msg
-    ok2, msg2 = updater.test_10_positions(fake_bin, {}, expected_moves=[{"fen": f, "move": "a2a3"} for f in updater.KNOWN_POSITIONS])
+    ok2, msg2 = updater.test_10_positions(
+        fake_bin, {}, expected_moves=[{"fen": f, "move": "a2a3"} for f in updater.KNOWN_POSITIONS]
+    )
     assert ok2 and "10/10 matched" in msg2

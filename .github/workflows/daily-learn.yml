@@ -1,17 +1,26 @@
 # Daily self-learning cycle on the PUBLIC queen-engine-lab repository.
-# Runs every night at 02:00 EAT (23:00 UTC). NO secrets, NO tokens, public games only.
+# Every night from 02:00 EAT (23:00 UTC) on. NO secrets, NO tokens, public games only.
+# GitHub drops scheduled starts when it is busy, mostly at full hours: so three starts at odd minutes, and
+# the test queue starts it too when it is missing. A start does nothing if the night's work is saved.
 name: Daily learn
 on:
   schedule:
-    - cron: "0 23 * * *"
+    - cron: "11 23 * * *"
+    - cron: "43 0 * * *"
+    - cron: "23 2 * * *"
   workflow_dispatch:
     inputs:
       since_hours:
         description: "Hours back to fetch (empty = auto since last run)"
         required: false
         default: ""
+      only_if_due:
+        description: "Do nothing if the night's work is done"
+        type: boolean
+        default: false
 permissions:
   contents: write
+  actions: write # starts the queue if it stands still
 concurrency:
   group: daily-learn
   cancel-in-progress: false
@@ -19,7 +28,7 @@ jobs:
   learn:
     if: github.repository == 'MogasaMokaka/queen-engine-lab'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
       PYTHONUNBUFFERED: "1"
@@ -30,84 +39,41 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: pip install -q chess==2.1.0
-      - uses: actions/cache/restore@v6
+      - id: due
+        env:
+          ALWAYS: ${{ github.event_name == 'workflow_dispatch' && !inputs.only_if_due }}
+        run: |
+          go=$([ "$ALWAYS" = true ] && echo true || python -m lab.daily_due)
+          echo "Still to do: $go"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - if: steps.due.outputs.go == 'true'
+        run: pip install -q chess==2.1.0
+      - if: steps.due.outputs.go == 'true'
+        uses: actions/cache/restore@v6
         with:
           path: ~/queen-tools/syzygy
           key: syzygy-345
-      - run: bash scripts/cloud-tools.sh | tail -3
-      - name: Phase 1 - Collect new public games
+      - if: steps.due.outputs.go == 'true'
         run: |
+          bash scripts/cloud-tools.sh | tail -3
           ln -sfn "$HOME/queen-tools" ../queen-tools
-          EXTRA=""
-          if [ -n "${{ github.event.inputs.since_hours }}" ]; then
-            EXTRA="--since-hours ${{ github.event.inputs.since_hours }}"
-          fi
-          python -m lab.daily_collect $EXTRA
-      - name: Phase 2 - Stockfish analysis (losses + missed-win draws)
-        run: python -m lab.daily_analyze
-      - name: Phase 3 - Sync growing mistake exam
-        run: python -m lab.mistake_exam sync
-      - name: Phase 4 - Check openings and build candidate book if needed
-        run: python -m lab.daily_openings
-      - name: Phase 5 - Select systematic play fixes for repeating reasons
-        run: python -m lab.daily_fixes
-      - name: Phase 6 - Build mixed training manifest (never mistakes alone)
-        run: python -m lab.daily_train
-      - name: Phase 7 - Refresh auto-update manifest (only if ALL gates pass)
-        run: python -m lab.auto_manifest
-      - name: Save daily learning results
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          FILES=(
-            cloud/results/daily/analysis.json
-            cloud/results/daily/mistake_exam.jsonl
-            cloud/results/daily/exam_results.json
-            cloud/results/daily/opening_fixes.json
-            cloud/results/daily/play_fixes.json
-            cloud/results/daily/queued_tests.json
-            cloud/results/daily/seen.json
-            cloud/results/daily/train_mix.json
-            cloud/results/daily/candidates.json
-            cloud/results/daily/match_fingerprints.json
-            cloud/results/daily/update_manifest.json
-            cloud/results/daily/book_candidate.txt
-          )
-          for f in "${FILES[@]}"; do
-            if [ -f "$f" ]; then
-              git add -- "$f"
-            fi
-          done
-          if git diff --cached --quiet; then
-            echo "No new daily learning changes to commit."
-            exit 0
-          fi
-          git commit -m "Daily learn: analysis, exam, candidates, fingerprints, manifest"
-          for i in 1 2 3 4 5; do
-            if git pull --rebase && git push; then
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "ERROR: Failed to push daily learning results after 5 attempts." >&2
-          exit 1
-      - name: Notify owner on failure (when secrets exist)
-        if: failure()
+      - name: Collect the new games, analyse them, update exam, openings and training list
+        if: steps.due.outputs.go == 'true'
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SINCE: ${{ inputs.since_hours }}
         run: |
-          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
-            echo "Daily learn FAILED (run ${{ github.run_id }}). Telegram secrets are private-repo only; GitHub Actions marks this run red."
-            exit 0
-          fi
-          python -c '
-          import json, os, urllib.request
-          url = f"https://api.telegram.org/bot{os.environ[\"TELEGRAM_BOT_TOKEN\"]}/sendMessage"
-          msg = "⚠️ Daily learn workflow FAILED on queen-engine-lab (run ${{ github.run_id }}). Check GitHub Actions."
-          data = json.dumps({"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": msg}).encode("utf-8")
-          req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-          urllib.request.urlopen(req, timeout=15)
-          '
+          python -m lab.daily_collect ${SINCE:+--since-hours "$SINCE"}
+          python -m lab.daily_analyze
+          python -m lab.mistake_exam sync
+          python -m lab.daily_openings
+          python -m lab.daily_train
+      - name: Choose tests, refresh the version state, save
+        if: steps.due.outputs.go == 'true'
+        run: bash scripts/save-daily.sh
+      - name: Start the test queue if it stands still
+        if: steps.due.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          busy=$(gh run list -w queue.yml -L 10 --json status --jq '[.[] | select(.status != "completed")] | length')
+          [ "$busy" != 0 ] || gh workflow run queue.yml --ref main

@@ -454,7 +454,8 @@ def owner_ideas() -> list[Job]:
     same clearly worse positions, one with the switch. Early draws: a repetition counts as a
     little worse than level while the board is still full. The endgame switches are from 28
     December, in games that start as endgames: that shows small gains much sooner."""
-    from lab import short_test as s, weaker
+    from lab import short_test as s
+    from lab import weaker
 
     bad = ["--openings", "trap_starts.epd", "--part", "from worse positions"]
     title = "Dislike of early draws in level positions"
@@ -526,16 +527,48 @@ def exam_away_queue() -> list[Job]:
         )
     # b) Best undecided / open search ideas, each as one fair confirmation SPRT test
     out += [
-        sprt("S_away_correction_moves", "Search: learn wrong scores by last moves (retest)", ["P CORRECTION_MOVES=1"], *most),
-        sprt("S_away_history_pawns", "Search: remember moves by pawn structure (retest)", ["P HISTORY_PAWNS=1"], *most),
-        sprt("S_away_null_cut", "Search: pass only where a cutoff is expected (retest)", ["P NULL_CUT=1"], *most),
-        sprt("S_away_lmr_cut", "Search: less depth where a refutation is expected (retest)", ["P LMR_CUT=1"], *most),
-        sprt("S_away_clock_by_work", "Clock: more time for hard decisions (retest)", ["P CLOCK_BY_WORK=1"], *most),
+        sprt(
+            "S_away_correction_moves",
+            "Search: learn wrong scores by last moves (retest)",
+            ["P CORRECTION_MOVES=1"],
+            *most,
+        ),
+        sprt(
+            "S_away_history_pawns",
+            "Search: remember moves by pawn structure (retest)",
+            ["P HISTORY_PAWNS=1"],
+            *most,
+        ),
+        sprt(
+            "S_away_null_cut",
+            "Search: pass only where a cutoff is expected (retest)",
+            ["P NULL_CUT=1"],
+            *most,
+        ),
+        sprt(
+            "S_away_lmr_cut",
+            "Search: less depth where a refutation is expected (retest)",
+            ["P LMR_CUT=1"],
+            *most,
+        ),
+        sprt(
+            "S_away_clock_by_work",
+            "Clock: more time for hard decisions (retest)",
+            ["P CLOCK_BY_WORK=1"],
+            *most,
+        ),
         sprt("S_away_qs_hash", "Search: stored move first in captures (retest)", ["P QS_HASH=1"], *most),
     ]
     # c) Collect misjudged positions scored by Stockfish permanently in cloud/results/network/worst-*.txt.gz
     for n in (11, 12, 13):
-        out.append(Job(f"hard_{n}", f"Weaknesses round {n}: Stockfish-scored hard positions", "lab.hard", ["hard", "--round", str(n)]))
+        out.append(
+            Job(
+                f"hard_{n}",
+                f"Weaknesses round {n}: Stockfish-scored hard positions",
+                "lab.hard",
+                ["hard", "--round", str(n)],
+            )
+        )
     # d) Regular Stockfish benchmarks to track real strength over the 2-4 weeks
     out.append(full_strength("7"))
     for wk in ("2027-01", "2027-02", "2027-03", "2027-04"):
@@ -545,6 +578,7 @@ def exam_away_queue() -> list[Job]:
 
 def _options_from_json(path: str, fallback: dict) -> list[str]:
     from pathlib import Path as _P
+
     p = ROOT / path
     data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     opts = data.get("options") or data.get("live_options") or fallback
@@ -590,20 +624,24 @@ def daily_queued_tests(queued_path=None) -> list[Job]:
         missing = [k for k in ("name", "title", "options_a", "options_b") if k not in spec]
         if missing:
             print(
-                f"WARNING: skipping bad queued_tests.json entry #{idx} ({spec.get('name', '?')}): missing {missing}",
+                f"WARNING: skipping bad queued_tests.json entry #{idx} ({spec.get('name', '?')}): "
+                f"missing {missing}",
                 file=sys.stderr,
             )
             continue
         opts_a, opts_b = spec["options_a"], spec["options_b"]
         if not isinstance(opts_a, list) or not isinstance(opts_b, list):
             print(
-                f"WARNING: skipping bad queued_tests.json entry #{idx} ({spec['name']}): options_a/options_b must be lists",
+                f"WARNING: skipping bad queued_tests.json entry #{idx} ({spec['name']}): "
+                "options_a/options_b must be lists",
                 file=sys.stderr,
             )
             continue
         extra: list[str] = [
-            "--tc", str(spec.get("tc", "10+0.1")),
-            "--max", str(spec.get("max_games", 1080)),
+            "--tc",
+            str(spec.get("tc", "10+0.1")),
+            "--max",
+            str(spec.get("max_games", 1080)),
         ]
         if spec.get("fixed"):
             extra.append("--fixed")
@@ -645,30 +683,42 @@ def phase8_queue() -> list[Job]:
             "Z_long_v7_vs_v6_3000",
             "Version 7 (cloud/final.json) vs live Version 6 (60+0.6, exact 3000 games)",
             v7_opts,
-            "--tc", "60+0.6",
-            "--max", "3000",
+            "--tc",
+            "60+0.6",
+            "--max",
+            "3000",
             "--fixed",
-            "--b", *v6_opts,
+            "--b",
+            *v6_opts,
         ),
         sprt(
             "Z_phone_v7_vs_v6_2000",
             "Version 7 vs Version 6 at phone speed (684,126 nodes/move, 2000 games)",
             v7_opts,
-            "--a-nodes", "684126",
-            "--b-nodes", "684126",
-            "--max", "2000",
+            "--a-nodes",
+            "684126",
+            "--b-nodes",
+            "684126",
+            "--max",
+            "2000",
             "--fixed",
-            "--b", *v6_opts,
+            "--b",
+            *v6_opts,
         ),
         sprt(
             "D_phone_512_vs_1024_phone",
             "Phone speed: 512 net (1,102,703 nps) vs 1024 net (684,126 nps), 2000 games",
             [f"Network File={net512}", "Hash=128"],
-            "--a-nodes", "1102703",
-            "--b-nodes", "684126",
-            "--max", "2000",
+            "--a-nodes",
+            "1102703",
+            "--b-nodes",
+            "684126",
+            "--max",
+            "2000",
             "--fixed",
-            "--b", f"Network File={net1024}", "Hash=128",
+            "--b",
+            f"Network File={net1024}",
+            "Hash=128",
         ),
     ]
 
@@ -694,62 +744,80 @@ def v7_audit_queue() -> list[Job]:
         },
     )
     return [
-        # Item 1 proof: tiny fixed match (exact 40 games) proving --fixed never stops early & Side B is pure v6.
+        # Item 1 proof: tiny fixed match (exact 40 games) proving --fixed never stops early
+        # and that side B is pure v6.
         sprt(
             "Z_proof_fixed_v7_vs_v6_40",
             "Proof: exact 40 fixed games, v7 vs pure v6 (Side B isolated)",
             v7_opts,
-            "--tc", "1+0.02",
-            "--max", "40",
+            "--tc",
+            "1+0.02",
+            "--max",
+            "40",
             "--fixed",
-            "--b", *v6_opts,
+            "--b",
+            *v6_opts,
         ),
         # Smaller king safety changes (v7 base: KING_DANGER=90, KING_HOLE=16)
         sprt(
             "T_v7_king_danger_98",
             "v7 king safety: small nudge KING_DANGER=98 vs 90",
             ["P KING_DANGER=98"],
-            "--max", "1080",
+            "--max",
+            "1080",
         ),
         sprt(
             "T_v7_king_hole_20",
             "v7 king safety: pawn shield KING_HOLE=20 vs 16",
             ["P KING_HOLE=20"],
-            "--max", "1080",
+            "--max",
+            "1080",
         ),
         # Clock settings at exact phone speed (684,126 nodes/move)
         sprt(
             "T_v7_phone_clock_share_22",
             "Phone speed: CLOCK_SHARE=22 vs 26 (more time on hard moves)",
             ["P CLOCK_SHARE=22"],
-            "--a-nodes", "684126",
-            "--b-nodes", "684126",
-            "--max", "1080",
+            "--a-nodes",
+            "684126",
+            "--b-nodes",
+            "684126",
+            "--max",
+            "1080",
         ),
         sprt(
             "T_v7_phone_clock_early_16",
             "Phone speed: CLOCK_EARLY=16 vs 10 (save more opening clock)",
             ["P CLOCK_EARLY=16"],
-            "--a-nodes", "684126",
-            "--b-nodes", "684126",
-            "--max", "1080",
+            "--a-nodes",
+            "684126",
+            "--b-nodes",
+            "684126",
+            "--max",
+            "1080",
         ),
         # Search settings at exact phone speed (684,126 nodes/move)
         sprt(
             "T_v7_phone_aspiration_14",
             "Phone speed: ASPIRATION=14 vs 10 (fewer re-searches)",
             ["P ASPIRATION=14"],
-            "--a-nodes", "684126",
-            "--b-nodes", "684126",
-            "--max", "1080",
+            "--a-nodes",
+            "684126",
+            "--b-nodes",
+            "684126",
+            "--max",
+            "1080",
         ),
         sprt(
             "T_v7_phone_rfp_46",
             "Phone speed: RFP_MARGIN=46 vs 39 (safer pruning margin)",
             ["P RFP_MARGIN=46"],
-            "--a-nodes", "684126",
-            "--b-nodes", "684126",
-            "--max", "1080",
+            "--a-nodes",
+            "684126",
+            "--b-nodes",
+            "684126",
+            "--max",
+            "1080",
         ),
     ]
 
@@ -796,7 +864,8 @@ JOBS: list[Job] = [
     # 6. More of the network, and every week again how strong we are.
     *[job for n in range(8, ROUNDS + 1) for job in learning_round(n)],
     Job(f"weekly_{this_week()}", "Weekly test against Stockfish", "lab.weekly", [this_week()]),
-    # 7. Unattended 2-4 week exam queue (Network 21 tuning, open search retests, hard positions, Stockfish benchmarks).
+    # 7. Unattended 2-4 week exam queue (Network 21 tuning, open search retests, hard positions,
+    # Stockfish benchmarks).
     *exam_away_queue(),
     # 8. Phase 8 queue: exact 60+0.6 long match + exact phone-speed NPS matches.
     *phase8_queue(),

@@ -5,7 +5,7 @@ from datetime import datetime
 
 import pytest
 
-from bot import github
+from bot import github, hands_off
 from bot.settings import TZ
 from bot.store import Store
 from lab import cloud, finals, jobs, laptop_speed, long_match, promote, worker
@@ -92,6 +92,7 @@ def played(monkeypatch):
     files = {"final.json": {"day": LATE, "elo": 30, "margin": 9}, "long.json": {}}
     monkeypatch.setattr(github, "read", lambda name: files.get(name, {}))
     monkeypatch.setattr(finals, "name", lambda t=None: LATE)
+    monkeypatch.setattr(hands_off, "is_on", lambda _: False)  # not the real /away of this laptop
     return files
 
 

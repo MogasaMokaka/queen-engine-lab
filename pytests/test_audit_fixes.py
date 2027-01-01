@@ -41,7 +41,9 @@ def test_describe_white_game_correct_opponent_and_result():
 
 
 def test_sprt_setup_preserves_fixed_and_full_side_b_isolated(monkeypatch):
-    monkeypatch.setattr(cloud.promote, "options_for_tests", lambda: ["P CLOCK_BY_WORK=1", "P TRADE_EXTENSION=1"])
+    monkeypatch.setattr(
+        cloud.promote, "options_for_tests", lambda: ["P CLOCK_BY_WORK=1", "P TRADE_EXTENSION=1"]
+    )
     job = jobs.Job(
         name="Z_test_fixed",
         title="Test fixed full vs full",
@@ -71,6 +73,7 @@ def test_sprt_setup_preserves_fixed_and_full_side_b_isolated(monkeypatch):
 
 def test_auto_refill_queue_end_to_end_and_loads_into_jobs(tmp_path, monkeypatch):
     import json
+
     from lab import auto_manifest
 
     state_p = tmp_path / "state.json"
@@ -100,12 +103,13 @@ def test_auto_refill_queue_end_to_end_and_loads_into_jobs(tmp_path, monkeypatch)
     assert [j.name for j in loaded] == added
     for job in loaded:
         setup = cloud.sprt_setup(job)
-        assert setup["max"] == 1080
+        assert setup["max"] == auto_manifest.MOST_GAMES
         assert setup["a"] and setup["b"]
 
 
 def test_auto_refill_beyond_catalog_generates_non_repeating_v8_perturbations(tmp_path, monkeypatch):
     import json
+
     from lab import auto_manifest
 
     state_p = tmp_path / "state.json"
@@ -114,7 +118,12 @@ def test_auto_refill_beyond_catalog_generates_non_repeating_v8_perturbations(tmp
     cands_p = tmp_path / "candidates.json"
     matches_p.write_text("name,wins,draws,losses\n", encoding="utf-8")
     cands_p.write_text(
-        json.dumps({"approved_version": "8", "candidates": {"8": {"options": {"P KING_DANGER": 96, "P RFP_MARGIN": 44}}}}),
+        json.dumps(
+            {
+                "approved_version": "8",
+                "candidates": {"8": {"options": {"P KING_DANGER": 96, "P RFP_MARGIN": 44}}},
+            }
+        ),
         encoding="utf-8",
     )
     done = {j.name: {"time": 1} for j in jobs.JOBS if not jobs.on_laptop(j.name)}
@@ -134,6 +143,9 @@ def test_auto_refill_beyond_catalog_generates_non_repeating_v8_perturbations(tmp
     )
     assert len(first) == 3
     assert all(n.startswith("T_auto_v8_") for n in first)
+    for n in first:  # played: nothing is added while a test is waiting
+        done[n] = {"time": 2}
+    state_p.write_text(json.dumps({"done": done}), encoding="utf-8")
     second = auto_manifest.auto_refill_queue(
         batch_size=3,
         state_path=state_p,
@@ -148,11 +160,10 @@ def test_auto_refill_beyond_catalog_generates_non_repeating_v8_perturbations(tmp
     assert len(loaded) == 6
     for job in loaded:
         setup = cloud.sprt_setup(job)
-        assert setup["max"] == 1080
+        assert setup["max"] == auto_manifest.MOST_GAMES
 
 
 def test_version_8_candidate_preserves_fixed_and_nodes_end_to_end(tmp_path, monkeypatch):
-    import json
     from lab import auto_manifest
 
     queued_p = tmp_path / "queued_tests.json"
@@ -160,8 +171,18 @@ def test_version_8_candidate_preserves_fixed_and_nodes_end_to_end(tmp_path, monk
     queued_p.write_text("[]", encoding="utf-8")
     fp_p.write_text("{}", encoding="utf-8")
 
-    v8_opts = {"Network File": "leela-22-1024-25.nn", "OwnBook": True, "Own Book File": "big_book.txt", "P KING_DANGER": 96}
-    v7_opts = {"Network File": "leela-21-1024-25.nn", "OwnBook": True, "Own Book File": "big_book.txt", "P KING_DANGER": 90}
+    v8_opts = {
+        "Network File": "leela-22-1024-25.nn",
+        "OwnBook": True,
+        "Own Book File": "big_book.txt",
+        "P KING_DANGER": 96,
+    }
+    v7_opts = {
+        "Network File": "leela-21-1024-25.nn",
+        "OwnBook": True,
+        "Own Book File": "big_book.txt",
+        "P KING_DANGER": 90,
+    }
     fp = auto_manifest.setup_fingerprint(v8_opts)
 
     queued_names = auto_manifest.queue_candidate_matches(
@@ -190,19 +211,21 @@ def test_bad_entry_in_queued_tests_is_skipped_and_valid_kept(tmp_path, capsys):
 
     queued_p = tmp_path / "queued_tests.json"
     queued_p.write_text(
-        json.dumps([
-            {"name": "bad_old_format", "title": "Broken", "module": "lab.sprt", "args": []},
-            "not_even_a_dict",
-            {
-                "name": "T_valid_entry",
-                "title": "Valid entry",
-                "options_a": ["P KING_DANGER=94"],
-                "options_b": ["P KING_DANGER=90"],
-                "tc": "10+0.1",
-                "max_games": 500,
-                "fixed": True,
-            },
-        ]),
+        json.dumps(
+            [
+                {"name": "bad_old_format", "title": "Broken", "module": "lab.sprt", "args": []},
+                "not_even_a_dict",
+                {
+                    "name": "T_valid_entry",
+                    "title": "Valid entry",
+                    "options_a": ["P KING_DANGER=94"],
+                    "options_b": ["P KING_DANGER=90"],
+                    "tc": "10+0.1",
+                    "max_games": 500,
+                    "fixed": True,
+                },
+            ]
+        ),
         encoding="utf-8",
     )
     loaded = jobs.daily_queued_tests(queued_path=queued_p)

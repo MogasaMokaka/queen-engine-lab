@@ -27,13 +27,15 @@ from lab.match import RESULTS, TOOLS, tool
 DAILY_DIR = RESULTS / "daily"
 GAMES_FILE = DAILY_DIR / "games.jsonl"
 ANALYSIS_FILE = DAILY_DIR / "analysis.json"
+# Collected but not analysed yet: saved, or these games would be lost (they already count as seen).
+UNCHECKED_FILE = DAILY_DIR / "unchecked.jsonl"
 
 QUICK_NODES = 80_000
 DEEP_NODES = 350_000
 MIN_DROP_CP = 60  # ignore tiny eval noise
 MIN_DROP_PTS = 0.06  # expected-points drop required to count as a real mistake
 MAX_PER_GAME = 5  # keep up to 5 real mistakes per game
-MAX_GAMES_PER_RUN = 40
+MAX_GAMES_PER_RUN = 150  # about ten seconds each
 
 # Known technical losses (connection drop / timeout while not lost).
 TECHNICAL_IDS = {"UsnRF2kt", "0hBd99YU"}
@@ -72,9 +74,9 @@ def _king_danger(board: chess.Board, us: bool) -> bool:
     kf, kr = chess.square_file(ksq), chess.square_rank(ksq)
     attackers = 0
     for sq in chess.SQUARES:
-        if abs(chess.square_file(sq) - kf) <= 2 and abs(chess.square_rank(sq) - kr) <= 2:
-            if board.is_attacked_by(enemy, sq):
-                attackers += 1
+        near = abs(chess.square_file(sq) - kf) <= 2 and abs(chess.square_rank(sq) - kr) <= 2
+        if near and board.is_attacked_by(enemy, sq):
+            attackers += 1
     return attackers >= 5
 
 
@@ -216,6 +218,7 @@ def analyze_game(
                 "best_move": best_san,
                 "best_uci": best_uci,
                 "fen": cand["fen"],
+                "line": " ".join(san_moves[: cand["ply"] - 1]) if reason == "opening" else "",
                 "before_cp": d_before,
                 "after_cp": d_after,
                 "drop_cp": drop_cp,
@@ -234,7 +237,8 @@ def analyze_new(
     max_games: int = MAX_GAMES_PER_RUN,
     recheck_all: bool = False,
 ) -> dict:
-    if not games_path.exists():
+    unchecked_path = analysis_path.with_name(UNCHECKED_FILE.name)
+    if not games_path.exists() and not unchecked_path.exists():
         return load_analysis(analysis_path)
     data = load_analysis(analysis_path)
     # Clean out any old technical losses (e.g., UsnRF2kt, 0hBd99YU) or bogus same-move entries.
@@ -249,15 +253,18 @@ def analyze_new(
     known_games = data.setdefault("games", {})
     tech_by_id = {t["id"]: t for t in data.setdefault("technical_losses", [])}
 
-    to_check = []
-    for line in games_path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        g = json.loads(line)
-        gid = g["id"]
-        if not recheck_all and gid in known_games:
-            continue
-        to_check.append(g)
+    waiting = {}
+    for path in (unchecked_path, games_path):
+        for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
+            if line.strip():
+                g = json.loads(line)
+                if recheck_all or g["id"] not in known_games:
+                    waiting[g["id"]] = g
+    to_check = list(waiting.values())
+    left = to_check[max_games:]
+    # Without the game's text, which names both players: the moves are enough.
+    slim = [{k: v for k, v in g.items() if k not in {"pgn", "clocks"}} for g in left]
+    unchecked_path.write_text("".join(json.dumps(g) + "\n" for g in slim), encoding="utf-8")
 
     if not to_check:
         data["technical_losses"] = sorted(tech_by_id.values(), key=lambda x: x["id"])

@@ -71,6 +71,7 @@ lab/cloud.py
 lab/convert.py
 lab/daily_analyze.py
 lab/daily_collect.py
+lab/daily_due.py
 lab/daily_fixes.py
 lab/daily_openings.py
 lab/daily_train.py
@@ -217,6 +218,7 @@ pytests/test_supervisor.py
 pytests/test_teacher.py
 pytests/test_trap_starts.py
 pytests/test_tuning.py
+pytests/test_versions.py
 pytests/test_weaker.py
 pytests/test_wide_book.py
 pytests/test_wide_test.py
@@ -227,6 +229,8 @@ scripts/cloud-tools.sh
 scripts/deploy.ps1
 scripts/hooks/pre-push
 scripts/install-task.ps1
+scripts/save-daily.sh
+scripts/save-results.sh
 scripts/start.ps1
 scripts/status.ps1
 scripts/stop.ps1

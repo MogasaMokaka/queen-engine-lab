@@ -24,6 +24,7 @@ from pathlib import Path
 
 from bot.settings import TZ
 from lab import (
+    auto_manifest,
     book_test,
     clock_test,
     finals,
@@ -104,7 +105,9 @@ def kind_of(job: jobs.Job) -> str:
 
 
 def queue() -> list[jobs.Job]:
-    return [j for j in jobs.JOBS if not jobs.on_laptop(j.name)]
+    """Without the matches of a rejected version: one match not passed ends all of them."""
+    stopped = auto_manifest.stopped_matches()
+    return [j for j in jobs.JOBS if not jobs.on_laptop(j.name) and j.name not in stopped]
 
 
 def pending(state: dict) -> list[jobs.Job]:
@@ -156,7 +159,9 @@ def sprt_setup(job: jobs.Job) -> dict | None:
         if not a.a_file.exists():
             return None
         a.a += [x for x in a.a_file.read_text(encoding="utf-8").split("\n") if x]
-    proven = promote.options_for_tests()
+    # The newest approved version, and nothing that only a rejected one had.
+    base = for_github(auto_manifest.test_base())
+    proven = [f"{k}={v}" for k, v in base.items()] or promote.options_for_tests()
     full_a = any(x.startswith("Network File=") for x in a.a)
     full_b = any(x.startswith("Network File=") for x in a.b)
     return {
@@ -190,7 +195,9 @@ def for_github(options: dict) -> dict:
 
 
 def live_options() -> dict:
-    return for_github(read(LAPTOP).get("live_options", {}))
+    """The newest approved version; what the laptop once played only if nothing newer is known."""
+    newest = auto_manifest.approved_entry().get("options")
+    return for_github(newest or read(LAPTOP).get("live_options", {}))
 
 
 def live_engine() -> dict:
@@ -242,6 +249,11 @@ def final_setup() -> dict:
 
 
 def final_due(state: dict) -> bool:
+    """Only without approved versions. With them every candidate gets its own three matches once, against
+    the newest approved version (lab/auto_manifest.py); the nightly match would repeat them, and it
+    still played against version 6 on 1 January."""
+    if auto_manifest.approved_entry():
+        return False
     if read(FINAL).get("day") == finals.name(now()):
         return False
     return finals.due(waiting(), [j.name for j in pending(state)], now())
@@ -768,7 +780,13 @@ def combine_games(plan: dict, new: list[Path], state: dict) -> bool:
         row = summarise(name, files)
         done_games = len(files) * CHUNK >= plan["max"]
         answer = (
-            ("PASSED" if row["elo"] > row["margin"] else "FAILED" if row["elo"] < -row["margin"] else "UNDECIDED")
+            (
+                "PASSED"
+                if row["elo"] > row["margin"]
+                else "FAILED"
+                if row["elo"] < -row["margin"]
+                else "UNDECIDED"
+            )
             if done_games
             else ""
         )

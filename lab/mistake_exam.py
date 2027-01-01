@@ -9,6 +9,7 @@ Rules:
     and does not block promotions. Once >= 50 positions, `decides = True`.
 """
 
+import contextlib
 import json
 import sys
 import time
@@ -44,9 +45,7 @@ def _valid_mistake(m: dict) -> bool:
         return False
     if m["played_uci"] == m["best_uci"]:
         return False
-    if abs(int(m.get("drop_cp", 0))) < MIN_DROP_CP:
-        return False
-    return True
+    return abs(int(m.get("drop_cp", 0))) >= MIN_DROP_CP
 
 
 def _legacy_from_losses_json(path: Path = LEGACY_LOSSES) -> list[dict]:
@@ -86,7 +85,11 @@ def _legacy_from_losses_json(path: Path = LEGACY_LOSSES) -> list[dict]:
                 "played": c.get("played", ""),
                 "best_uci": best_uci,
                 "best_move": best_san,
-                "reason": "opening" if int(c.get("move", 99)) <= 12 else ("endgame" if len(board.piece_map()) <= 12 else "tactics" if drop_cp >= 180 else "bad plan"),
+                "reason": "opening"
+                if int(c.get("move", 99)) <= 12
+                else (
+                    "endgame" if len(board.piece_map()) <= 12 else "tactics" if drop_cp >= 180 else "bad plan"
+                ),
                 "move_no": int(c.get("move", 0)),
                 "drop_cp": drop_cp,
                 "day_eat": "older",
@@ -182,10 +185,8 @@ def run_exam(
         if options:
             cfg.update(options)
         for k, v in cfg.items():
-            try:
+            with contextlib.suppress(Exception):
                 eng.configure({k: v})
-            except Exception:
-                pass
         for r in rows:
             board = chess.Board(r["fen"])
             res = eng.play(board, chess.engine.Limit(nodes=nodes))

@@ -96,7 +96,8 @@ def normalize_game(g: dict) -> dict | None:
         "created_ms": created_ms,
         "day_eat": day_eat,
         "us": us,
-        "opponent": opp_name or "unknown",
+        # These files are public: a person who played with us is not named in them.
+        "opponent": opp_name if opp_info.get("user", {}).get("title") == "BOT" else "a human",
         "opponent_rating": opp_info.get("rating"),
         "opponent_is_bot": opp_info.get("user", {}).get("title") == "BOT",
         "speed": g.get("speed", ""),
@@ -112,7 +113,10 @@ def normalize_game(g: dict) -> dict | None:
     }
 
 
-def collect(max_games: int = 100, since_ms: int | None = None, out_dir: Path = DAILY_DIR) -> list[dict]:
+MOST = 300  # more than two days of games; with 100 the oldest would be left out
+
+
+def collect(max_games: int = MOST, since_ms: int | None = None, out_dir: Path = DAILY_DIR) -> list[dict]:
     seen_path = out_dir / "seen.json"
     games_path = out_dir / "games.jsonl"
     seen = load_seen(seen_path)
@@ -158,7 +162,7 @@ def collect(max_games: int = 100, since_ms: int | None = None, out_dir: Path = D
 
 
 def main() -> None:
-    max_games = 100
+    max_games = MOST
     since_ms = None
     args = sys.argv[1:]
     if "--max" in args:
