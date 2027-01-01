@@ -43,6 +43,7 @@ KEPT_PRIVATE = (
     "scripts/publish-laboratory.py",
     "laboratory/kaggle_side.py",
     "laboratory/endgame_data.py",
+    "laboratory/scores.py",
     "laboratory/trainer/",
     "laboratory/kaggle.json",
     "pytests/test_laboratory_kaggle.py",

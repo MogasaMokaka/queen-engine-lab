@@ -19,3 +19,6 @@ __pycache__/
 lab/results/best-games/
 /cloud/state.json
 /target-ideas/
+
+/laboratory/proof.json
+/live/
