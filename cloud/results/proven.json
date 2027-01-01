@@ -40,7 +40,9 @@
   "P DELTA": 200,
   "P ASPIRATION": 10,
   "P CLOCK_BY_WORK": 1,
-  "P NULL_BASE": 4
+  "P NULL_BASE": 4,
+  "P CLOCK_RESERVE": 130,
+  "P CLOCK_LEAST": 60
  },
  "live_options": {
   "Threads": 4,
@@ -87,7 +89,9 @@
   "P DELTA": 200,
   "P ASPIRATION": 10,
   "P CLOCK_BY_WORK": 1,
-  "P NULL_BASE": 4
+  "P NULL_BASE": 4,
+  "P CLOCK_RESERVE": 130,
+  "P CLOCK_LEAST": 60
  },
  "waiting": [
   {
@@ -403,6 +407,15 @@
    "part": "",
    "elo": 11.9,
    "margin": 8.2,
+   "games": 1080
+  },
+  {
+   "name": "T_auto_clock_reserve_130",
+   "title": "Clock 5+0: smaller reserve for long endgames",
+   "time": 1798797056.7012455,
+   "part": "",
+   "elo": 10.0,
+   "margin": 8.6,
    "games": 1080
   }
  ],
@@ -720,6 +733,15 @@
    "part": "",
    "elo": 11.9,
    "margin": 8.2,
+   "games": 1080
+  },
+  {
+   "name": "T_auto_clock_reserve_130",
+   "title": "Clock 5+0: smaller reserve for long endgames",
+   "time": 1798797056.7012455,
+   "part": "",
+   "elo": 10.0,
+   "margin": 8.6,
    "games": 1080
   }
  ],

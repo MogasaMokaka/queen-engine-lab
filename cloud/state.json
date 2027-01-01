@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "Clock 5+0: smaller reserve for long endgames",
- "seconds": 263018.6625967026,
- "updated": 1798796111.2263665,
+ "left": 0,
+ "next": null,
+ "seconds": 263921.9635679722,
+ "updated": 1798797056.70642,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -798,6 +798,9 @@
   },
   "T_auto_probcut": {
    "time": 1798796111.2260766
+  },
+  "T_auto_clock_reserve_130": {
+   "time": 1798797056.7062402
   }
  },
  "problems": [
@@ -1171,6 +1174,13 @@
   "T_auto_null_base_4": {
    "new": [
     "P NULL_BASE=4"
+   ],
+   "live": null
+  },
+  "T_auto_clock_reserve_130": {
+   "new": [
+    "P CLOCK_RESERVE=130",
+    "P CLOCK_LEAST=60"
    ],
    "live": null
   }
