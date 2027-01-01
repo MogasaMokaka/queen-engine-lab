@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 2,
  "next": "Version 8 long match (60+0.6, exact 3000 games, fp 99e6b7)",
- "seconds": 239838.43995714188,
- "updated": 1798770884.2462626,
+ "seconds": 240988.69060444832,
+ "updated": 1798772090.8824515,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [

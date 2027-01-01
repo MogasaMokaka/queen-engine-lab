@@ -17,31 +17,31 @@
   ],
   [
    2950,
-   84.5,
+   88.5,
    90
   ],
   [
    3100,
-   81.0,
+   84.0,
    90
   ],
   [
    3190,
-   72.5,
+   78.0,
    90
   ]
  ],
- "rating": 3464,
- "margin": 64,
- "day": "2026-12-30",
+ "rating": 3557,
+ "margin": 79,
+ "day": "2027-01-01",
  "threads": 4,
  "played_by": {
   "a": {
    "engine": "Queen Engine 0.1.0",
-   "source": "2c7c3a5b9a093db2",
+   "source": "d4fc6b657d1bff17",
    "bench": 860754,
-   "network": "leela-8-1024-25.nn",
-   "network_id": "294d7f430d967f0d"
+   "network": "leela-21-1024-25.nn",
+   "network_id": "d901d2a764315c0a"
   }
  }
 }
