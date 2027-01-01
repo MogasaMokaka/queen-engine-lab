@@ -234,7 +234,15 @@
         "P CLOCK_LEAST": 60
       },
       "frozen": true,
-      "created_at": 1798797058.0134861
+      "created_at": 1798797058.0134861,
+      "rejected": {
+        "time": 1798798711.9308121,
+        "name": "Z_final_v10_c1248a",
+        "kind": "fast",
+        "elo": -10.4,
+        "margin": 10.2,
+        "games": 600
+      }
     }
   }
 }

@@ -1225,5 +1225,56 @@
     "b_nodes": 684126,
     "max_games": 2000,
     "fixed": true
+  },
+  {
+    "name": "T_auto_lmr_base_125",
+    "title": "Search: look less deep at late moves",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_BASE=125"
+    ],
+    "options_b": [
+      "P LMR_BASE=100"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_lmr_divisor_244",
+    "title": "Auto v7 (phone): LMR_DIVISOR=244 vs 222",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_DIVISOR=244"
+    ],
+    "options_b": [
+      "P LMR_DIVISOR=222"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_lmr_divisor_200",
+    "title": "Auto v7 (phone): LMR_DIVISOR=200 vs 222",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_DIVISOR=200"
+    ],
+    "options_b": [
+      "P LMR_DIVISOR=222"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
   }
 ]
