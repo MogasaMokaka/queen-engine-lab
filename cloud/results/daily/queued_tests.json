@@ -516,5 +516,52 @@
     "max_games": 3000,
     "fixed": false,
     "tc": "10+0.1"
+  },
+  {
+    "name": "T_auto_clock_early_22",
+    "title": "Clock 3+2: save more time in the opening",
+    "kind": "clock",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_EARLY=22"
+    ],
+    "options_b": [
+      "P CLOCK_EARLY=10"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "15+0.17"
+  },
+  {
+    "name": "T_auto_null_base_4",
+    "title": "Search: pass with less depth",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P NULL_BASE=4"
+    ],
+    "options_b": [
+      "P NULL_BASE=3"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_clock_share_32",
+    "title": "Clock 3+2: keep more time for later",
+    "kind": "clock",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_SHARE=32"
+    ],
+    "options_b": [
+      "P CLOCK_SHARE=26"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "15+0.17"
   }
 ]
