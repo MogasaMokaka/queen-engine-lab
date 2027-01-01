@@ -1824,5 +1824,56 @@
     "tc": "10+0.1",
     "a_nodes": 684126,
     "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_delta_155",
+    "title": "Auto v7 (phone): DELTA=155 vs 200",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P DELTA=155"
+    ],
+    "options_b": [
+      "P DELTA=200"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_see_quiet_58",
+    "title": "Auto v7 (phone): SEE_QUIET=58 vs 46",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P SEE_QUIET=58"
+    ],
+    "options_b": [
+      "P SEE_QUIET=46"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_see_quiet_34",
+    "title": "Auto v7 (phone): SEE_QUIET=34 vs 46",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P SEE_QUIET=34"
+    ],
+    "options_b": [
+      "P SEE_QUIET=46"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
   }
 ]
