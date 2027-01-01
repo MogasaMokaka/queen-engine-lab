@@ -1,5 +1,5 @@
 {
-  "time": 1798772059.2871394,
+  "time": 1798773484.3777905,
   "counts": {
     "king safety": 4,
     "bad plan": 4
@@ -7,42 +7,47 @@
   "min_repeats": 2,
   "proposed": [
     {
-      "name": "T_king_safety_mix",
-      "title": "King safety: stronger king danger weights (from repeating mistakes)",
+      "name": "T_auto_lmr_base_80",
+      "title": "Search: look a little deeper at late moves",
+      "kind": "phone",
+      "version": "7",
       "options_a": [
-        "P KING_DANGER=110",
-        "P KING_THREATS=110",
-        "P KING_ATTACKER=28"
+        "P LMR_BASE=80"
       ],
       "options_b": [
-        "P KING_DANGER=90",
-        "P KING_THREATS=90",
-        "P KING_ATTACKER=23"
+        "P LMR_BASE=100"
       ],
+      "max_games": 3000,
+      "fixed": false,
       "tc": "10+0.1",
-      "max_games": 1080,
+      "a_nodes": 684126,
+      "b_nodes": 684126,
       "reason": "king safety",
       "count": 4
     },
     {
-      "name": "T_positional_mix",
-      "title": "Positional plan: lower futility & RFP aggressiveness (from repeating mistakes)",
+      "name": "T_auto_see_quiet_62",
+      "title": "Search: skip fewer quiet moves that lose material",
+      "kind": "phone",
+      "version": "7",
       "options_a": [
-        "P RFP_MARGIN=50",
-        "P FUTILITY_BASE=95",
-        "P FUTILITY_STEP=75"
+        "P SEE_QUIET=62"
       ],
       "options_b": [
-        "P RFP_MARGIN=39",
-        "P FUTILITY_BASE=81",
-        "P FUTILITY_STEP=65"
+        "P SEE_QUIET=46"
       ],
+      "max_games": 3000,
+      "fixed": false,
       "tc": "10+0.1",
-      "max_games": 1080,
+      "a_nodes": 684126,
+      "b_nodes": 684126,
       "reason": "bad plan",
       "count": 4
     }
   ],
-  "newly_queued": [],
-  "total_queued": 11
+  "newly_queued": [
+    "T_auto_lmr_base_80",
+    "T_auto_see_quiet_62"
+  ],
+  "total_queued": 13
 }

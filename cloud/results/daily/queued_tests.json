@@ -429,5 +429,43 @@
     "b_nodes": 684126,
     "max_games": 2000,
     "fixed": true
+  },
+  {
+    "name": "T_auto_lmr_base_80",
+    "title": "Search: look a little deeper at late moves",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_BASE=80"
+    ],
+    "options_b": [
+      "P LMR_BASE=100"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126,
+    "reason": "king safety",
+    "count": 4
+  },
+  {
+    "name": "T_auto_see_quiet_62",
+    "title": "Search: skip fewer quiet moves that lose material",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P SEE_QUIET=62"
+    ],
+    "options_b": [
+      "P SEE_QUIET=46"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126,
+    "reason": "bad plan",
+    "count": 4
   }
 ]
