@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "Network counts fully in endgames too",
- "seconds": 249224.87427139282,
- "updated": 1798781896.2923265,
+ "left": 0,
+ "next": null,
+ "seconds": 249982.2222213745,
+ "updated": 1798782703.0276542,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -774,6 +774,9 @@
   },
   "T_auto_futility_wide": {
    "time": 1798781896.2920768
+  },
+  "T_auto_net_full_endgame": {
+   "time": 1798782703.0273798
   }
  },
  "problems": [
