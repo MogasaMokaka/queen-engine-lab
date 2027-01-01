@@ -55,6 +55,9 @@ def test_new_files_need_a_yes(repo):
 
 def test_a_public_file_cannot_need_a_private_one(repo):
     assert push(repo({"good.py": b"from lab import kaggle, sprt\n"})) == ["good.py: needs a private file"]
+    assert push(repo({"good.py": b"from laboratory import kaggle_side\n"})) == [
+        "good.py: needs a private file"
+    ]
 
 
 def test_secrets_are_found_also_in_packed_files_and_never_shown(repo):

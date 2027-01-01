@@ -6,6 +6,7 @@
 .github/workflows/daily-learn.yml
 .github/workflows/draws.yml
 .github/workflows/exam.yml
+.github/workflows/laboratory.yml
 .github/workflows/look.yml
 .github/workflows/queue.yml
 .github/workflows/quick.yml
@@ -171,6 +172,12 @@ lab/wide_book_starts.epd
 lab/wide_test.py
 lab/wishes.py
 lab/worker.py
+laboratory/README.md
+laboratory/THREATS.md
+laboratory/__init__.py
+laboratory/ideas.py
+laboratory/matches.py
+laboratory/measure.py
 look.json
 pyproject.toml
 pytests/__init__.py
@@ -196,6 +203,7 @@ pytests/test_hands_off.py
 pytests/test_heat.py
 pytests/test_ideas_exam.py
 pytests/test_kaggle.py
+pytests/test_laboratory.py
 pytests/test_lessons.py
 pytests/test_live.py
 pytests/test_losses.py
@@ -231,6 +239,8 @@ scripts/cloud-tools.sh
 scripts/deploy.ps1
 scripts/hooks/pre-push
 scripts/install-task.ps1
+scripts/laboratory-save.sh
+scripts/laboratory-tools.sh
 scripts/save-daily.sh
 scripts/save-results.sh
 scripts/start.ps1
@@ -269,3 +279,4 @@ tests/engine.rs
 tests/ideas.rs
 tests/perft.rs
 tests/style.rs
+tests/two_networks.rs

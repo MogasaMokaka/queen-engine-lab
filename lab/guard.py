@@ -40,6 +40,13 @@ KEPT_PRIVATE = (
     "pytests/test_kaggle.py",
     "pytests/test_kaggle_auto.py",
     "scripts/lab-key.ps1",
+    "scripts/publish-laboratory.py",
+    "laboratory/kaggle_side.py",
+    "laboratory/endgame_data.py",
+    "laboratory/trainer/",
+    "laboratory/kaggle.json",
+    "pytests/test_laboratory_kaggle.py",
+    ".github/workflows/laboratory-kaggle.yml",
     "scripts/phone-away.ps1",
     "pytests/test_phone_away.py",
     "logs/",
@@ -51,10 +58,16 @@ KEPT_PRIVATE = (
 )
 MODULES = (
     rb"(?m)^\s*(?:from lab import [^\n]*\b(?:kaggle|loop|loop_data)\b"
-    rb"|import lab\.(?:kaggle|loop)|from lab\.(?:kaggle|loop))"
+    rb"|import lab\.(?:kaggle|loop)|from lab\.(?:kaggle|loop)"
+    rb"|from laboratory import [^\n]*\bkaggle_side\b|(?:import|from) laboratory\.kaggle_side)"
 )
 APPROVED = ROOT / "data" / "public.txt"
-RESULTS = ("cloud/games/", "cloud/results/", "cloud/input/")  # made by our programs, checked inside
+RESULTS = (
+    "cloud/games/",
+    "cloud/results/",
+    "cloud/input/",
+    "cloud/laboratory/",
+)  # made by our programs, checked inside
 BAD = {
     "a Lichess token": rb"lip_[A-Za-z0-9]{12,}",
     "a Telegram token": rb"\b\d{8,10}:[A-Za-z0-9_-]{30,}",

@@ -16,10 +16,10 @@ from lab.guard import KEPT_PRIVATE, problems, unknown
 AUTHOR, MAIL = "MogasaMokaka", "100761623+MogasaMokaka@users.noreply.github.com"
 
 
-def git(*args: str, where=HERE) -> str:
+def git(*args: str, where=None) -> str:
     env = {**os.environ, "TZ": "UTC"}
     run = subprocess.run(
-        ["git", "-C", str(where), *args], capture_output=True, text=True, env=env, check=True
+        ["git", "-C", str(where or HERE), *args], capture_output=True, text=True, env=env, check=True
     )
     return run.stdout
 
