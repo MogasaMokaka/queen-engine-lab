@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 0,
- "next": null,
- "seconds": 245618.25031280518,
- "updated": 1798778194.5193963,
+ "left": 2,
+ "next": "Search: skip fewer quiet moves when behind",
+ "seconds": 246813.80292987823,
+ "updated": 1798779443.7331824,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -768,6 +768,9 @@
   },
   "T_auto_see_quiet_62": {
    "time": 1798778194.5191472
+  },
+  "T_auto_clock_share_21": {
+   "time": 1798779443.7329311
   }
  },
  "problems": [
