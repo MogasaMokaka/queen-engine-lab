@@ -175,9 +175,11 @@ lab/worker.py
 laboratory/README.md
 laboratory/THREATS.md
 laboratory/__init__.py
+laboratory/compare.py
 laboratory/ideas.py
 laboratory/matches.py
 laboratory/measure.py
+laboratory/speed.json
 look.json
 pyproject.toml
 pytests/__init__.py

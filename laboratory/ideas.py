@@ -89,8 +89,11 @@ def next_match(idea: str, state: dict, results: dict[str, dict], networks: dict)
             matches = threads_matches(number)
         else:
             nets = networks.get(str(number))
-            if not nets:
+            if nets is None:
                 return None
+            if not nets:  # the training failed for good
+                fail(s, f"training {number}")
+                continue
             choices = endgame_choices(number, nets)
             for m in choices:
                 if m["name"] not in results:
