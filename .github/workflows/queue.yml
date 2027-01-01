@@ -5,6 +5,9 @@ name: Test queue
 
 on:
   workflow_dispatch:
+  push: # a new network from Kaggle is tested at once
+    branches: [main]
+    paths: ["cloud/results/network/leela-*.nn"]
   schedule:
     - cron: "17 * * * *" # only in case the chain ever breaks
 

@@ -97,6 +97,7 @@ lab/jobs.py
 lab/kaggle_chain.py
 lab/king_defence.py
 lab/laptop_speed.py
+lab/lessons.py
 lab/line_trial.py
 lab/live_heat.py
 lab/live_report.py
@@ -195,6 +196,7 @@ pytests/test_hands_off.py
 pytests/test_heat.py
 pytests/test_ideas_exam.py
 pytests/test_kaggle.py
+pytests/test_lessons.py
 pytests/test_live.py
 pytests/test_losses.py
 pytests/test_make_book.py

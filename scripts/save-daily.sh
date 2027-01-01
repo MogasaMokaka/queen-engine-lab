@@ -3,7 +3,8 @@
 # are made again from the newest state before every attempt: two saves at once can never spoil each other.
 set -euo pipefail
 D=cloud/results/daily
-OWN=(analysis.json mistake_exam.jsonl opening_fixes.json seen.json train_mix.json unchecked.jsonl book_candidate.txt)
+OWN=(analysis.json mistake_exam.jsonl opening_fixes.json seen.json train_mix.json unchecked.jsonl book_candidate.txt
+  lessons-own.bin.gz lessons-pool.bin.gz lessons.json)
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 keep=$(mktemp -d)

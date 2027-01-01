@@ -67,6 +67,8 @@ jobs:
           python -m lab.mistake_exam sync
           python -m lab.daily_openings
           python -m lab.daily_train
+          python -m lab.lessons own
+          python -m lab.lessons pool
       - name: Choose tests, refresh the version state, save
         if: steps.due.outputs.go == 'true'
         run: bash scripts/save-daily.sh

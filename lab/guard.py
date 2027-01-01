@@ -35,6 +35,8 @@ KEPT_PRIVATE = (
     ".github/workflows/kaggle-auto.yml",
     ".github/workflows/post-v7.yml",
     "pytests/test_kaggle.py",
+    "pytests/test_kaggle_auto.py",
+    "scripts/lab-key.ps1",
     "logs/",
     "state/",
     ".env",
