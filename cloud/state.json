@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Auto v7 (phone): SEE_CAPTURE=77 vs 97",
- "seconds": 304577.47283267975,
- "updated": 1798838404.6747308,
+ "left": 1,
+ "next": "Auto v7 (phone): DELTA=245 vs 200",
+ "seconds": 307206.5237467289,
+ "updated": 1798841050.3674567,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -855,6 +855,9 @@
   },
   "T_auto_v7_phone_see_capture_117": {
    "time": 1798838399.2929978
+  },
+  "T_auto_v7_phone_see_capture_77": {
+   "time": 1798841047.673755
   }
  },
  "problems": [
