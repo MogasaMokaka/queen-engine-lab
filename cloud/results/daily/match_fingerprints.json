@@ -43,5 +43,20 @@
     "version": "9",
     "kind": "phone",
     "fingerprint": "ced2a197c3c4b6e2"
+  },
+  "Z_final_v10_c1248a": {
+    "version": "10",
+    "kind": "fast",
+    "fingerprint": "c1248a3b86eda4fa"
+  },
+  "Z_long_v10_c1248a_3000": {
+    "version": "10",
+    "kind": "long",
+    "fingerprint": "c1248a3b86eda4fa"
+  },
+  "Z_phone_v10_c1248a_2000": {
+    "version": "10",
+    "kind": "phone",
+    "fingerprint": "c1248a3b86eda4fa"
   }
 }

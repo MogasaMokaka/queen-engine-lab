@@ -70,7 +70,7 @@
   },
   "v7_ebb182": {
     "label": "v7_ebb182",
-    "time": 1798786234.4254572,
+    "time": 1798797058.8701282,
     "total": 28,
     "decides": false,
     "normal": {
@@ -109,6 +109,29 @@
       "matched_best": 6,
       "total": 28,
       "pct": 57,
+      "nodes": 8000,
+      "decides": false
+    },
+    "passed": true
+  },
+  "v10_c1248a": {
+    "label": "v10_c1248a",
+    "time": 1798797059.7241988,
+    "total": 28,
+    "decides": false,
+    "normal": {
+      "avoided": 16,
+      "matched_best": 7,
+      "total": 28,
+      "pct": 57,
+      "nodes": 20000,
+      "decides": false
+    },
+    "phone": {
+      "avoided": 19,
+      "matched_best": 7,
+      "total": 28,
+      "pct": 68,
       "nodes": 8000,
       "decides": false
     },
