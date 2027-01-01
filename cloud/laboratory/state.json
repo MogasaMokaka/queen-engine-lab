@@ -1,0 +1,17 @@
+{
+ "ideas": {
+  "A": {
+   "state": "open",
+   "attempt": 1,
+   "failed": []
+  },
+  "B": {
+   "state": "open",
+   "attempt": 1,
+   "failed": []
+  }
+ },
+ "played": {
+  "A": 1798803560.4468215
+ }
+}
