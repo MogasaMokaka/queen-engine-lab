@@ -1,0 +1,59 @@
+# Exams of single chess ideas: promotions and pawn moves (lab/ideas_exam.py), won endgames (lab/progress.py).
+name: Study
+on:
+  push:
+    branches: [study]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+    strategy:
+      fail-fast: false
+      max-parallel: 2 # the queue uses 18 of the 20 free machines
+      matrix:
+        part: [wishes-0, wishes-1]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          export PYTHONPATH=. PART=${{ matrix.part }}
+          if [ "$PART" = promotions ]; then
+            python -m lab.ideas_exam promotions study-promotions.jsonl
+            for net in leela-3-1024-10 leela-8-1024-25; do
+              for way in 0 1 2; do
+                python -m lab.ideas_exam solve "$PWD/cloud/results/network/$net.nn" study-promotions.jsonl "P KNIGHT_PROMOTION=$way"
+              done
+            done | tee study-solved.txt
+          elif [ "$PART" = marks ]; then # every new network takes all exams
+            nets=$(ls "$PWD"/cloud/results/network/leela-{3,7,8}-*.nn $(ls -v "$PWD"/cloud/results/network/leela-1[4-9]-*.nn "$PWD"/cloud/results/network/leela-[2-9][0-9]-*.nn 2>/dev/null))
+            python -m lab.exam mark ../queen-tools/builds/base-5.exe $nets | tee study-marks.txt
+            for net in $nets; do
+              python -m lab.ideas_exam solve "$net" lab/exam_promotions.jsonl
+            done | tee -a study-marks.txt
+          elif [ "${PART%-*}" = wishes ]; then # the owner: protect pieces, attack with a plan
+            python -m lab.wishes run "${PART#wishes-}" 2 "study-$PART.jsonl"
+          elif [ "${PART%-*}" = live ] || [ "${PART%-*}" = match ]; then
+            python -m lab.progress run "$PART" "study-$PART.jsonl"
+          else
+            python -m lab.ideas_exam pawns "${PART#pawns-}" 2 "study-$PART.jsonl"
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: study-${{ matrix.part }}
+          path: study-*
+          retention-days: 30

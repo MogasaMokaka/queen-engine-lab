@@ -1,0 +1,155 @@
+# The laboratory: new ideas for the engine on the branch "laboratory", apart from everything that is live.
+# This file must be on main, because GitHub starts timed jobs only from there; all its programs and notes are
+# on the branch. It writes only to that branch. Two machines at most: the normal test queue uses 18 of the 20.
+name: Laboratory
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto: next match. proof: a few games that count for nothing. measure: speed and memory"
+        type: choice
+        options: [auto, proof, measure]
+        default: auto
+  schedule:
+    - cron: "37 * * * *" # the runs start each other; this is for a broken chain and new networks
+permissions:
+  contents: read
+concurrency:
+  group: laboratory
+  cancel-in-progress: false
+env:
+  PYTHONUNBUFFERED: "1"
+  MODE: ${{ inputs.mode || 'auto' }}
+jobs:
+  plan:
+    if: github.repository == 'MogasaMokaka/queen-engine-lab' && inputs.mode != 'measure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      go: ${{ steps.plan.outputs.go }}
+      plan: ${{ steps.plan.outputs.plan }}
+      parts: ${{ steps.plan.outputs.parts }}
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: laboratory
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: live
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - id: plan
+        run: python -m laboratory.matches plan
+      - id: key
+        run: echo "key=${{ hashFiles('src/**', 'Cargo.*', 'live/src/**', 'live/Cargo.*', 'scripts/laboratory-tools.sh') }}" >> "$GITHUB_OUTPUT"
+      - id: tools
+        if: steps.plan.outputs.go == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/laboratory-tools
+          key: laboratory-${{ steps.key.outputs.key }}
+          lookup-only: true
+      - if: steps.plan.outputs.go == 'true' && steps.tools.outputs.cache-hit != 'true'
+        run: bash scripts/laboratory-tools.sh live
+
+  play:
+    name: "Play: ${{ fromJson(needs.plan.outputs.plan || '{}').notes.match.name }} [${{ matrix.part }}]"
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: laboratory
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/laboratory-tools
+          key: laboratory-${{ needs.plan.outputs.key }}
+          fail-on-cache-miss: true
+      - env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          export QUEEN_TOOLS="$HOME/laboratory-tools"
+          python -m laboratory.matches play ${{ matrix.part }}
+      - if: failure()
+        run: tail -n 25 out/*.log || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: games-${{ matrix.part }}
+          path: out/*.pgn
+          retention-days: 90 # the counts are kept for good, the games for three months
+          if-no-files-found: ignore
+
+  combine:
+    needs: [plan, play]
+    if: ${{ !cancelled() && needs.plan.outputs.go == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # the notes, on the branch laboratory
+      actions: write # the next run
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: laboratory
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/download-artifact@v8
+        with:
+          path: parts
+      - env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          python -m laboratory.matches combine parts
+          bash scripts/laboratory-save.sh "Laboratory: ${{ fromJson(needs.plan.outputs.plan).notes.match.name }}"
+      - if: inputs.mode != 'proof'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run laboratory.yml --ref main
+
+  measure:
+    if: github.repository == 'MogasaMokaka/queen-engine-lab' && inputs.mode == 'measure'
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: laboratory
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      # The phone's program is built without endgame tables, too.
+      - shell: bash # a failed test ends this job, although its words go through a filter
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal >/dev/null && rustup default 1.101.0
+          export RUSTFLAGS="-C target-cpu=native"
+          cargo test --release --no-default-features -q 2>&1 | grep -E "test result|FAILED|error"
+          cargo build --release --no-default-features -q --bin queen-engine
+          target/release/queen-engine bench 12
+          QUEEN_TOOLS="$HOME/laboratory-tools" python -m laboratory.measure target/release/queen-engine
+      - uses: actions/upload-artifact@v7
+        with:
+          name: speed-${{ matrix.machine }}
+          path: speed-*.json

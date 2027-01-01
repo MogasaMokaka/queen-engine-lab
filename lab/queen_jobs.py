@@ -1,0 +1,67 @@
+"""The queen-style tests that were waiting when strength became the goal (28 Dec 2026).
+Not run any more; kept so they can be picked up again."""
+
+from lab.jobs import HALF, OWN, PART_A, PART_B, PLAIN, STYLE_BUILD, Job, match, versus
+
+JOBS = [
+    versus(
+        "W_play_on",
+        "Playing on from winning positions",
+        "10+0",
+        55,
+        "--openings",
+        "missed_wins.epd",
+        plan=False,
+    ),
+    versus("W_clock_3", "New clock use, like 3+0", "10+0", 55),
+    versus("W_clock_1", "New clock use, like 1+0", "6+0", 50),
+    versus("W_clock_5", "New clock use, like 5+0", "15+0", 50),
+    match("B_style50", "QueenStyle 50 against 0", ["QueenStyle=50"], ["QueenStyle=0"], STYLE_BUILD),
+    match("B_style75", "QueenStyle 75 against 0", ["QueenStyle=75"], ["QueenStyle=0"], STYLE_BUILD),
+    match("T_margin25", "Tuning: smaller opening margin", [PLAIN, "Style Margin=25"], [PLAIN]),
+    match("T_half", "Tuning: half-strength queen bonuses", [PLAIN, *HALF], [PLAIN]),
+    match("P_keep", "Queen term: avoid equal trades", [PLAIN, "Style Keep=20"], [PLAIN]),
+    match("P_team", "Queen term: attacks with a minor piece", [PLAIN, "Style Team=6"], [PLAIN]),
+    match("P_storm", "Queen term: opposite-side attack", [PLAIN, "Style Storm=10"], [PLAIN]),
+    match("P_fork", "Queen term: double attacks", [PLAIN, "Style Fork=25"], [PLAIN]),
+    match(
+        "P_book",
+        "Textbook opening book",
+        ["OwnBook=true"],
+        [PLAIN],
+        PART_A,
+        "--openings",
+        "book_openings.epd",
+    ),
+    match(
+        "P_qa5_vs_qd6",
+        "Scandinavian: Qa5 against Qd6",
+        ["Book Scandinavian=1"],
+        ["Book Scandinavian=2"],
+        PART_A,
+        "--openings",
+        "scandinavian.epd",
+    ),
+    Job("openings_discover", "Our own openings: search for queen setups", "lab.discover"),
+    Job("openings_trial", "Our own openings: trial games for every setup", "lab.line_trial"),
+    match(
+        "N_own_vs_none",
+        "Our own openings against no book",
+        [OWN],
+        [PLAIN],
+        PART_B,
+        "--openings",
+        "own_openings.epd",
+    ),
+    match(
+        "N_own_vs_textbook",
+        "Our own openings against the textbook book",
+        [OWN],
+        ["OwnBook=true"],
+        PART_B,
+        "--openings",
+        "own_openings.epd",
+    ),
+    Job("nn_data", "Our own network: making training games", "lab.nn", ["data"]),
+    Job("nn_train", "Our own network: training", "lab.nn", ["train"]),
+]

@@ -1,0 +1,280 @@
+# The test queue of this engine. One run plays one test, cut into parts for up to 18 machines,
+# puts the parts together, saves the result in cloud/ and starts the next run.
+# Only GitHub's free standard machines. No secrets, and no bot: nothing here plays on Lichess.
+name: Test queue
+
+on:
+  workflow_dispatch:
+  push: # a new network from Kaggle is tested at once
+    branches: [main]
+    paths: ["cloud/results/network/leela-*.nn"]
+  schedule:
+    - cron: "17 * * * *" # only in case the chain ever breaks
+
+permissions:
+  contents: read
+
+concurrency:
+  group: queue
+  cancel-in-progress: false
+
+env:
+  QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  plan:
+    # The private copy of this repository has this file too; the queue only runs in the public one.
+    if: github.repository == 'MogasaMokaka/queen-engine-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      go: ${{ steps.plan.outputs.go }}
+      key: ${{ steps.key.outputs.key }}
+      plan: ${{ steps.plan.outputs.plan }}
+      parts: ${{ steps.plan.outputs.parts }}
+      tables: ${{ steps.plan.outputs.tables }}
+      network: ${{ steps.plan.outputs.network }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - id: plan
+        run: python -m lab.cloud plan
+      # The same programs for all parts of this run, even if the code changes meanwhile.
+      - id: key
+        run: echo "key=${{ hashFiles('src/**', 'Cargo.toml', 'Cargo.lock', 'scripts/cloud-tools.sh') }}" >> "$GITHUB_OUTPUT"
+      - id: tools
+        if: steps.plan.outputs.go == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/queen-tools/*
+          key: tools-${{ steps.key.outputs.key }}
+          lookup-only: true
+      - if: steps.plan.outputs.go == 'true' && steps.tools.outputs.cache-hit != 'true'
+        run: bash scripts/cloud-tools.sh
+
+  tables:
+    needs: plan
+    if: needs.plan.outputs.tables == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - id: tables
+        uses: actions/cache@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          lookup-only: true
+      - if: steps.tables.outputs.cache-hit != 'true'
+        run: bash scripts/cloud-tables.sh
+
+  play:
+    # The laptop reads from this name what is really being played.
+    name: "Play: ${{ fromJson(needs.plan.outputs.plan || '{}').title }} [${{ matrix.part }}]"
+    needs: [plan, tables]
+    if: ${{ !cancelled() && needs.plan.outputs.go == 'true' && needs.tables.result != 'failure' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/*
+          key: tools-${{ needs.plan.outputs.key }}
+          fail-on-cache-miss: true
+      - if: needs.plan.outputs.tables == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      # Training uses the scored positions of all rounds so far.
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-1
+          key: scored-1
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 1
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-2
+          key: scored-2
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 2
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-3
+          key: scored-3
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 3
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-4
+          key: scored-4
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 4
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-5
+          key: scored-5
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 5
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-6
+          key: scored-6
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 6
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-7
+          key: scored-7
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 7
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-8
+          key: scored-8
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 8
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-9
+          key: scored-9
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 9
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-10
+          key: scored-10
+          fail-on-cache-miss: true
+      # From round 7 on also positions from our lost games.
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 6
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-hard-7
+          key: scored-hard-7
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 7
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-hard-8
+          key: scored-hard-8
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 8
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-hard-9
+          key: scored-hard-9
+          fail-on-cache-miss: true
+      - if: fromJson(needs.plan.outputs.plan).kind == 'train' && needs.plan.outputs.network > 9
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/scored-hard-10
+          key: scored-hard-10
+          fail-on-cache-miss: true
+      - name: Play part ${{ matrix.part }}
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          mkdir -p ../queen-tools/network/scored
+          for d in "$HOME"/scored-*; do [ -d "$d" ] && cp "$d"/*.bin ../queen-tools/network/scored/; done
+          python -m lab.cloud play ${{ matrix.part }}
+      - if: failure()
+        run: tail -n 25 out/*.log || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.part }}
+          path: out/
+          retention-days: 1
+          if-no-files-found: ignore
+
+  combine:
+    needs: [plan, play]
+    if: ${{ !cancelled() && needs.plan.outputs.go == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # saves the results
+      actions: write # starts the next run
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/*
+          key: tools-${{ needs.plan.outputs.key }}
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          path: parts
+      - name: Put the parts together
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          mkdir -p parts
+          ln -s "$HOME/queen-tools" ../queen-tools
+          python -m lab.cloud combine parts
+      - if: fromJson(needs.plan.outputs.plan).kind == 'data'
+        run: |
+          mkdir -p "$HOME/scored-${{ needs.plan.outputs.network }}"
+          find parts -name '*.bin' -exec cp {} "$HOME/scored-${{ needs.plan.outputs.network }}/" \;
+      - if: fromJson(needs.plan.outputs.plan).kind == 'data'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/scored-${{ needs.plan.outputs.network }}
+          key: scored-${{ needs.plan.outputs.network }}
+      - if: fromJson(needs.plan.outputs.plan).kind == 'hard'
+        run: |
+          mkdir -p "$HOME/scored-hard-${{ needs.plan.outputs.network }}"
+          find parts -name '*.bin' -exec cp {} "$HOME/scored-hard-${{ needs.plan.outputs.network }}/" \;
+      - if: fromJson(needs.plan.outputs.plan).kind == 'hard'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/scored-hard-${{ needs.plan.outputs.network }}
+          key: scored-hard-${{ needs.plan.outputs.network }}
+      # The positions are in the cache now; their copies would fill the free storage.
+      - if: fromJson(needs.plan.outputs.plan).kind == 'data' || fromJson(needs.plan.outputs.plan).kind == 'hard'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for a in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=50" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$a" || true
+          done
+      - name: Save the results
+        env:
+          NAME: ${{ fromJson(needs.plan.outputs.plan).name }}
+        run: bash scripts/save-results.sh "$NAME"
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run queue.yml --ref main
+      - name: Start the nightly learning if its own start was dropped
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(python -m lab.daily_due --wait 25)" = false ] || gh workflow run daily-learn.yml --ref main -f only_if_due=true

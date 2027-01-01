@@ -1,0 +1,52 @@
+# Tries a change of the engine before the test queue uses it: style, tests, same moves as
+# before with every switch off, and a short search with each new switch on.
+name: Check
+on:
+  push:
+    branches: [next]
+permissions:
+  contents: read
+jobs:
+  tables:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      - run: pip install -q chess==2.1.0
+      - run: rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+      - run: cargo build --release -q --bin queen-engine
+      # Against an independent reader of the endgame tables.
+      - run: python -m lab.table_check target/release/queen-engine "$HOME/queen-tools/syzygy/wdl;$HOME/queen-tools/syzygy/dtz"
+
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install 1.101.0 --profile minimal --component rustfmt,clippy && rustup default 1.101.0
+      - run: cargo fmt --check || { cargo fmt; git diff; }
+      - run: cargo clippy --release --all-targets -- -D warnings
+      - run: cargo test --release --no-fail-fast
+      - run: bash scripts/try-switches.sh
+      # A tiny network from start to end: games, training, games played by the network.
+      - run: |
+          cargo build --release -q --bins
+          T=target/release; $T/datagen a 4 40000 | tail -1
+          $T/trainer a net 4 3 | grep -E "epoch|saved"
+          $T/queen-engine bench 8 net/network.nn
+          $T/trainer_wide a wide 4 2 | grep -E "epoch|saved"
+          $T/queen-engine bench 8 wide/network.nn
+          touch starts.txt; $T/datagen b 4 4000 starts.txt net/network.nn | tail -1
+      # The build of the queue itself: how fast with and without the newest network?
+      - run: |
+          bash scripts/cloud-tools.sh | tail -3
+          net=$(ls cloud/results/network/network-*.nn | sort -V | tail -1); E=$HOME/queen-tools/builds/base-5.exe
+          for i in 1 2 3; do echo "queue build: $($E bench 14)"; echo "queue build, network: $($E bench 14 $net)"; done

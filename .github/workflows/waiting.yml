@@ -1,0 +1,39 @@
+# Do we play worse after thinking on the opponent's time? See lab/ponder_check.py and lab/replay.py.
+name: Waiting
+on:
+  push:
+    branches: [waiting]
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1] # the queue uses 18 of the 20 free machines
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          python -m lab.replay ${{ matrix.part }} 50 waiting-replay-${{ matrix.part }}.jsonl
+          python -m lab.ponder_check play ${{ matrix.part }} 2 80 waiting-check-${{ matrix.part }}.jsonl
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: waiting-${{ matrix.part }}
+          path: waiting-*.jsonl
+          retention-days: 5

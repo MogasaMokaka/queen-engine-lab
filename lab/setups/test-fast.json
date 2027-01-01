@@ -1,0 +1,12 @@
+{
+ "cmd": "../queen-tools/builds/queen-2b53cb688439.exe",
+ "options": {
+  "Threads": 1,
+  "QueenStyle": 0,
+  "Move Overhead": 69,
+  "Max Move Time": 100,
+  "Hash": 16
+ },
+ "ponder": false,
+ "margin": 50
+}

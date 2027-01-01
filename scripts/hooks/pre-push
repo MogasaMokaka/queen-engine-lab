@@ -1,0 +1,4 @@
+#!/bin/sh
+# Git runs this before each push of the public copy; see lab/guard.py.
+root="$(cd "$(dirname "$0")/../.." && pwd -W 2>/dev/null || pwd)"
+PYTHONPATH="$root" exec python -m lab.guard

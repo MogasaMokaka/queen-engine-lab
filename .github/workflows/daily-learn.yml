@@ -1,0 +1,81 @@
+# Daily self-learning cycle on the PUBLIC queen-engine-lab repository.
+# Every night from 02:00 EAT (23:00 UTC) on. NO secrets, NO tokens, public games only.
+# GitHub drops scheduled starts when it is busy, mostly at full hours: so three starts at odd minutes, and
+# the test queue starts it too when it is missing. A start does nothing if the night's work is saved.
+name: Daily learn
+on:
+  schedule:
+    - cron: "11 23 * * *"
+    - cron: "43 0 * * *"
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+    inputs:
+      since_hours:
+        description: "Hours back to fetch (empty = auto since last run)"
+        required: false
+        default: ""
+      only_if_due:
+        description: "Do nothing if the night's work is done"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: write # starts the queue if it stands still
+concurrency:
+  group: daily-learn
+  cancel-in-progress: false
+jobs:
+  learn:
+    if: github.repository == 'MogasaMokaka/queen-engine-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - id: due
+        env:
+          ALWAYS: ${{ github.event_name == 'workflow_dispatch' && !inputs.only_if_due }}
+        run: |
+          go=$([ "$ALWAYS" = true ] && echo true || python -m lab.daily_due)
+          echo "Still to do: $go"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - if: steps.due.outputs.go == 'true'
+        run: pip install -q chess==2.1.0
+      - if: steps.due.outputs.go == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+      - if: steps.due.outputs.go == 'true'
+        run: |
+          bash scripts/cloud-tools.sh | tail -3
+          ln -sfn "$HOME/queen-tools" ../queen-tools
+      - name: Collect the new games, analyse them, update exam, openings and training list
+        if: steps.due.outputs.go == 'true'
+        env:
+          SINCE: ${{ inputs.since_hours }}
+        run: |
+          python -m lab.daily_collect ${SINCE:+--since-hours "$SINCE"}
+          python -m lab.daily_analyze
+          python -m lab.mistake_exam sync
+          python -m lab.daily_openings
+          python -m lab.daily_train
+          python -m lab.lessons own
+          python -m lab.lessons pool
+      - name: Choose tests, refresh the version state, save
+        if: steps.due.outputs.go == 'true'
+        run: bash scripts/save-daily.sh
+      - name: Start the test queue if it stands still
+        if: steps.due.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          busy=$(gh run list -w queue.yml -L 10 --json status --jq '[.[] | select(.status != "completed")] | length')
+          [ "$busy" != 0 ] || gh workflow run queue.yml --ref main

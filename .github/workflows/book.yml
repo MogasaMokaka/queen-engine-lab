@@ -1,0 +1,33 @@
+# Builds our own opening book. See lab/wide_book.py.
+name: Book
+on:
+  push:
+    branches: [book]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [white, black] # the queue uses 18 of the 20 free machines
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          python -m lab.wide_book build ${{ matrix.side }} 300 wide-${{ matrix.side }}.jsonl
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: book-${{ matrix.side }}
+          path: wide-*.jsonl
+          retention-days: 30

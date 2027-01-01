@@ -1,0 +1,25 @@
+# Read-only simulation on GitHub: verifies fingerprint locking, frozen v7,
+# dynamic v8 registration, missing expected_moves rejection, and v8 losing a match
+# (NOT published). Never writes to repo, never touches update_manifest.json or queue.yml.
+name: Simulate manifest
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulate:
+    if: github.repository == 'MogasaMokaka/queen-engine-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q pytest chess==2.1.0 requests
+      - name: Run fingerprint & v7/v8 simulation tests on GitHub
+        env:
+          PYTHONPATH: "."
+        run: pytest pytests/test_auto_update.py pytests/test_audit_fixes.py -v

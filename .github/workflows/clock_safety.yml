@@ -1,0 +1,105 @@
+# Full safety check for the two-bucket delay fix: 100 games at 3+0 and 100 games at 5+0
+# (200 games total), including long forced 120-move games, with real 0.17 s quick / 0.50 s slow
+# delays. Runs in parallel without touching the test queue.
+name: Clock safety
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  long-games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      QUEEN_RESULTS: ${{ github.workspace }}/cloud/results
+    strategy:
+      fail-fast: false
+      matrix:
+        cfg:
+          - "180-0"
+          - "180-1"
+          - "180-2"
+          - "180-3"
+          - "180-4"
+          - "180-5"
+          - "180-6"
+          - "180-7"
+          - "180-8"
+          - "180-9"
+          - "300-0"
+          - "300-1"
+          - "300-2"
+          - "300-3"
+          - "300-4"
+          - "300-5"
+          - "300-6"
+          - "300-7"
+          - "300-8"
+          - "300-9"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q chess==2.1.0
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/queen-tools/syzygy
+          key: syzygy-345
+          fail-on-cache-miss: true
+      - run: bash scripts/cloud-tools.sh | tail -3
+      - name: Play 10 games (including long 120-move games) with real 0.17/0.50 s delays
+        run: |
+          ln -s "$HOME/queen-tools" ../queen-tools
+          python - <<'PY'
+          import argparse, sys
+          from lab import jobs, laptop_speed, real_clock, short_test  # noqa: F401
+          from lab.match import TOOLS, frozen, openings
+
+          base_s, idx_s = "${{ matrix.cfg }}".split("-")
+          base, idx = int(base_s), int(idx_s)
+          program = frozen(TOOLS / "builds" / "base-5.exe")
+          net = short_test.file("leela-3-1024-10.nn")
+          opts = ["QueenStyle=0", "OwnBook=false", f"Network File={net}", "Threads=4", "Hash=128"]
+          here = laptop_speed.measure(
+              program,
+              [*opts[:2], f"Network File={short_test.file(short_test.MEASURED_WITH)}", *opts[3:]],
+          )
+          laptop_speed.clock(base, 0, here)
+          speed = 2 * here / laptop_speed.LAPTOP
+          print(f"BASE={base} IDX={idx} SPEED={speed:.2f} (here={here}, laptop={laptop_speed.LAPTOP})", flush=True)
+          plan = {
+              "a": opts,
+              "b": opts,
+              "lost": [0.17, 0.17],
+              "slow_lost": [0.50, 0.50],
+              "two_speed": True,
+          }
+          setups = short_test.sides(plan, str(program), speed)
+          fens = openings(50, 700 + base, "varied.epd")
+          flags = 0
+          games = 0
+          min_left = 1e9
+          for k in range(idx * 5, idx * 5 + 5):
+              # 2 of every 5 pairs force long games (go_on=120) to stress-test the endgame clock.
+              go_on = 120 if (k % 5 < 2) else 0
+              rules = argparse.Namespace(base=base, inc=0, speed=speed, endless=False, moves=300, go_on=go_on)
+              for white in ("A", "B"):
+                  g = real_clock.play(fens[k], white, setups, rules, 9000 + base * 100 + k * 2 + (white == "B"))
+                  h = dict(g.headers)
+                  games += 1
+                  la = float(h.get("LeftA", 999))
+                  lb = float(h.get("LeftB", 999))
+                  if go_on:
+                      min_left = min(min_left, la, lb)
+                  flagged = h.get("Termination") == "time forfeit" or "LongFlag" in h
+                  if flagged:
+                      flags += 1
+                  print(
+                      f"game {k} {white} (go_on={go_on}): term={h.get('Termination')} "
+                      f"longflag={h.get('LongFlag')} lasted={h.get('Lasted')} leftA={la:.1f} leftB={lb:.1f}",
+                      flush=True,
+                  )
+          print(f"SUMMARY base={base} idx={idx} games={games} flags={flags} min_left={min_left:.1f}s", flush=True)
+          sys.exit(1 if flags else 0)
+          PY

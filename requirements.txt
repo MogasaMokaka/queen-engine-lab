@@ -1,0 +1,7 @@
+chess
+matplotlib
+pytest
+ruff
+PyYAML
+requests
+zstandard
