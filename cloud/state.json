@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "Auto v7 (phone): LMR_DIVISOR=200 vs 222",
- "seconds": 271129.9655857086,
- "updated": 1798804470.2415047,
+ "left": 0,
+ "next": null,
+ "seconds": 273466.0743546486,
+ "updated": 1798806848.4566288,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -810,6 +810,9 @@
   },
   "T_auto_v7_phone_lmr_divisor_244": {
    "time": 1798804470.241177
+  },
+  "T_auto_v7_phone_lmr_divisor_200": {
+   "time": 1798806848.4562948
   }
  },
  "problems": [
