@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 0,
- "next": null,
- "seconds": 249982.2222213745,
- "updated": 1798782703.0276542,
+ "left": 2,
+ "next": "Search: pass with less depth",
+ "seconds": 251157.32177901268,
+ "updated": 1798783918.8494384,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -777,6 +777,9 @@
   },
   "T_auto_net_full_endgame": {
    "time": 1798782703.0273798
+  },
+  "T_auto_clock_early_22": {
+   "time": 1798783918.8492038
   }
  },
  "problems": [
