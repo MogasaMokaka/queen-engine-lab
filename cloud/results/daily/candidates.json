@@ -296,7 +296,15 @@
         "P CLOCK_BY_WORK": 1
       },
       "frozen": true,
-      "created_at": 1798817415.2510548
+      "created_at": 1798817415.2510548,
+      "rejected": {
+        "time": 1798822282.9465065,
+        "name": "Z_final_v11_e01774",
+        "kind": "fast",
+        "elo": 4.6,
+        "margin": 11.6,
+        "games": 600
+      }
     }
   }
 }
