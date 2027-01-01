@@ -12,6 +12,9 @@ on:
         default: auto
   schedule:
     - cron: "37 * * * *" # the runs start each other; this is for a broken chain and new networks
+  workflow_run: # a second clock, because GitHub starts only about one in six timed jobs: after the nightly pause
+    workflows: ["Test queue"]
+    types: [completed]
 permissions:
   contents: read
 concurrency:
