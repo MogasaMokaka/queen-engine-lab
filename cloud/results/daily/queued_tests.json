@@ -1276,5 +1276,52 @@
     "tc": "10+0.1",
     "a_nodes": 684126,
     "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_clock_clock_share_31",
+    "title": "Auto v7 (clock): CLOCK_SHARE=31 vs 26",
+    "kind": "clock",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_SHARE=31"
+    ],
+    "options_b": [
+      "P CLOCK_SHARE=26"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "15+0.17"
+  },
+  {
+    "name": "T_auto_v7_clock_clock_share_21",
+    "title": "Auto v7 (clock): CLOCK_SHARE=21 vs 26",
+    "kind": "clock",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_SHARE=21"
+    ],
+    "options_b": [
+      "P CLOCK_SHARE=26"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "15+0.17"
+  },
+  {
+    "name": "T_auto_v7_phone_futility_base_101",
+    "title": "Auto v7 (phone): FUTILITY_BASE=101 vs 81",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P FUTILITY_BASE=101"
+    ],
+    "options_b": [
+      "P FUTILITY_BASE=81"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
   }
 ]
