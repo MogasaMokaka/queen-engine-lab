@@ -30,3 +30,5 @@ default = ["tb"]
 tb = ["dep:pyrrhic-rs"]
 # Faster sliding attacks on CPUs with a quick PEXT instruction (Zen 3 and newer, Intel).
 pext = ["cozy-chess/pext"]
+# Only a measurement of the laboratory: what threats as inputs would cost (src/threat_cost.rs).
+threat-cost = []

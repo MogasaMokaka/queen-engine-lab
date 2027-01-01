@@ -12,6 +12,8 @@ pub mod search;
 pub mod see;
 pub mod style;
 pub mod tb;
+#[cfg(feature = "threat-cost")]
+pub mod threat_cost;
 pub mod time;
 pub mod tt;
 pub mod uci;

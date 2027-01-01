@@ -270,6 +270,7 @@ src/search.rs
 src/see.rs
 src/style.rs
 src/tb.rs
+src/threat_cost.rs
 src/time.rs
 src/training/trainer.rs
 src/tt.rs

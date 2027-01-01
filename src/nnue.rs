@@ -500,6 +500,8 @@ pub struct Accumulator {
     /// The last position with the king in each area, turned or not.
     by_area: [Vec<(Side, Men)>; 2],
     steps: Steps,
+    #[cfg(feature = "threat-cost")]
+    threats: crate::threat_cost::Threats,
 }
 
 impl Accumulator {
@@ -517,6 +519,8 @@ impl Accumulator {
                 add: Few::new(),
                 remove: Few::new(),
             },
+            #[cfg(feature = "threat-cost")]
+            threats: crate::threat_cost::Threats::new(net),
         }
     }
 
@@ -571,6 +575,15 @@ impl Accumulator {
     pub fn score(&mut self, net: &Network, b: &Board, ply: usize) -> i32 {
         let at = ply % KEPT;
         self.update(net, b, at);
+        #[cfg(feature = "threat-cost")]
+        {
+            let sides = [0, 1].map(|v| {
+                let blocks = &self.kept[v][at].values[..net.blocks];
+                // SAFETY: a block is nothing but its numbers, one after the other.
+                unsafe { std::slice::from_raw_parts(blocks.as_ptr().cast::<i16>(), net.hidden) }
+            });
+            std::hint::black_box(self.threats.work(b, ply, sides));
+        }
         let us = b.side_to_move();
         let stage = stage(b.occupied().len() as usize);
         let weights = &net.out[2 * stage * net.blocks..][..2 * net.blocks];
