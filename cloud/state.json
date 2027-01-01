@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 2,
  "next": "Version 8 long match (60+0.6, exact 3000 games, fp 99e6b7)",
- "seconds": 234810.31778788567,
- "updated": 1798765762.8572907,
+ "seconds": 237331.0232553482,
+ "updated": 1798768329.5063446,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -164,7 +164,24 @@
    ]
   }
  },
- "now": null,
+ "now": {
+  "name": "Z_long_2027-01-01",
+  "title": "Long match of the new version",
+  "games": 362,
+  "most": 600,
+  "score": [
+   41,
+   289,
+   32,
+   8.6,
+   13.9
+  ],
+  "note": {
+   "evidence": 0.0,
+   "bound": 2.94
+  },
+  "games_a_second": 0.1436108013365858
+ },
  "check": {
   "agrees": true,
   "laptop": {
