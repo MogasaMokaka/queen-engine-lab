@@ -6,8 +6,8 @@
  "failures": 0,
  "left": 2,
  "next": "Version 8 phone-speed match (684,126 nps, 2000 games, fp 99e6b7)",
- "seconds": 230086.6024067402,
- "updated": 1798760950.5250258,
+ "seconds": 234311.75505161285,
+ "updated": 1798765213.320802,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -167,20 +167,20 @@
  "now": {
   "name": "Z_long_v8_99e6b7_3000",
   "title": "Version 8 long match (60+0.6, exact 3000 games, fp 99e6b7)",
-  "games": 1080,
+  "games": 1440,
   "most": 3000,
   "score": [
-   68,
-   960,
-   52,
-   5.1,
-   6.0
+   94,
+   1277,
+   69,
+   6.0,
+   5.4
   ],
   "note": {
    "evidence": 0.0,
    "bound": 2.94
   },
-  "games_a_second": 0.09110508978912894
+  "games_a_second": 0.08520408946872064
  },
  "check": {
   "agrees": true,
