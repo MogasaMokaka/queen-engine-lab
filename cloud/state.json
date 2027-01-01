@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Search: skip fewer quiet moves when behind",
- "seconds": 246813.80292987823,
- "updated": 1798779443.7331824,
+ "left": 1,
+ "next": "Network counts fully in endgames too",
+ "seconds": 249224.87427139282,
+ "updated": 1798781896.2923265,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -771,6 +771,9 @@
   },
   "T_auto_clock_share_21": {
    "time": 1798779443.7329311
+  },
+  "T_auto_futility_wide": {
+   "time": 1798781896.2920768
   }
  },
  "problems": [
