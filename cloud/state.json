@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "Search: skip fewer quiet moves that lose material",
- "seconds": 243302.83587813377,
- "updated": 1798775836.7451458,
+ "left": 0,
+ "next": null,
+ "seconds": 245618.25031280518,
+ "updated": 1798778194.5193963,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -765,6 +765,9 @@
   },
   "T_auto_lmr_base_80": {
    "time": 1798775836.7448268
+  },
+  "T_auto_see_quiet_62": {
+   "time": 1798778194.5191472
   }
  },
  "problems": [
