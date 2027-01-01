@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Version 8 long match (60+0.6, exact 3000 games, fp 99e6b7)",
- "seconds": 240988.69060444832,
- "updated": 1798772090.8824515,
+ "left": 1,
+ "next": "Search: skip fewer quiet moves that lose material",
+ "seconds": 243302.83587813377,
+ "updated": 1798775836.7451458,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -762,6 +762,9 @@
   },
   "Z_final_v8_99e6b7": {
    "time": 1798748870.2981048
+  },
+  "T_auto_lmr_base_80": {
+   "time": 1798775836.7448268
   }
  },
  "problems": [
