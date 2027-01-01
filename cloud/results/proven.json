@@ -39,7 +39,8 @@
   "P SEE_CAPTURE": 97,
   "P DELTA": 200,
   "P ASPIRATION": 10,
-  "P CLOCK_BY_WORK": 1
+  "P CLOCK_BY_WORK": 1,
+  "P NULL_BASE": 4
  },
  "live_options": {
   "Threads": 4,
@@ -85,7 +86,8 @@
   "P SEE_CAPTURE": 97,
   "P DELTA": 200,
   "P ASPIRATION": 10,
-  "P CLOCK_BY_WORK": 1
+  "P CLOCK_BY_WORK": 1,
+  "P NULL_BASE": 4
  },
  "waiting": [
   {
@@ -392,6 +394,15 @@
    "part": "",
    "elo": 9.7,
    "margin": 8.8,
+   "games": 1080
+  },
+  {
+   "name": "T_auto_null_base_4",
+   "title": "Search: pass with less depth",
+   "time": 1798786232.537908,
+   "part": "",
+   "elo": 11.9,
+   "margin": 8.2,
    "games": 1080
   }
  ],
@@ -700,6 +711,15 @@
    "part": "",
    "elo": 9.7,
    "margin": 8.8,
+   "games": 1080
+  },
+  {
+   "name": "T_auto_null_base_4",
+   "title": "Search: pass with less depth",
+   "time": 1798786232.537908,
+   "part": "",
+   "elo": 11.9,
+   "margin": 8.2,
    "games": 1080
   }
  ],

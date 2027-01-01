@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Search: pass with less depth",
- "seconds": 251157.32177901268,
- "updated": 1798783918.8494384,
+ "left": 1,
+ "next": "Clock 3+2: keep more time for later",
+ "seconds": 253433.52219247818,
+ "updated": 1798786232.5423782,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -780,6 +780,9 @@
   },
   "T_auto_clock_early_22": {
    "time": 1798783918.8492038
+  },
+  "T_auto_null_base_4": {
+   "time": 1798786232.5421655
   }
  },
  "problems": [
@@ -1147,6 +1150,12 @@
   "T_auto_king_defender_8": {
    "new": [
     "P KING_DEFENDER=8"
+   ],
+   "live": null
+  },
+  "T_auto_null_base_4": {
+   "new": [
+    "P NULL_BASE=4"
    ],
    "live": null
   }
