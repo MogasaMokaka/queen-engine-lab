@@ -37,6 +37,8 @@ KEPT_PRIVATE = (
     "pytests/test_kaggle.py",
     "pytests/test_kaggle_auto.py",
     "scripts/lab-key.ps1",
+    "scripts/phone-pace.ps1",
+    "pytests/test_pace24.py",
     "logs/",
     "state/",
     ".env",

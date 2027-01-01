@@ -4,6 +4,8 @@ import json
 import time
 from pathlib import Path
 
+import pytest
+
 from bot import updater
 from bot.store import Store
 from lab import auto_manifest
@@ -415,3 +417,65 @@ def test_10_position_expected_moves_rejects_mismatch(tmp_path: Path, monkeypatch
         fake_bin, {}, expected_moves=[{"fen": f, "move": "a2a3"} for f in updater.KNOWN_POSITIONS]
     )
     assert ok2 and "10/10 matched" in msg2
+
+
+def full_update(tmp_path, live, version, files, damaged=False):
+    """A manifest that passes every gate, with small files."""
+    entries = []
+    for name, text in files.items():
+        src = tmp_path / f"{version}-{name}"
+        src.write_text(text, encoding="utf-8")
+        right = "0" * 64 if damaged else updater.sha256_file(src)
+        entries.append({"name": name, "local_path": str(src), "sha256": right})
+    return {
+        "version": version,
+        "kind": "full",
+        "files": entries,
+        "engine_options": {"Network File": f"{live}/net{version}.nn", "Own Book File": f"{live}/book.txt"},
+        "fast_match": {"won": True},
+        "long_match": {"won": True},
+        "phone_match": {"not_worse": True},
+    }
+
+
+def phone(tmp_path):
+    live = tmp_path / "live"
+    live.mkdir()
+    (live / "book.txt").write_text("old book", encoding="utf-8")
+    st = Store(tmp_path / "phone.db")
+    st.set("version", {"name": "7"})
+    st.set("engine_options", {"Network File": "net7.nn", "Own Book File": f"{live}/book.txt"})
+    return st, live
+
+
+def test_going_back_also_brings_back_a_file_of_the_same_name(tmp_path):
+    st, live = phone(tmp_path)
+    new = full_update(tmp_path, live, "9", {"net9.nn": "n9", "book.txt": "new book"})
+    assert updater.apply_update(st, new, tmp_path, live)[0]
+    assert (live / "book.txt").read_text(encoding="utf-8") == "new book"
+    updater.rollback(st, live, "test")
+    assert (live / "book.txt").read_text(encoding="utf-8") == "old book"
+    assert st.get("version") == {"name": "7"} and st.get("engine_options")["Network File"] == "net7.nn"
+
+
+@pytest.mark.parametrize("why", ["rejected", "damaged"])
+def test_a_waiting_update_that_cannot_be_installed_does_not_block_the_next_one(tmp_path, monkeypatch, why):
+    st, live = phone(tmp_path)
+    st.set("rejected_versions", ["9"] if why == "rejected" else [])
+    st.set("pending_update", full_update(tmp_path, live, "9", {"net9.nn": "n9"}, why == "damaged"))
+    later = full_update(tmp_path, live, "10", {"net10.nn": "n10"})
+    monkeypatch.setattr(updater, "fetch_manifest", lambda *a, **k: later)
+    gap = {"engine_bin": None, "in_tournament": False, "in_game": False}
+    assert updater.maybe_auto_update(st, tmp_path, live, **gap)
+    assert st.get("version") == {"name": "10"} and not st.get("pending_update")
+
+
+def test_without_internet_the_phone_plays_on_with_its_version(tmp_path, monkeypatch):
+    st, live = phone(tmp_path)
+
+    def offline(*a, **k):
+        raise OSError("no internet")
+
+    monkeypatch.setattr(updater, "fetch_manifest", offline)
+    assert not updater.maybe_auto_update(st, tmp_path, live, None, False, False)
+    assert st.get("version") == {"name": "7"}

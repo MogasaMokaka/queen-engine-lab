@@ -1,6 +1,7 @@
 """The queue on GitHub: the same rules, nothing lost, nothing played twice. Nothing is sent."""
 
 import json
+import time
 from datetime import datetime
 
 import pytest
@@ -485,3 +486,11 @@ def test_short_games_are_measured_and_never_go_live(there, monkeypatch):
     state = {}
     assert cloud.combine_short(plan, sorted(folder.iterdir()), state)
     assert not state.get("passed")
+
+
+def test_after_two_failures_the_queue_tries_again_half_a_day_later(there):
+    state = {**READY, "failures": 2, "stopped": "2 runs in a row failed", "updated": time.time() - 3600}
+    assert cloud.next_plan(state) is None
+    state["updated"] -= cloud.TRY_AGAIN
+    assert cloud.next_plan(state)
+    assert cloud.next_plan(state | {"failures": 0}) is None  # stopped for another reason: somebody must look

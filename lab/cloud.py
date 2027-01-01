@@ -82,6 +82,7 @@ FINAL_GAMES = 600
 RATING_UNTIL = 12 * 60  # the rating belongs to the morning; later it waits for the next final match
 PROOF = "proof"  # ten games and one try of every program, before anything counts
 MOST_FAILURES = 2  # two failures in a row stop the queue; nothing is skipped
+TRY_AGAIN = 12 * 3600  # seconds after such a stop
 
 
 def read(path: Path, other=None):
@@ -293,8 +294,16 @@ def training_for(name: str) -> str:
     return "nn_train_" + name.removeprefix("N_").removeprefix("network_")
 
 
+def stands_still(state: dict) -> bool:
+    """A stop after failed runs is tried again half a day later: GitHub itself may have been the reason.
+    Every other stop lasts until somebody has looked."""
+    if not state.get("stopped"):
+        return False
+    return state.get("failures", 0) < MOST_FAILURES or time.time() - state.get("updated", 0) < TRY_AGAIN
+
+
 def next_plan(state: dict) -> dict | None:
-    if state.get("stopped"):
+    if stands_still(state):
         return None
     if not state.get("proved"):
         side = [*sprt.PLAIN, "Threads=1"]
@@ -1131,6 +1140,8 @@ def combine_step(plan: dict, folder: Path) -> None:
             combine_other(plan, new, state)
             over = True
         stamp.write(name, used, result_files(plan))
+        if state.get("failures", 0) >= MOST_FAILURES:
+            state.pop("stopped", None)  # the new try after a stop worked
         state["failures"] = 0
     except (Exception, SystemExit) as e:
         why = f"{type(e).__name__}: {e}"

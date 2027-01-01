@@ -191,6 +191,12 @@ def rollback(store, live_dir: Path, reason: str, tg=None) -> str:
         rejected.append(cur_ver)
     store.set("rejected_versions", rejected)
 
+    for live, kept in store.get("previous_files") or []:  # files of the same name that were overwritten
+        if Path(kept).exists():
+            tmp = Path(live + ".new")
+            shutil.copy2(kept, tmp)
+            os.replace(tmp, live)
+    store.set("previous_files", None)
     prev_opts = store.get("previous_options")
     prev_ver = store.get("previous_version") or {"name": "6"}
     if prev_opts:
@@ -317,6 +323,7 @@ def apply_update(
         prev_ver = store.get("version", {"name": "6"})
         store.set("previous_options", prev_opts)
         store.set("previous_version", prev_ver)
+        store.set("previous_files", [[str(new), str(old)] for new, old in replaced if old])
         if manifest.get("engine_options"):
             store.set("engine_options", manifest["engine_options"])
         store.set("version", {"name": str(manifest["version"])})
@@ -369,7 +376,11 @@ def maybe_auto_update(
             in_game=False,
             tg=tg,
         )
-        return ok
+        if ok:
+            return True
+        # Rejected, damaged or gone: it must not stand in the way of a later version.
+        # If it is still the newest one, the hourly look below finds it again.
+        store.set("pending_update", None)
 
     now = time.time()
     last = float(store.get("auto_update_last_check", 0))
