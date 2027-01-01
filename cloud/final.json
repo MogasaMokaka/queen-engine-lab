@@ -1,6 +1,6 @@
 {
- "day": "2026-12-31-v7",
- "time": 1798700805.0086756,
+ "day": "2027-01-01",
+ "time": 1798765762.8518136,
  "options": {
   "Threads": 4,
   "Syzygy Path": "/home/runner/work/queen-engine-lab/queen-tools/syzygy/wdl;/home/runner/work/queen-engine-lab/queen-tools/syzygy/dtz",
@@ -15,7 +15,7 @@
   "P KING_ATTACKER": 23,
   "P KING_HOLE": 16,
   "P KING_HOLE_ALONE": 6,
-  "P KING_DEFENDER": 0,
+  "P KING_DEFENDER": 8,
   "P WEAK_SQUARE": 24,
   "P CHECK_KNIGHT": 90,
   "P CHECK_BISHOP": 19,
@@ -55,16 +55,20 @@
   "B_big_book",
   "S_hash_fifty",
   "S_numbers_net21_r1",
-  "S_away_clock_by_work"
+  "S_away_clock_by_work",
+  "S_phone_clock_by_work",
+  "Z_long_v7_vs_v6_3000",
+  "Z_phone_v7_vs_v6_2000",
+  "T_auto_king_defender_8"
  ],
  "source": "d4fc6b657d1bff17",
  "network": "d901d2a764315c0a",
- "elo": 23.8,
- "margin": 16.5,
+ "elo": 22.6,
+ "margin": 15.8,
  "games": 600,
- "wins": 132,
- "draws": 377,
- "losses": 91,
+ "wins": 135,
+ "draws": 369,
+ "losses": 96,
  "played_by": {
   "a": {
    "engine": "Queen Engine 0.1.0",
