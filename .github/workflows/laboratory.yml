@@ -1,6 +1,6 @@
 # The laboratory: new ideas for the engine on the branch "laboratory", apart from everything that is live.
 # This file must be on main, because GitHub starts timed jobs only from there; all its programs and notes are
-# on the branch. It writes only to that branch. Two machines at most: the normal test queue uses 18 of the 20.
+# on the branch. It writes only to that branch. One machine at most: the normal test queue uses 18 of the 20, the private repo needs one.
 name: Laboratory
 on:
   workflow_dispatch:
@@ -64,7 +64,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
         part: ${{ fromJson(needs.plan.outputs.parts) }}
     steps:
@@ -128,6 +128,7 @@ jobs:
     if: github.repository == 'MogasaMokaka/queen-engine-lab' && inputs.mode == 'measure'
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         machine: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.machine }}
