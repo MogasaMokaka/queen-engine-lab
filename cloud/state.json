@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 4,
- "next": "Leela network 22: 1024 wide, game result 25%",
- "seconds": 254580.46886229515,
- "updated": 1798787407.0455706,
+ "left": 3,
+ "next": "Version 9 fast final match (fp ced2a1)",
+ "seconds": 254819.83500409126,
+ "updated": 1798787673.961151,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -786,6 +786,9 @@
   },
   "T_auto_clock_share_32": {
    "time": 1798787407.045307
+  },
+  "N_leela_22": {
+   "time": 1798787673.9608033
   }
  },
  "problems": [
@@ -1163,6 +1166,6 @@
    "live": null
   }
  },
- "left_leela": 1,
+ "left_leela": 0,
  "weekly_text": "\ud83d\udccf Weekly test against Stockfish, week 2027-04\n\nLevel 2790: 20 of 20 points\nLevel 2890: 19.5 of 20 points\nLevel 2990: 19.5 of 20 points\nLevel 3090: 17.5 of 20 points\nLevel 3190: 14 of 20 points\n\nThat is about 3426 on Stockfish's own scale. Lichess ratings are different.\nI lost 4 games, most often by a mistake in the middlegame (4). That is next to fix."
 }
