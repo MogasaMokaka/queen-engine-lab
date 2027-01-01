@@ -1724,5 +1724,54 @@
     "max_games": 3000,
     "fixed": false,
     "tc": "15+0.17"
+  },
+  {
+    "name": "T_auto_v7_clock_clock_early_2",
+    "title": "Auto v7 (clock): CLOCK_EARLY=2 vs 10",
+    "kind": "clock",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_EARLY=2"
+    ],
+    "options_b": [
+      "P CLOCK_EARLY=10"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "15+0.17"
+  },
+  {
+    "name": "T_auto_v7_phone_futility_step_79",
+    "title": "Auto v7 (phone): FUTILITY_STEP=79 vs 65",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P FUTILITY_STEP=79"
+    ],
+    "options_b": [
+      "P FUTILITY_STEP=65"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_futility_step_51",
+    "title": "Auto v7 (phone): FUTILITY_STEP=51 vs 65",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P FUTILITY_STEP=51"
+    ],
+    "options_b": [
+      "P FUTILITY_STEP=65"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
   }
 ]
