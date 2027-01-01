@@ -32,6 +32,9 @@ KEPT_PRIVATE = (
     "kaggle/",
     "lab/kaggle.py",
     "lab/kaggle_auto.py",
+    "lab/loop.py",
+    "lab/loop_data.py",
+    "pytests/test_loop.py",
     ".github/workflows/kaggle-auto.yml",
     ".github/workflows/post-v7.yml",
     "pytests/test_kaggle.py",
@@ -46,7 +49,10 @@ KEPT_PRIVATE = (
     ".github/workflows/server.yml",
     "bot/client/keep_alive.py",
 )
-MODULES = rb"(?m)^\s*(?:from lab import [^\n]*\bkaggle\b|import lab\.kaggle|from lab\.kaggle)"
+MODULES = (
+    rb"(?m)^\s*(?:from lab import [^\n]*\b(?:kaggle|loop|loop_data)\b"
+    rb"|import lab\.(?:kaggle|loop)|from lab\.(?:kaggle|loop))"
+)
 APPROVED = ROOT / "data" / "public.txt"
 RESULTS = ("cloud/games/", "cloud/results/", "cloud/input/")  # made by our programs, checked inside
 BAD = {

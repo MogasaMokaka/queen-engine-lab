@@ -202,6 +202,20 @@ def leela_networks() -> list[Job]:
     return jobs
 
 
+def duels() -> list[Job]:
+    """Two of our networks directly against each other, all else equal: asked for by the training loop in
+    cloud/results/network/duels.json. Only an answer: a duel never makes a new version."""
+    file, home = RESULTS / "network" / "duels.json", RESULTS / "network"
+    rows = json.loads(file.read_text(encoding="utf-8")) if file.exists() else []
+    jobs = []
+    for d in rows:
+        if (home / d["a"]).is_file() and (home / d["b"]).is_file():
+            a, b = (f"Network File={(home / d[x]).as_posix()}" for x in "ab")
+            more = ("--max", "2000", "--fixed", "--b", b)
+            jobs.append(sprt(d["name"], d["title"], [a], *more))
+    return jobs
+
+
 def own_book() -> list[Job]:
     """The owner, 29 December: a small sound book, used only if it gains; see lab/book_test.py."""
     title = "Our own opening book against no book"
@@ -845,6 +859,7 @@ JOBS: list[Job] = [
     *learning_round(7),
     # The owner, 29 December: Leela's networks first, then what may join version 4 this evening.
     *leela_networks(),
+    *duels(),
     *short_games(),
     *owner_ideas(),
     *bigger_book(),

@@ -35,6 +35,9 @@ DEEP_NODES = 350_000
 MIN_DROP_CP = 60  # ignore tiny eval noise
 MIN_DROP_PTS = 0.06  # expected-points drop required to count as a real mistake
 MAX_PER_GAME = 5  # keep up to 5 real mistakes per game
+# Smaller mistakes are lessons for the next network, never part of the exam: ("small_mistakes").
+SMALL_CP, SMALL_PTS, SMALL_PER_GAME = 30, 0.03, 8
+SMALL_KEPT = 500  # the newest ones: this file is saved every night, for years
 MAX_GAMES_PER_RUN = 150  # about ten seconds each
 
 # Known technical losses (connection drop / timeout while not lost).
@@ -170,7 +173,7 @@ def analyze_game(
             drop_pts = points(before_cp) - points(after_cp)
             drop_cp = before_cp - after_cp
             # Only consider real drops before we are already completely lost.
-            if before_cp > -350 and drop_pts >= MIN_DROP_PTS and drop_cp >= MIN_DROP_CP:
+            if before_cp > -350 and drop_pts >= SMALL_PTS and drop_cp >= SMALL_CP:
                 mine.append(
                     {
                         "ply": idx + 1,
@@ -187,7 +190,7 @@ def analyze_game(
 
     mine.sort(key=lambda x: x["drop_pts"], reverse=True)
     mistakes: list[dict] = []
-    for cand in mine[:MAX_PER_GAME]:
+    for place, cand in enumerate(mine[:SMALL_PER_GAME]):
         here = chess.Board(cand["fen"])
         d_before, best_move = eval_pos(here, deep)
         d_after, _ = eval_pos(here, deep, only=[chess.Move.from_uci(cand["uci"])])
@@ -198,8 +201,10 @@ def analyze_game(
         drop_cp = d_before - d_after
         drop_pts = points(d_before) - points(d_after)
         # Never save if best move == played move or difference is tiny.
-        if best_uci == cand["uci"] or drop_cp < MIN_DROP_CP or drop_pts < MIN_DROP_PTS:
+        if best_uci == cand["uci"] or drop_cp < SMALL_CP or drop_pts < SMALL_PTS:
             continue
+        real = drop_cp >= MIN_DROP_CP and drop_pts >= MIN_DROP_PTS
+        small = not real or place >= MAX_PER_GAME
         reason = classify_reason(cand["move_no"], here, us_white, d_before, d_after)
         mistakes.append(
             {
@@ -223,6 +228,7 @@ def analyze_game(
                 "after_cp": d_after,
                 "drop_cp": drop_cp,
                 "reason": reason,
+                "small": small,
                 "analyzed_at": time.time(),
             }
         )
@@ -250,6 +256,7 @@ def analyze_new(
         and m.get("played_uci") != m.get("best_uci")
         and m.get("drop_cp", 0) >= MIN_DROP_CP
     ]
+    data.setdefault("small_mistakes", [])
     known_games = data.setdefault("games", {})
     tech_by_id = {t["id"]: t for t in data.setdefault("technical_losses", [])}
 
@@ -271,7 +278,7 @@ def analyze_new(
         save_analysis(data, analysis_path)
         return data
 
-    existing_keys = {(m["id"], m["fen"]) for m in data["mistakes"]}
+    existing_keys = {(m["id"], m["fen"]) for m in [*data["mistakes"], *data["small_mistakes"]]}
     sf_path = find_stockfish()
     with chess.engine.SimpleEngine.popen_uci(str(sf_path)) as sf:
         sf.configure({"Threads": 2, "Hash": 256})
@@ -287,15 +294,17 @@ def analyze_new(
                 for m in mistakes:
                     key = (m["id"], m["fen"])
                     if key not in existing_keys:
-                        data["mistakes"].append(m)
+                        small = m.pop("small", False)
+                        data["small_mistakes" if small else "mistakes"].append(m)
                         existing_keys.add(key)
                 known_games[gid] = {
                     "id": gid,
                     "result": g.get("result", ""),
-                    "mistakes": len(mistakes),
+                    "mistakes": sum(1 for m in data["mistakes"] if m["id"] == gid),
                     "technical": False,
                 }
             data["technical_losses"] = sorted(tech_by_id.values(), key=lambda x: x["id"])
+            del data["small_mistakes"][:-SMALL_KEPT]
             save_analysis(data, analysis_path)
     return data
 
@@ -313,6 +322,7 @@ def main() -> None:
     data = analyze_new(quick=quick, deep=deep, max_games=max_g, recheck_all=recheck)
     print(
         f"Analysis complete: {len(data['mistakes'])} real chess mistakes, "
+        f"{len(data.get('small_mistakes', []))} small ones (lessons only), "
         f"{len(data['technical_losses'])} technical losses (excluded from exam/training)."
     )
     for t in data["technical_losses"]:

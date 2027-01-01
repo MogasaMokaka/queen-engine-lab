@@ -1,6 +1,7 @@
 """The versions on GitHub: one opponent, no match twice, one lost match ends a version, useful tests."""
 
 import json
+import time
 
 import chess
 import pytest
@@ -317,3 +318,35 @@ def test_people_are_not_named_in_the_public_files():
         return daily_collect.normalize_game({"id": "x", "status": "mate", "players": players})["opponent"]
 
     assert opponent(title="BOT") == "Somebody" and opponent() == "a human"
+
+
+def sides(job):
+    setup = cloud.sprt_setup(job)
+    return [[x for x in setup[s] if not x.startswith("Network File=")] for s in "ab"]
+
+
+def test_a_new_network_plays_with_everything_that_is_proven(monkeypatch):
+    """From 31 December a new network had 40 settings less than its opponent and could only lose."""
+    proven = {"Network File": "leela-21-1024-25.nn", "P LMR_BASE": 100, "P HASH_FIFTY": 1}
+    monkeypatch.setattr(cloud.auto_manifest, "test_base", lambda: proven)
+    a, b = sides(jobs.sprt("N_leela_22", "t", ["Network File=/x/leela-22-1024-25.nn"]))
+    assert a == b and "P LMR_BASE=100" in a
+    duel = jobs.sprt("D_x", "t", ["Network File=/x/a.nn"], "--b", "Network File=/x/b.nn")
+    a, b = sides(duel)
+    assert a == b and "P LMR_BASE=100" in a
+    setup = cloud.sprt_setup(duel)
+    assert setup["a"][-1].endswith("a.nn") and setup["b"][-1].endswith("b.nn")
+
+
+def test_a_duel_is_played_but_never_becomes_a_version(tmp_path, monkeypatch):
+    home = tmp_path / "network"
+    home.mkdir()
+    (home / "leela-30-1024-25.nn").write_bytes(b"x")
+    (home / "leela-31-768-25.nn").write_bytes(b"y")
+    rows = [{"name": "D_1", "title": "t", "a": "leela-31-768-25.nn", "b": "leela-30-1024-25.nn"}]
+    rows += [{"name": "D_2", "title": "t", "a": "leela-99-768-25.nn", "b": "leela-30-1024-25.nn"}]
+    (home / "duels.json").write_text(json.dumps(rows), encoding="utf-8")
+    monkeypatch.setattr(jobs, "RESULTS", tmp_path)
+    assert [j.name for j in jobs.duels()] == ["D_1"]  # the other network is not there yet
+    passed = {"passed": {"D_1": {"new": ["Network File=x.nn"]}}, "done": {"D_1": {"time": time.time()}}}
+    assert am.new_changes(passed, {}) == {}

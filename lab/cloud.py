@@ -163,8 +163,11 @@ def sprt_setup(job: jobs.Job) -> dict | None:
     # The newest approved version, and nothing that only a rejected one had.
     base = for_github(auto_manifest.test_base())
     proven = [f"{k}={v}" for k, v in base.items()] or promote.options_for_tests()
-    full_a = any(x.startswith("Network File=") for x in a.a)
-    full_b = any(x.startswith("Network File=") for x in a.b)
+    # A network alone is one change like any other: it plays with everything proven, or it would play with
+    # 40 settings less than its opponent. Sides that bring their own settings get none of ours.
+    nets = [any(x.startswith("Network File=") for x in side) for side in (a.a, a.b)]
+    whole = any(net and len(side) > 1 for net, side in zip(nets, (a.a, a.b), strict=True))
+    full_a, full_b = (net and whole for net in nets)
     return {
         "new": a.a,
         "live": a.live,

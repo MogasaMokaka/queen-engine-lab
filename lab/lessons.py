@@ -22,7 +22,7 @@ from pathlib import Path
 import chess
 import chess.engine
 
-from lab.daily_analyze import DAILY_DIR, find_stockfish
+from lab.daily_analyze import ANALYSIS_FILE, DAILY_DIR, find_stockfish
 from lab.match import RESULTS
 from lab.safe import write_text
 
@@ -30,6 +30,7 @@ EXAM = DAILY_DIR / "mistake_exam.jsonl"
 OWN, POOL, NOTE = (DAILY_DIR / x for x in ("lessons-own.bin.gz", "lessons-pool.bin.gz", "lessons.json"))
 SIZE = 32  # bytes of one position
 SCALE = 300  # as in our trainings: a score of 300 is 73% of the points
+A_NIGHT = 25  # new mistakes in one night, about 300 positions each
 NODES, LOOK = 10_000, 2_000
 LIKE_IT = 300  # positions around each mistake
 NEAR = 150  # only moves this close to the best one, so that the positions stay sensible
@@ -137,14 +138,27 @@ def note(**new) -> dict:
     return old | new
 
 
+def next_mistakes(rows: list[dict], small: list[dict], done: set[str]) -> list[dict]:
+    """All real mistakes that are not in yet, then the newest small ones with the largest loss, up to
+    A_NIGHT together: the file is saved every night and must stay small for years."""
+    fits = {r["fen"]: r for r in rows if r.get("played_uci") and r.get("best_uci") and r["fen"] not in done}
+    newest = [r for r in small[-200:] if r["fen"] not in done and r["fen"] not in fits]
+    newest = list({r["fen"]: r for r in newest}.values())
+    newest.sort(key=lambda r: -r.get("drop_cp", 0))
+    return [*fits.values(), *newest[: max(0, A_NIGHT - len(fits))]]
+
+
 def own() -> None:
     """Only mistakes that are not in it yet: the others are scored already."""
     rows = (
         [json.loads(x) for x in EXAM.read_text(encoding="utf-8").splitlines() if x] if EXAM.exists() else []
     )
+    found: dict = {}
+    if ANALYSIS_FILE.exists():  # from wins, draws and losses; the small ones are only here, not in the exam
+        found = json.loads(ANALYSIS_FILE.read_text(encoding="utf-8"))
+        rows += found.get("mistakes", [])
     done = set(note().get("mistakes", []))
-    rows = [r for r in rows if r.get("played_uci") and r.get("best_uci")]
-    new = [r for r in rows if r["fen"] not in done]
+    new = next_mistakes(rows, found.get("small_mistakes", []), done)
     old = gzip.decompress(OWN.read_bytes()) if OWN.exists() else b""
     if new:
         old += shared(own_part, new)
