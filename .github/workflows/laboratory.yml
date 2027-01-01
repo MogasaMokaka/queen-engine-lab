@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: laboratory
+  group: laboratory${{ inputs.mode == 'measure' && '-measure' || '' }}
   cancel-in-progress: false
 env:
   PYTHONUNBUFFERED: "1"
@@ -149,6 +149,13 @@ jobs:
           cargo build --release --no-default-features -q --bin queen-engine
           target/release/queen-engine bench 12
           QUEEN_TOOLS="$HOME/laboratory-tools" python -m laboratory.measure target/release/queen-engine
+          # Idea C: the same search with the work that threats as inputs would add (laboratory/THREATS.md).
+          cp target/release/queen-engine plain
+          cargo build --release --no-default-features --features threat-cost -q --bin queen-engine
+          net=$(ls "$HOME"/laboratory-tools/networks/leela-21-*.nn)
+          for i in 1 2 3 4; do
+            echo "plain $(./plain bench 14 "$net")"; echo "with threats $(target/release/queen-engine bench 14 "$net" 2>&1 | tail -1)"
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: speed-${{ matrix.machine }}
