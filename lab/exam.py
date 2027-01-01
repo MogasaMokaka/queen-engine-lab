@@ -24,6 +24,7 @@ import chess
 import chess.engine
 import chess.pgn
 
+from lab import game_store
 from lab.hard import points
 from lab.match import ROOT, tool
 
@@ -48,7 +49,7 @@ def kind(b: chess.Board, early: bool = False) -> str:
 
 def games() -> list[str]:
     out = []
-    for file in sorted(p for n in FROM for p in (ROOT / "cloud" / "games").glob(f"{n}.*.zip")):
+    for file in sorted(p for n in FROM for p in game_store.zips(n)):
         with zipfile.ZipFile(file) as z:
             for name in sorted(z.namelist()):
                 source = io.StringIO(z.read(name).decode("utf-8", "replace"))

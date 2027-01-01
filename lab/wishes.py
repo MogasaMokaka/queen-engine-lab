@@ -24,6 +24,7 @@ import chess
 import chess.engine
 import chess.pgn
 
+from lab import game_store
 from lab.ideas_exam import MATCH, value
 from lab.match import ROOT, tool
 
@@ -72,7 +73,7 @@ def opens_king(b: chess.Board, m: chess.Move) -> bool:
 
 
 def games():
-    for file in sorted((ROOT / "cloud" / "games").glob(f"{MATCH}.*.zip")):
+    for file in game_store.zips(MATCH):
         with zipfile.ZipFile(file) as z:
             for name in sorted(z.namelist()):
                 source = io.StringIO(z.read(name).decode("utf-8", "replace"))

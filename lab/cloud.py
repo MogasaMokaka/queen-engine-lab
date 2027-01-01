@@ -6,7 +6,8 @@ python -m lab.cloud combine FOLDER     all parts together: verdict, saved in clo
 
 Each run of .github/workflows/queue.yml does these three steps for one test and then starts
 the next run, so the queue goes on without the laptop. Everything is saved in cloud/:
-state.json (what is done), results/ (as lab/results on the laptop), games/ (every game).
+state.json (what is done), results/ (as lab/results on the laptop), games/ (where the games are, see
+lab/game_store.py).
 """
 
 import argparse
@@ -29,6 +30,7 @@ from lab import (
     clock_test,
     finals,
     full,
+    game_store,
     hard,
     hash_test,
     jobs,
@@ -125,7 +127,7 @@ def threads_of(options: list[str]) -> int:
 def saved_games(name: str, folder: Path) -> list[Path]:
     """Unpacks all games of a test. In the order they were played: that decides the verdict."""
     out = []
-    for z in sorted((CLOUD / "games").glob(f"{name}.*.zip")):
+    for z in game_store.zips(name):
         with zipfile.ZipFile(z) as f:
             for item in sorted(f.namelist()):
                 f.extract(item, folder)
@@ -134,20 +136,14 @@ def saved_games(name: str, folder: Path) -> list[Path]:
 
 
 def store_games(name: str, files: list[Path]) -> None:
-    home = CLOUD / "games"
-    home.mkdir(parents=True, exist_ok=True)
-    number = len(list(home.glob(f"{name}.*.zip")))
-    with zipfile.ZipFile(home / f"{name}.{number:03}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    game_store.HOME.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(game_store.next_file(name), "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in sorted(files):
             z.write(f, f.name)
 
 
 def known_chunks(name: str) -> set[int]:
-    out = set()
-    for z in (CLOUD / "games").glob(f"{name}.*.zip"):
-        with zipfile.ZipFile(z) as f:
-            out |= {int(Path(x).stem.split("_")[1]) for x in f.namelist()}
-    return out
+    return game_store.known_chunks(name)
 
 
 # --- what to play
@@ -565,7 +561,7 @@ def play_long(plan: dict, part: int) -> None:
 def lost_games() -> list:
     """Every game against full-strength Stockfish and the lost and drawn ones on Lichess."""
     folder = ROOT / "lost-games"
-    files = [f for z in (CLOUD / "games").glob("F_stockfish_*.zip") for f in unpack(z, folder)]
+    files = [f for z in game_store.zips("F_stockfish_*") for f in unpack(z, folder)]
     lichess = CLOUD / "input" / "lichess.pgn"
     return list(read_games([*sorted(files), *([lichess] if lichess.exists() else [])]))
 
@@ -1159,6 +1155,10 @@ def combine_step(plan: dict, folder: Path) -> None:
         state["now"] = None
         if plan["kind"] not in {"final", "long", "rating"}:
             state.setdefault("done", {})[name] = {"time": time.time()}
+    try:
+        game_store.send_away()
+    except Exception as e:  # the games stay in cloud/games/ and are saved in git, as before
+        print("GAMES NOT SENT AWAY:", type(e).__name__, e)
     left = pending(state)
     state["left"] = len(left)
     state["left_leela"] = sum(j.name.startswith(finals.REASON) for j in left)

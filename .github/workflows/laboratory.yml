@@ -41,6 +41,11 @@ jobs:
         with:
           ref: main
           path: live
+          sparse-checkout-cone-mode: false # the large networks and the lists of games are not needed here
+          sparse-checkout: |
+            /*
+            !/cloud/games/
+            !/cloud/results/network/leela-*.nn
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"

@@ -23,6 +23,7 @@ import chess
 import chess.engine
 import chess.pgn
 
+from lab import game_store
 from lab.match import ROOT, tool
 from lab.safe import write_text
 
@@ -89,7 +90,7 @@ def live_games() -> list[dict]:
 
 def match_games() -> list[dict]:
     out = []
-    for file in sorted((ROOT / "cloud" / "games").glob(f"{MATCH}.*.zip")):
+    for file in game_store.zips(MATCH):
         with zipfile.ZipFile(file) as z:
             for name in sorted(z.namelist()):
                 source = io.StringIO(z.read(name).decode("utf-8", "replace"))

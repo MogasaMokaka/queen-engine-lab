@@ -19,3 +19,4 @@ __pycache__/
 lab/results/best-games/
 /cloud/state.json
 /target-ideas/
+/games-cache/

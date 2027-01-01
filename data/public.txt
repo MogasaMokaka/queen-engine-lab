@@ -89,6 +89,7 @@ lab/exam_pawns.jsonl
 lab/exam_promotions.jsonl
 lab/finals.py
 lab/full.py
+lab/game_store.py
 lab/guard.py
 lab/hard.py
 lab/hash_test.py
@@ -199,6 +200,7 @@ pytests/test_delay.py
 pytests/test_draws.py
 pytests/test_exam.py
 pytests/test_finals.py
+pytests/test_game_store.py
 pytests/test_games_page.py
 pytests/test_guard.py
 pytests/test_hands_off.py
@@ -243,6 +245,7 @@ scripts/hooks/pre-push
 scripts/install-task.ps1
 scripts/laboratory-save.sh
 scripts/laboratory-tools.sh
+scripts/networks-for-plan.sh
 scripts/save-daily.sh
 scripts/save-results.sh
 scripts/start.ps1

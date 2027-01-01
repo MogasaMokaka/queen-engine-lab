@@ -46,6 +46,8 @@ def there(tmp_path, monkeypatch):
     ):
         monkeypatch.setattr(cloud, name, home / file)
     monkeypatch.setattr(cloud, "CLOUD", home)
+    monkeypatch.setattr(cloud.game_store, "HOME", home / "games")
+    monkeypatch.setattr(cloud.game_store, "CACHE", home / "games-cache")
     monkeypatch.setattr(cloud, "ROOT", tmp_path)
     monkeypatch.setattr(cloud, "saved", [], raising=False)
     monkeypatch.setattr(cloud, "save", lambda row: cloud.saved.append(row))

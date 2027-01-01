@@ -29,7 +29,7 @@ import chess.engine
 import chess.pgn
 import chess.syzygy
 
-from lab import promote
+from lab import game_store, promote
 from lab.match import ROOT, tool
 from lab.position_study import passed
 
@@ -174,7 +174,7 @@ def kinds(b: chess.Board, m: chess.Move) -> list[str]:
 
 def middlegames() -> list[tuple[str, str, list[tuple[str, str]]]]:
     out = []
-    for file in sorted((ROOT / "cloud" / "games").glob(f"{MATCH}.*.zip")):
+    for file in game_store.zips(MATCH):
         with zipfile.ZipFile(file) as z:
             for name in sorted(z.namelist()):
                 source = io.StringIO(z.read(name).decode("utf-8", "replace"))

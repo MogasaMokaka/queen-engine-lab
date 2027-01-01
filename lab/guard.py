@@ -34,6 +34,8 @@ KEPT_PRIVATE = (
     "lab/kaggle_auto.py",
     "lab/loop.py",
     "lab/loop_data.py",
+    "lab/tidy_networks.py",
+    "pytests/test_tidy_networks.py",
     "pytests/test_loop.py",
     ".github/workflows/kaggle-auto.yml",
     ".github/workflows/post-v7.yml",
