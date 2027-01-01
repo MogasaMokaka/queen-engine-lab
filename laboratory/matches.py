@@ -5,8 +5,8 @@ python -m laboratory.matches play PART          one machine plays its part, resu
 python -m laboratory.matches combine FOLDER     all parts together: verdict and the three report lines
 python -m laboratory.matches report             only the three lines again
 
-It uses only the two machines that the normal queue leaves free, so the normal matches come first. Side A
-is the laboratory's engine with one thing switched on, side B the live engine with the same settings, both
+It uses one of the two machines that the normal queue leaves free: normal matches come first. Side A is
+the laboratory's engine with one thing switched on, side B the live engine with the same settings, both
 as the newest approved version plays. Notes: cloud/laboratory/ on the branch "laboratory", nowhere else.
 """
 
@@ -32,8 +32,9 @@ NETWORKS = HOME / "networks" / "endgame.json"
 OUT, NETS = ROOT / "out", TOOLS / "networks"
 LIVE = Path(os.environ.get("LIVE_ENGINE_FOLDER", ROOT / "live"))  # a copy of the branch main
 RAW = "https://raw.githubusercontent.com/MogasaMokaka/queen-engine-lab/"
-MACHINES = 2  # GitHub allows 20 at once; the normal queue uses 18
-LEARNING = (22, 23, 0, 1, 2, 3)  # hours (UTC) of the nightly learning, which needs a machine: one less
+# GitHub allows 20 for all our repos together: 18 play the normal queue, one stays free for the training loop.
+MACHINES = 1
+LEARNING = (22, 23, 0, 1, 2, 3)  # hours (UTC) of the nightly learning, which needs that machine: no matches
 MINUTES = 30  # of play in one run, so that nothing else waits long
 PLAIN = ["QueenStyle=0", "OwnBook=false"]
 FILES = ("Network File", "Second Network File", "Endgame Network File")
@@ -84,6 +85,8 @@ def approved() -> dict:
 
 def next_plan(state: dict, live: dict, when: datetime) -> dict | None:
     """One match. The idea that waited longest goes first, so that none stands still."""
+    if when.hour in LEARNING:
+        return None
     done, nets = results(), read(NETWORKS)
     found = [(i, ideas.next_match(i, state["ideas"], done, nets)) for i in ("A", "B")]
     found = [(i, m) for i, m in found if m]
@@ -91,20 +94,19 @@ def next_plan(state: dict, live: dict, when: datetime) -> dict | None:
         return None
     idea, match = min(found, key=lambda x: state["played"].get(x[0], 0))
     notes = read(record(match["name"])) or {"match": match, "live": live, "chunks": {}}
-    return make_plan(idea, notes, when)
+    return make_plan(idea, notes)
 
 
-def make_plan(idea: str, notes: dict, when: datetime) -> dict | None:
+def make_plan(idea: str, notes: dict) -> dict:
     """A match keeps the rules and the opponent it began with."""
     match, same = notes["match"], [f"Threads={notes['match']['threads']}", f"Hash={notes['match']['hash']}"]
     both = [*PLAIN, *notes["live"]["options"], *same]
-    machines = 1 if when.hour in LEARNING else MACHINES
     at_once = 3 if match["threads"] == 1 else 1
     left = [i for i in range(match["max"] // CHUNK) if str(i) not in notes["chunks"]]
     # Without the results so far: they stay on the branch, and a plan must fit into one setting of GitHub.
     short = {k: notes[k] for k in ("match", "live")}
     plan = {"idea": idea, "notes": short, "a": [*both, *match["new"]], "b": both, "at_once": at_once}
-    return plan | {"machines": machines, "chunks": left[: machines * at_once * 12], "began": time.time()}
+    return plan | {"machines": MACHINES, "chunks": left[: MACHINES * at_once * 12], "began": time.time()}
 
 
 def plan_step() -> None:
@@ -134,8 +136,7 @@ def proof_plan() -> dict:
     new = [f"Second Network File={ideas.SECOND[0]}", f"Endgame Network File={net}", "Endgame Pieces=17"]
     rules = {**ideas.PROOF, "threads": 4, "hash": 64}
     match = ideas.match("L_proof", "proof: everything on", rules, new)
-    plan = make_plan("proof", {"match": match, "live": approved(), "chunks": {}}, datetime.now(UTC))
-    return plan | {"machines": 2}
+    return make_plan("proof", {"match": match, "live": approved(), "chunks": {}})
 
 
 # --- one machine

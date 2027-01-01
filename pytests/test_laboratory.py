@@ -70,12 +70,16 @@ def test_no_border_with_a_gain_ends_the_attempt_and_missing_networks_are_waited_
 
 def test_same_settings_on_both_sides_and_phone_speed(home):
     for m in (*ideas.threads_matches(1), *ideas.endgame_matches(1, ["Endgame Pieces=9"])):
-        plan = matches.make_plan("A", {"match": m, "live": LIVE, "chunks": {}}, DAY)
+        plan = matches.make_plan("A", {"match": m, "live": LIVE, "chunks": {}})
         assert plan["a"] == [*plan["b"], *m["new"]]
         assert ("a_nodes" in m) == (m["tc"] == "inf") == m["name"].endswith("phone")
-        assert plan["machines"] == 2 and plan["at_once"] * m["threads"] <= 8
+        assert plan["machines"] == 1 and plan["at_once"] * m["threads"] <= 8
         assert len(json.dumps(plan)) < 20_000
-    assert matches.make_plan("A", {"match": m, "live": LIVE, "chunks": {}}, NIGHT)["machines"] == 1
+
+
+def test_no_matches_during_the_nightly_learning(home):
+    state = {"ideas": {}, "played": {}}
+    assert matches.next_plan(state, LIVE, DAY) and matches.next_plan(state, LIVE, NIGHT) is None
 
 
 def chunk(dice: random.Random, gain: float) -> dict:

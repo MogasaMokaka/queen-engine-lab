@@ -18,6 +18,7 @@ our networks and our training data (public games of Leela Chess Zero) are our ow
 the phone has none. A match that is not won ends the attempt; after three attempts the idea is closed. Won means: the fast matches,
 the long match by more than the margin, and not worse at phone speed.
 
-**Machines:** two of GitHub's twenty, which the normal test queue leaves free; one during the nightly learning.
+**Machines:** one of GitHub's twenty, which count for all our repos together: 18 play the normal test queue, and one
+must stay free for the training loop. None during the nightly learning (22:00 to 04:00 UTC).
 
 `python -m laboratory.matches plan | play PART | combine FOLDER | report`, run by `.github/workflows/laboratory.yml`.
