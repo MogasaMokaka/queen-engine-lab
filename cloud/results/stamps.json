@@ -2576,5 +2576,22 @@
    "network_id": "d901d2a764315c0a"
   },
   "run": "53180580162"
+ },
+ "T_auto_v7_phone_futility_step_79": {
+  "a": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "leela-21-1024-25.nn",
+   "network_id": "d901d2a764315c0a"
+  },
+  "b": {
+   "engine": "Queen Engine 0.1.0",
+   "source": "d4fc6b657d1bff17",
+   "bench": 860754,
+   "network": "leela-21-1024-25.nn",
+   "network_id": "d901d2a764315c0a"
+  },
+  "run": "53182794809"
  }
 }
