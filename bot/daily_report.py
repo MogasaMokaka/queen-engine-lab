@@ -82,7 +82,9 @@ def build_daily_report(
     if openings.get("early_exits"):
         fixed_parts.append(f"{len(openings['early_exits'])} early opening reply(s) queued")
     for p in (fixes.get("proposed") or [])[:2]:
-        fixed_parts.append(f"{p['reason']} x{p['count']} → {p['job_hint']}")
+        what = p.get("job_hint") or p.get("title")
+        if p.get("reason"):  # a missing field is left out, it never stops the report
+            fixed_parts.append(f"{p['reason']} x{p.get('count', '?')}" + (f" → {what}" if what else ""))
     lines.append("")
     lines.append("Fixed / queued: " + ("; ".join(fixed_parts) if fixed_parts else "none today"))
 

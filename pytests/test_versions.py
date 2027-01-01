@@ -350,3 +350,13 @@ def test_a_duel_is_played_but_never_becomes_a_version(tmp_path, monkeypatch):
     assert [j.name for j in jobs.duels()] == ["D_1"]  # the other network is not there yet
     passed = {"passed": {"D_1": {"new": ["Network File=x.nn"]}}, "done": {"D_1": {"time": time.time()}}}
     assert am.new_changes(passed, {}) == {}
+
+
+def test_the_phone_can_read_what_was_proposed(tmp_path):
+    """Its morning report reads p["reason"], p["count"] and p["job_hint"]; without one it sent an error."""
+    found = [{"reason": "endgame", "fen": str(n)} for n in range(3)]
+    (tmp_path / "analysis.json").write_text(json.dumps({"mistakes": found}), encoding="utf-8")
+    files = [tmp_path / x for x in ("analysis.json", "fixes.json", "queued.json", "none.json")]
+    for p in daily_fixes.plan_fixes(*files)["proposed"]:
+        assert {"reason", "count", "job_hint"} <= set(p) and p["job_hint"]
+    assert all("job_hint" not in q for q in json.loads((tmp_path / "queued.json").read_text()))

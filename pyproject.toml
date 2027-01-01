@@ -1,10 +1,14 @@
 [tool.ruff]
-extend-exclude = ["docs"] # copies of small helper scripts
+extend-exclude = ["docs", "server/phone/away/before"] # copies of small helper scripts, and of the phone's old files
 line-length = 110
 target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"server/phone/away/after/*" = ["E501"] # long texts of the phone's own files
+"server/phone/away/trial.py" = ["E402"]
 
 [tool.pytest.ini_options]
 testpaths = ["pytests"]

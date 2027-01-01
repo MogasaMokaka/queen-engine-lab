@@ -57,7 +57,8 @@ def plan_fixes(
         spec = auto_manifest.catalog_spec(FIXES.get(reason, ""), candidates_path)
         if n >= MIN_REPEATS and spec:
             spec |= {"reason": reason, "count": n}
-            proposed.append(spec)
+            # "job_hint": the morning report on the phone reads it, and stops without it.
+            proposed.append({**spec, "job_hint": spec["title"]})
             if spec["name"] not in existing_names:
                 existing_queued.append(spec)
                 existing_names.add(spec["name"])
