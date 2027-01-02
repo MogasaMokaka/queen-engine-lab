@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Auto v7 (phone): FUTILITY_BASE=41 vs 81",
- "seconds": 344943.49314951897,
- "updated": 1798879285.4213154,
+ "left": 1,
+ "next": "Auto v7 (phone): RFP_MARGIN=57 vs 39",
+ "seconds": 347205.71546268463,
+ "updated": 1798881566.6595948,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -912,6 +912,9 @@
   },
   "T_auto_v7_phone_futility_base_121": {
    "time": 1798879282.8827977
+  },
+  "T_auto_v7_phone_futility_base_41": {
+   "time": 1798881562.7667367
   }
  },
  "problems": [
