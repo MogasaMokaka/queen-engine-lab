@@ -2324,5 +2324,52 @@
     "tc": "10+0.1",
     "a_nodes": 684126,
     "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_lmr_divisor_178",
+    "title": "Auto v7 (phone): LMR_DIVISOR=178 vs 222",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_DIVISOR=178"
+    ],
+    "options_b": [
+      "P LMR_DIVISOR=222"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_clock_clock_share_36",
+    "title": "Auto v7 (clock): CLOCK_SHARE=36 vs 26",
+    "kind": "clock",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_SHARE=36"
+    ],
+    "options_b": [
+      "P CLOCK_SHARE=26"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "15+0.17"
+  },
+  {
+    "name": "T_auto_v7_clock_clock_share_16",
+    "title": "Auto v7 (clock): CLOCK_SHARE=16 vs 26",
+    "kind": "clock",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_SHARE=16"
+    ],
+    "options_b": [
+      "P CLOCK_SHARE=26"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "15+0.17"
   }
 ]
