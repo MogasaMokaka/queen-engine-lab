@@ -1,8 +1,8 @@
 {
  "lines": [
   "\ud83d\udd2c Lab A, different networks on threads: attempt 2 of 3, fast, 4 threads -0.4 \u00b1 7.4 after 1680 games",
-  "\ud83d\udd2c Lab B, endgame network: attempt 1 of 3, up to 17 pieces, trained on with up to 17 pieces -6.3 \u00b1 15.1 after 720 games",
+  "\ud83d\udd2c Lab B, endgame network: attempt 1 of 3, up to 17 pieces, trained on with up to 17 pieces -8.7 \u00b1 12.5 after 1080 games",
   "\ud83d\udd2c Lab C, threats as inputs: a plan for March. Kaggle: 13.8 of at most 15 h this week"
  ],
- "updated": 1798881585
+ "updated": 1798882435
 }
