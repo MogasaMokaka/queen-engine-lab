@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 0,
- "next": null,
- "seconds": 317940.6902911663,
- "updated": 1798851913.9270992,
+ "left": 2,
+ "next": "Auto v7 (phone): ASPIRATION=6 vs 10",
+ "seconds": 320067.6451072693,
+ "updated": 1798854059.0404325,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -870,6 +870,9 @@
   },
   "T_auto_v7_phone_see_quiet_34": {
    "time": 1798851907.998263
+  },
+  "T_auto_v7_phone_aspiration_15": {
+   "time": 1798854055.046938
   }
  },
  "problems": [
