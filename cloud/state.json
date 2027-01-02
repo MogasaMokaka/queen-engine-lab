@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "Auto v7 (phone): FUTILITY_STEP=40 vs 65",
- "seconds": 359269.38441610336,
- "updated": 1798893737.158901,
+ "left": 0,
+ "next": null,
+ "seconds": 361718.94924139977,
+ "updated": 1798896210.2338521,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -933,6 +933,9 @@
   },
   "T_auto_v7_phone_futility_step_93": {
    "time": 1798893734.6597235
+  },
+  "T_auto_v7_phone_futility_step_40": {
+   "time": 1798896207.2022316
   }
  },
  "problems": [
