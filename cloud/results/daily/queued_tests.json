@@ -1924,5 +1924,54 @@
     "max_games": 3000,
     "fixed": false,
     "tc": "25+0"
+  },
+  {
+    "name": "T_auto_v7_clock_no_increment_clock_reserve_140",
+    "title": "Auto v7 (clock no increment): CLOCK_RESERVE=140 vs 180",
+    "kind": "clock_no_increment",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_RESERVE=140"
+    ],
+    "options_b": [
+      "P CLOCK_RESERVE=180"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "25+0"
+  },
+  {
+    "name": "T_auto_v7_phone_lmr_base_120",
+    "title": "Auto v7 (phone): LMR_BASE=120 vs 100",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_BASE=120"
+    ],
+    "options_b": [
+      "P LMR_BASE=100"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_lmr_base_80",
+    "title": "Auto v7 (phone): LMR_BASE=80 vs 100",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_BASE=80"
+    ],
+    "options_b": [
+      "P LMR_BASE=100"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
   }
 ]
