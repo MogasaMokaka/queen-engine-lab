@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "Auto v7 (phone): SEE_QUIET=34 vs 46",
- "seconds": 315544.6712667942,
- "updated": 1798849490.1485355,
+ "left": 0,
+ "next": null,
+ "seconds": 317940.6902911663,
+ "updated": 1798851913.9270992,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -867,6 +867,9 @@
   },
   "T_auto_v7_phone_see_quiet_58": {
    "time": 1798849486.3846874
+  },
+  "T_auto_v7_phone_see_quiet_34": {
+   "time": 1798851907.998263
   }
  },
  "problems": [
