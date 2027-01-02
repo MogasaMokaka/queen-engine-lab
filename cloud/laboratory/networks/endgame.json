@@ -7,5 +7,24 @@
     17
    ]
   }
+ ],
+ "1": [
+  {
+   "file": "endgame-1-e17.nn",
+   "title": "trained on with up to 17 pieces",
+   "borders": [
+    17,
+    13,
+    9
+   ]
+  },
+  {
+   "file": "endgame-1-e13.nn",
+   "title": "trained on with up to 13 pieces",
+   "borders": [
+    13,
+    9
+   ]
+  }
  ]
 }
