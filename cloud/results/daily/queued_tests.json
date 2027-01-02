@@ -2520,5 +2520,56 @@
     "tc": "10+0.1",
     "a_nodes": 684126,
     "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_see_capture_137",
+    "title": "Auto v7 (phone): SEE_CAPTURE=137 vs 97",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P SEE_CAPTURE=137"
+    ],
+    "options_b": [
+      "P SEE_CAPTURE=97"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_see_capture_57",
+    "title": "Auto v7 (phone): SEE_CAPTURE=57 vs 97",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P SEE_CAPTURE=57"
+    ],
+    "options_b": [
+      "P SEE_CAPTURE=97"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_delta_290",
+    "title": "Auto v7 (phone): DELTA=290 vs 200",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P DELTA=290"
+    ],
+    "options_b": [
+      "P DELTA=200"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
   }
 ]
