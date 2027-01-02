@@ -58,7 +58,8 @@ def version_lines(store: Store) -> list[str]:
     v = store.get("version", {"name": "1", "gain": 0})
     rating = store.get("estimated_rating")
     return [
-        f"♟ Version {v['name']}, {v['gain']:+} Elo gained so far",
+        f"♟ Version {v['name']}"
+        + (f", {v['gain']:+} Elo gained so far" if v.get("gain") is not None else ""),
         f"Estimated rating: {rating['text']}" if rating else "Estimated rating: not measured yet",
     ]
 
