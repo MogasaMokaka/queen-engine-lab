@@ -5,13 +5,15 @@ are several starts, and each one asks here first: when the night's work is saved
 """
 
 import json
+import os
 import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from lab.match import RESULTS
-
+# The same folder as lab.match.RESULTS. That one needs the package "chess", and this program is asked before
+# anything is installed: in the night of 2 January every start failed for that reason.
+RESULTS = Path(os.environ.get("QUEEN_RESULTS", Path(__file__).resolve().parent / "results"))
 SEEN = RESULTS / "daily" / "seen.json"
 UNCHECKED = RESULTS / "daily" / "unchecked.jsonl"
 EAT = timezone(timedelta(hours=3))

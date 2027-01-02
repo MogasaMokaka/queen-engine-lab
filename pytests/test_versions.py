@@ -1,12 +1,16 @@
 """The versions on GitHub: one opponent, no match twice, one lost match ends a version, useful tests."""
 
 import json
+import os
+import subprocess
+import sys
 import time
 
 import chess
 import pytest
 
 from bot import updater
+from bot.settings import ROOT
 from lab import auto_manifest as am
 from lab import cloud, daily_analyze, daily_collect, daily_due, daily_fixes, daily_openings, jobs, stamp
 
@@ -250,6 +254,16 @@ def test_a_backup_start_does_nothing_when_the_night_is_done():
     assert daily_due.due({"updated": NIGHT + 600}, 3, NIGHT + 7200)  # games left
     assert daily_due.due({}, 0, NIGHT + 60)
     assert not daily_due.due({}, 0, NIGHT + 60, wait=1500)
+
+
+def test_the_first_question_needs_nothing_installed(tmp_path):
+    """GitHub asks it before "pip install": with a bare Python it must answer, not break off."""
+    (tmp_path / "daily").mkdir()
+    (tmp_path / "daily" / "seen.json").write_text('{"updated": 0}', encoding="utf-8")
+    env = {**os.environ, "QUEEN_RESULTS": str(tmp_path)}
+    command = [sys.executable, "-S", "-m", "lab.daily_due"]  # -S: without any installed package
+    done = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
+    assert done.stdout.strip() == "true", done.stderr
 
 
 def test_games_over_the_limit_are_kept_for_the_next_run(tmp_path, monkeypatch):
