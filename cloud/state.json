@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 1,
- "next": "Auto v7 (clock no increment): CLOCK_RESERVE=220 vs 180",
- "seconds": 323215.661539793,
- "updated": 1798857241.1938446,
+ "left": 0,
+ "next": null,
+ "seconds": 324016.58087563515,
+ "updated": 1798858066.5613642,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -876,6 +876,9 @@
   },
   "T_auto_v7_phone_aspiration_6": {
    "time": 1798857238.105795
+  },
+  "T_auto_v7_clock_no_increment_clock_reserve_220": {
+   "time": 1798858064.0458868
   }
  },
  "problems": [
