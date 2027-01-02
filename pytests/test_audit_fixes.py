@@ -163,6 +163,68 @@ def test_auto_refill_beyond_catalog_generates_non_repeating_v8_perturbations(tmp
         assert setup["max"] == auto_manifest.MOST_GAMES
 
 
+def test_the_refill_lasts_two_months_and_never_repeats_a_test(tmp_path, monkeypatch):
+    """About 35 tests a day for 60 days, each answered with a made-up result."""
+    import json
+    import random
+
+    from lab import auto_manifest
+
+    paths = {k: tmp_path / f"{k}.json" for k in ("state", "queued", "candidates")}
+    matches = tmp_path / "matches.csv"
+    matches.write_text("name\n", encoding="utf-8")
+    options = {"P RFP_MARGIN": 39, "P LMR_BASE": 100}
+    cands = {"approved_version": "7", "candidates": {"7": {"options": options}}}
+    paths["candidates"].write_text(json.dumps(cands), encoding="utf-8")
+    monkeypatch.setattr(jobs, "JOBS", [])
+    dice, names, close = random.Random(1), [], set()
+    while len(names) < 2200:
+        added = auto_manifest.auto_refill_queue(
+            batch_size=40,
+            state_path=paths["state"],
+            queued_path=paths["queued"],
+            matches_path=matches,
+            candidates_path=paths["candidates"],
+            fp_path=tmp_path / "none.json",
+        )
+        assert added, f"nothing more to test after {len(names)}"
+        names += added
+        with matches.open("a", encoding="utf-8") as f:
+            for n in added:
+                elo = round(dice.gauss(0, 4), 1)
+                if elo >= auto_manifest.CLOSE and not n.endswith("_again"):
+                    close.add(f"{n}_again")
+                f.write(",".join([n, "1", "1", "1", str(elo), "8", "1080", *[""] * 13, "FAILED"]) + "\n")
+    queued = json.loads(paths["queued"].read_text(encoding="utf-8"))
+    assert len(set(names)) == len(names) == len(queued)
+    settings = [(tuple(q["options_a"]), q["kind"], q["fixed"]) for q in queued]
+    assert len(set(settings)) == len(settings)  # a longer repeat is the only second look
+    again = {n for n in names if n.endswith("_again")}
+    assert again and again <= close
+    assert all(q["max_games"] == (6000 if q["fixed"] else 3000) for q in queued)
+    assert all(q["options_a"] != q["options_b"] for q in queued)
+    assert all(len(q["options_a"]) == len(q["options_b"]) for q in queued)
+    bounds = auto_manifest._param_bounds()
+    for q in queued:
+        for option in q["options_a"]:
+            name, value = option.removeprefix("P ").split("=")
+            assert bounds[name][1] <= int(value) <= bounds[name][2]
+
+
+def test_the_most_promising_pair_comes_first():
+    from lab import auto_manifest
+
+    rows = [
+        {"name": "T_auto_v7_phone_delta_155", "elo": 3.1},
+        {"name": "T_auto_v7_phone_see_quiet_58", "elo": 4.2},
+        {"name": "T_auto_v7_phone_lmr_base_80", "elo": -9.0},
+    ]
+    found = auto_manifest.pairs({"P DELTA": 200, "P SEE_QUIET": 46}, rows, "7")
+    assert found[0]["options_a"] == ["P DELTA=155", "P SEE_QUIET=58"]
+    assert found[0]["options_b"] == ["P DELTA=200", "P SEE_QUIET=46"]
+    assert "P LMR_BASE=80" in found[-1]["options_a"]
+
+
 def test_version_8_candidate_preserves_fixed_and_nodes_end_to_end(tmp_path, monkeypatch):
     from lab import auto_manifest
 

@@ -19,6 +19,7 @@ Fixes all final review bugs:
 
 import csv
 import hashlib
+import itertools
 import json
 import re
 import subprocess
@@ -735,6 +736,68 @@ TUNABLE_STEPS: list[tuple[str, int, bool]] = [
 ]
 
 
+# After the single numbers (owner, 2 January 2027: enough for two months without him).
+CLOSE, AGAIN_GAMES = 2.5, 6000  # a result this good that proved nothing is played once more, for longer
+PAIR_STEPS = 4  # two numbers at once, each up to this many steps away
+
+
+def _single_name(version: str, played: str, param: str, value: int) -> str:
+    tag = "" if played == "fast" else f"{played}_"
+    return f"T_auto_v{version}_{tag}{param.lower()}_{value}"
+
+
+def _same_test(spec: dict) -> tuple:
+    """Two tests with the same settings on the same clock are one test, whatever their names say."""
+    sides = [tuple(sorted(spec.get(k) or [])) for k in ("options_a", "options_b")]
+    return (*sides, spec.get("kind"), bool(spec.get("fixed")))
+
+
+def repeats(queued: list[dict], rows: list[dict], version: str) -> list[dict]:
+    """Close results against this version, the best first. Each is played again once, with a fixed number
+    of games, and only these new games count. A repeat is never repeated."""
+    last = {r["name"]: r for r in rows}
+    found = []
+    for spec in queued:
+        name, row = str(spec.get("name", "")), last.get(spec.get("name"))
+        ours = name.startswith("T_auto") and str(spec.get("version")) == version and not spec.get("fixed")
+        works = all(has_effect(x.split("=")[0]) for x in spec.get("options_a") or [])
+        if (
+            not (ours and works and row)
+            or row["verdict"] not in {"FAILED", "UNDECIDED"}
+            or row["elo"] < CLOSE
+        ):
+            continue
+        again = {"name": f"{name}_again", "title": f"{spec['title']}, again with {AGAIN_GAMES:,} games"}
+        found.append((-row["elo"], spec | again | {"max_games": AGAIN_GAMES, "fixed": True}))
+    return [spec for _, spec in sorted(found, key=lambda x: (x[0], x[1]["name"]))]
+
+
+def pairs(base_opts: dict, rows: list[dict], version: str) -> list[dict]:
+    """Two numbers changed together, both played on the same clock. First those whose single changes
+    brought the most points together; what was not measured alone counts as nothing."""
+    bounds, alone = _param_bounds(), {r["name"]: r["elo"] for r in rows}
+    values: dict[str, list[tuple[float, int, int, int, str]]] = {}
+    for param, step, phone_speed in TUNABLE_STEPS:
+        default, lo, hi = bounds.get(param, (0, -999999, 999999))
+        base, played = int(base_opts.get(f"P {param}", default)), played_as(param, phone_speed)
+        for ring in range(1, PAIR_STEPS + 1):
+            for sign in (1, -1):
+                value = max(lo, min(hi, base + sign * ring * step))
+                if value != base and value not in [v[2] for v in values.get(param, [])]:
+                    elo = alone.get(_single_name(version, played, param, value), 0.0)
+                    values.setdefault(param, []).append((elo, ring, value, base, played))
+    found = []
+    for (p, some), (q, others) in itertools.combinations(values.items(), 2):
+        for x, y in itertools.product(some, others):
+            if x[4] != y[4]:
+                continue
+            name = _single_name(version, x[4], f"{p}_{x[2]}_{q}", y[2])
+            title = f"Auto v{version} ({x[4].replace('_', ' ')}): {p}={x[2]} and {q}={y[2]}"
+            spec = _make_refill_spec(name, title, {p: x[2], q: y[2]}, {p: x[3], q: y[3]}, x[4], version)
+            found.append((-(x[0] + y[0]), x[1] + y[1], spec))
+    return [spec for *_, spec in sorted(found, key=lambda x: (x[0], x[1], x[2]["name"]))]
+
+
 def _param_bounds(params_rs: Path = ROOT / "src" / "params.rs") -> dict[str, tuple[int, int, int]]:
     """Parses `NAME = default in min..max;` from src/params.rs."""
     bounds: dict[str, tuple[int, int, int]] = {}
@@ -808,7 +871,8 @@ def auto_refill_queue(
     using the single canonical queued_tests.json format (`options_a` / `options_b`).
 
     When the curated catalog is exhausted, generates new small perturbations near the
-    newest approved version's best settings without repeating any previous test name.
+    newest approved version's best settings without repeating any previous test name. After
+    those come longer repeats of close results, and pairs of settings.
     """
     from lab import jobs
 
@@ -835,11 +899,13 @@ def auto_refill_queue(
 
     bounds = _param_bounds()
     added: list[str] = []
+    played_so = {_same_test(q) for q in queued if isinstance(q, dict)}
     for name, *_ in AUTO_REFILL_CATALOG:
         spec = None if name in known else _catalog_spec(name, ver, base_opts)
         if spec is None:
             continue
         queued.append(spec)
+        played_so.add(_same_test(spec))
         added.append(name)
         known.add(name)
         if len(added) >= batch_size:
@@ -860,16 +926,31 @@ def auto_refill_queue(
                     if cand == base:
                         continue
                     played = played_as(param, phone_speed)
-                    tag = "" if played == "fast" else f"{played}_"
-                    name = f"T_auto_v{ver}_{tag}{param.lower()}_{cand}"
+                    name = _single_name(ver, played, param, cand)
                     if name in known:
                         continue
                     title = f"Auto v{ver} ({played.replace('_', ' ')}): {param}={cand} vs {base}"
-                    queued.append(_make_refill_spec(name, title, {param: cand}, {param: base}, played, ver))
+                    spec = _make_refill_spec(name, title, {param: cand}, {param: base}, played, ver)
+                    if _same_test(spec) in played_so:
+                        continue
+                    queued.append(spec)
+                    played_so.add(_same_test(spec))
                     added.append(name)
                     known.add(name)
             if len(added) >= batch_size:
                 break
+
+    # All single numbers are played: close results once more, then two numbers together.
+    if len(added) < batch_size:
+        rows = _load_matches(matches_path)
+        for spec in [*repeats(queued, rows, ver), *pairs(base_opts, rows, ver)]:
+            if len(added) >= batch_size:
+                break
+            if spec["name"] not in known and _same_test(spec) not in played_so:
+                queued.append(spec)
+                played_so.add(_same_test(spec))
+                added.append(spec["name"])
+                known.add(spec["name"])
 
     if added:
         _save_json(queued_path, queued)
