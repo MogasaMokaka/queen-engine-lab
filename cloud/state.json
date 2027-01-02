@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 4,
- "next": "Auto v7 (phone): LMR_BASE=80 vs 100",
- "seconds": 328057.43715167046,
- "updated": 1798862171.385999,
+ "left": 3,
+ "next": "Version 12 fast final match (fp 3451ea)",
+ "seconds": 330293.8505101204,
+ "updated": 1798864424.4654782,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -885,6 +885,9 @@
   },
   "T_auto_v7_phone_lmr_base_120": {
    "time": 1798862168.9374619
+  },
+  "T_auto_v7_phone_lmr_base_80": {
+   "time": 1798864421.6205516
   }
  },
  "problems": [
