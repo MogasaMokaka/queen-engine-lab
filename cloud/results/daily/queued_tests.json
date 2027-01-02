@@ -2371,5 +2371,56 @@
     "max_games": 3000,
     "fixed": false,
     "tc": "15+0.17"
+  },
+  {
+    "name": "T_auto_v7_phone_futility_base_121",
+    "title": "Auto v7 (phone): FUTILITY_BASE=121 vs 81",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P FUTILITY_BASE=121"
+    ],
+    "options_b": [
+      "P FUTILITY_BASE=81"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_futility_base_41",
+    "title": "Auto v7 (phone): FUTILITY_BASE=41 vs 81",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P FUTILITY_BASE=41"
+    ],
+    "options_b": [
+      "P FUTILITY_BASE=81"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_rfp_margin_57",
+    "title": "Auto v7 (phone): RFP_MARGIN=57 vs 39",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P RFP_MARGIN=57"
+    ],
+    "options_b": [
+      "P RFP_MARGIN=39"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
   }
 ]
