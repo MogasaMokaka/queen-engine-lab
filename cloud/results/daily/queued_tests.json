@@ -2422,5 +2422,54 @@
     "tc": "10+0.1",
     "a_nodes": 684126,
     "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_lmr_history_12432",
+    "title": "Auto v7 (phone): LMR_HISTORY=12432 vs 8832",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_HISTORY=12432"
+    ],
+    "options_b": [
+      "P LMR_HISTORY=8832"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_phone_lmr_history_5232",
+    "title": "Auto v7 (phone): LMR_HISTORY=5232 vs 8832",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_HISTORY=5232"
+    ],
+    "options_b": [
+      "P LMR_HISTORY=8832"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
+  },
+  {
+    "name": "T_auto_v7_clock_clock_early_26",
+    "title": "Auto v7 (clock): CLOCK_EARLY=26 vs 10",
+    "kind": "clock",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_EARLY=26"
+    ],
+    "options_b": [
+      "P CLOCK_EARLY=10"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "15+0.17"
   }
 ]
