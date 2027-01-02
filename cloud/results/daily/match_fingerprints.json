@@ -73,5 +73,20 @@
     "version": "11",
     "kind": "phone",
     "fingerprint": "e0177497872554a5"
+  },
+  "Z_final_v12_3451ea": {
+    "version": "12",
+    "kind": "fast",
+    "fingerprint": "3451eaafa33ac761"
+  },
+  "Z_long_v12_3451ea_3000": {
+    "version": "12",
+    "kind": "long",
+    "fingerprint": "3451eaafa33ac761"
+  },
+  "Z_phone_v12_3451ea_2000": {
+    "version": "12",
+    "kind": "phone",
+    "fingerprint": "3451eaafa33ac761"
   }
 }
