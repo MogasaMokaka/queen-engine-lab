@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 2,
- "next": "Auto v7 (phone): LMR_HISTORY=5232 vs 8832",
- "seconds": 352256.67807364464,
- "updated": 1798886648.671121,
+ "left": 1,
+ "next": "Auto v7 (clock): CLOCK_EARLY=26 vs 10",
+ "seconds": 354692.3178050518,
+ "updated": 1798889102.4333332,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -921,6 +921,9 @@
   },
   "T_auto_v7_phone_lmr_history_12432": {
    "time": 1798886643.3359346
+  },
+  "T_auto_v7_phone_lmr_history_5232": {
+   "time": 1798889099.131259
   }
  },
  "problems": [
