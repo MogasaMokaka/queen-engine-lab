@@ -5,9 +5,9 @@
  },
  "failures": 0,
  "left": 2,
- "next": "Version 12 long match (60+0.6, exact 3000 games, fp 3451ea)",
- "seconds": 331769.81099009514,
- "updated": 1798865937.677597,
+ "next": "Auto v7 (clock no increment): CLOCK_LEAST=60 vs 80",
+ "seconds": 332607.61029338837,
+ "updated": 1798866797.0866678,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -891,6 +891,9 @@
   },
   "Z_final_v12_3451ea": {
    "time": 1798865935.046032
+  },
+  "T_auto_v7_clock_no_increment_clock_least_100": {
+   "time": 1798866794.8803504
   }
  },
  "problems": [
