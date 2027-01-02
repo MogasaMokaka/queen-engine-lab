@@ -359,7 +359,15 @@
         "P CLOCK_RESERVE": 140
       },
       "frozen": true,
-      "created_at": 1798859795.240384
+      "created_at": 1798859795.240384,
+      "rejected": {
+        "time": 1798865938.0980003,
+        "name": "Z_final_v12_3451ea",
+        "kind": "fast",
+        "elo": 0.6,
+        "margin": 11.1,
+        "games": 600
+      }
     }
   }
 }

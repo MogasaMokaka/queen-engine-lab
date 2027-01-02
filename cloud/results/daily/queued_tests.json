@@ -2277,5 +2277,52 @@
     "b_nodes": 684126,
     "max_games": 2000,
     "fixed": true
+  },
+  {
+    "name": "T_auto_v7_clock_no_increment_clock_least_100",
+    "title": "Auto v7 (clock no increment): CLOCK_LEAST=100 vs 80",
+    "kind": "clock_no_increment",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_LEAST=100"
+    ],
+    "options_b": [
+      "P CLOCK_LEAST=80"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "25+0"
+  },
+  {
+    "name": "T_auto_v7_clock_no_increment_clock_least_60",
+    "title": "Auto v7 (clock no increment): CLOCK_LEAST=60 vs 80",
+    "kind": "clock_no_increment",
+    "version": "7",
+    "options_a": [
+      "P CLOCK_LEAST=60"
+    ],
+    "options_b": [
+      "P CLOCK_LEAST=80"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "25+0"
+  },
+  {
+    "name": "T_auto_v7_phone_lmr_divisor_266",
+    "title": "Auto v7 (phone): LMR_DIVISOR=266 vs 222",
+    "kind": "phone",
+    "version": "7",
+    "options_a": [
+      "P LMR_DIVISOR=266"
+    ],
+    "options_b": [
+      "P LMR_DIVISOR=222"
+    ],
+    "max_games": 3000,
+    "fixed": false,
+    "tc": "10+0.1",
+    "a_nodes": 684126,
+    "b_nodes": 684126
   }
 ]
