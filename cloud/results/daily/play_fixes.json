@@ -1,31 +1,13 @@
 {
-  "time": 1798774977.3567533,
+  "time": 1798856110.5966532,
   "counts": {
-    "king safety": 4,
-    "bad plan": 4
+    "king safety": 10,
+    "bad plan": 11,
+    "endgame": 2,
+    "tactics": 1
   },
   "min_repeats": 2,
   "proposed": [
-    {
-      "name": "T_auto_lmr_base_80",
-      "title": "Search: look a little deeper at late moves",
-      "kind": "phone",
-      "version": "7",
-      "options_a": [
-        "P LMR_BASE=80"
-      ],
-      "options_b": [
-        "P LMR_BASE=100"
-      ],
-      "max_games": 3000,
-      "fixed": false,
-      "tc": "10+0.1",
-      "a_nodes": 684126,
-      "b_nodes": 684126,
-      "reason": "king safety",
-      "count": 4,
-      "job_hint": "Search: look a little deeper at late moves"
-    },
     {
       "name": "T_auto_see_quiet_62",
       "title": "Search: skip fewer quiet moves that lose material",
@@ -43,10 +25,48 @@
       "a_nodes": 684126,
       "b_nodes": 684126,
       "reason": "bad plan",
-      "count": 4,
+      "count": 11,
       "job_hint": "Search: skip fewer quiet moves that lose material"
+    },
+    {
+      "name": "T_auto_lmr_base_80",
+      "title": "Search: look a little deeper at late moves",
+      "kind": "phone",
+      "version": "7",
+      "options_a": [
+        "P LMR_BASE=80"
+      ],
+      "options_b": [
+        "P LMR_BASE=100"
+      ],
+      "max_games": 3000,
+      "fixed": false,
+      "tc": "10+0.1",
+      "a_nodes": 684126,
+      "b_nodes": 684126,
+      "reason": "king safety",
+      "count": 10,
+      "job_hint": "Search: look a little deeper at late moves"
+    },
+    {
+      "name": "T_auto_net_full_endgame",
+      "title": "Network counts fully in endgames too",
+      "kind": "fast",
+      "version": "7",
+      "options_a": [
+        "P NET_MATERIAL=0"
+      ],
+      "options_b": [
+        "P NET_MATERIAL=1"
+      ],
+      "max_games": 3000,
+      "fixed": false,
+      "tc": "10+0.1",
+      "reason": "endgame",
+      "count": 2,
+      "job_hint": "Network counts fully in endgames too"
     }
   ],
   "newly_queued": [],
-  "total_queued": 13
+  "total_queued": 55
 }
