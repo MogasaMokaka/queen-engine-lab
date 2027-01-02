@@ -41,7 +41,7 @@
   "P ASPIRATION": 10,
   "P CLOCK_BY_WORK": 1,
   "P NULL_BASE": 4,
-  "P CLOCK_RESERVE": 130,
+  "P CLOCK_RESERVE": 140,
   "P CLOCK_LEAST": 60
  },
  "live_options": {
@@ -90,7 +90,7 @@
   "P ASPIRATION": 10,
   "P CLOCK_BY_WORK": 1,
   "P NULL_BASE": 4,
-  "P CLOCK_RESERVE": 130,
+  "P CLOCK_RESERVE": 140,
   "P CLOCK_LEAST": 60
  },
  "waiting": [
@@ -426,6 +426,15 @@
    "elo": 6.1,
    "margin": 8.6,
    "games": 1080
+  },
+  {
+   "name": "T_auto_v7_clock_no_increment_clock_reserve_140",
+   "title": "Auto v7 (clock no increment): CLOCK_RESERVE=140 vs 180",
+   "time": 1798859790.3472264,
+   "part": "",
+   "elo": 8.4,
+   "margin": 6.4,
+   "games": 2160
   }
  ],
  "history": [
@@ -761,6 +770,15 @@
    "elo": 6.1,
    "margin": 8.6,
    "games": 1080
+  },
+  {
+   "name": "T_auto_v7_clock_no_increment_clock_reserve_140",
+   "title": "Auto v7 (clock no increment): CLOCK_RESERVE=140 vs 180",
+   "time": 1798859790.3472264,
+   "part": "",
+   "elo": 8.4,
+   "margin": 6.4,
+   "games": 2160
   }
  ],
  "program": "/home/runner/work/queen-engine-lab/queen-tools/builds/queen-5f7bc0a1580d.exe",
