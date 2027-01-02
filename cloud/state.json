@@ -4,10 +4,10 @@
   "games": 10
  },
  "failures": 0,
- "left": 0,
- "next": null,
- "seconds": 342362.6121902466,
- "updated": 1798876680.897552,
+ "left": 2,
+ "next": "Auto v7 (phone): FUTILITY_BASE=41 vs 81",
+ "seconds": 344943.49314951897,
+ "updated": 1798879285.4213154,
  "setups": {
   "Z_long_v8_99e6b7_3000": {
    "new": [
@@ -909,6 +909,9 @@
   },
   "T_auto_v7_clock_clock_share_16": {
    "time": 1798876678.4865725
+  },
+  "T_auto_v7_phone_futility_base_121": {
+   "time": 1798879282.8827977
   }
  },
  "problems": [
